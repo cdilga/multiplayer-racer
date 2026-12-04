@@ -15,6 +15,9 @@
 //   holds the loop's heading and eases in towards the car, to a point part of the way from the car to the loop's axis
 //   and a little behind it, so it sees the car from inside the loop all the way round; it eases back out after the
 //   exit. It never cuts and never rolls: up stays world-up (the owner found the cut to a side-on shot disconcerting).
+// - A jump (br-8h3u.1): the car keeps its screen place however high the chase stands over it (the pitch tips by the extra
+//   angle the body is seen at), no corner of the car leaves the tile's bottom (the keep-in), and a body pitched steep or
+//   turned over hands the chase heading to the flight path, so an over-rotating car never swings the camera round.
 // The mode and distance never touch input: held steering means the same in either camera (master §4.1).
 import { Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import profile from '../../../../assets/profiles/camera.json';
@@ -89,9 +92,20 @@ interface SeatState {
   groundLift: number;
   groundLiftRate: number;
   groundWant: number;
+  /** The car's flat travel direction (radians about +y, the last one moving faster than `air.minMps`), how far the chase
+   *  heading has turned from the car's own to it (0..1: a steep or overturned body) and the heading it gets. */
+  travelYaw: number;
+  travelBlend: number;
+  chaseYaw: number;
 }
 
 const UP = new Vector3(0, 1, 0);
+
+/** 0 at `a`, 1 at `b` (either way round), smooth in between. */
+function smoothstep(a: number, b: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
 
 /** The host default distance for this many players on screen (camera.json `byCount`). */
 export function distanceFor(players: number): Distance {
@@ -124,6 +138,7 @@ export class CameraRig {
   }
   private loopShots: LoopShot[] = [];
   private fwd = new Vector3();
+  private head = new Vector3();
   private v = new Vector3();
   private w = new Vector3();
   private q = new Quaternion();
@@ -135,7 +150,7 @@ export class CameraRig {
   private seat(id: number): SeatState {
     let s = this.seats.get(id);
     if (!s) {
-      s = { id, mode: 'tp', distance: null, pos: new Vector3(), look: new Vector3(), heading: 0, headingRate: 0, life: -1, init: false, last: new Vector3(), speed: 0, cuts: 0, maxGapM: 0, pulledIn: false, rev: newReverse(), signedMps: 0, loop: null, lastLoop: null, loopIn: 0, gapM: 0, zoomM: 0, rollDeg: 0, groundLift: 0, groundLiftRate: 0, groundWant: 0 };
+      s = { id, mode: 'tp', distance: null, pos: new Vector3(), look: new Vector3(), heading: 0, headingRate: 0, life: -1, init: false, last: new Vector3(), speed: 0, cuts: 0, maxGapM: 0, pulledIn: false, rev: newReverse(), signedMps: 0, loop: null, lastLoop: null, loopIn: 0, gapM: 0, zoomM: 0, rollDeg: 0, groundLift: 0, groundLiftRate: 0, groundWant: 0, travelYaw: 0, travelBlend: 0, chaseYaw: 0 };
       this.seats.set(id, s);
     }
     return s;
@@ -171,8 +186,33 @@ export class CameraRig {
     this.fwd.set(0, 0, 1).applyQuaternion(car.rot).setY(0);
     if (this.fwd.lengthSq() < 1e-6) this.fwd.set(0, 0, 1);
     this.fwd.normalize();
-    // Signed speed along the car's own forward (negative: reversing), from the same real-time position delta.
-    s.signedMps = !cut && dt > 0 ? this.w.copy(car.pos).sub(s.last).dot(this.fwd) / dt : 0;
+    // The chase's heading: the car's own, or the way it travels once its body stands steep or overturned (br-8h3u.1).
+    // A car pitched past `air.pitchFromDeg` (a held throttle raises the nose in the air, and a long jump over-rotates) has
+    // almost no flat forward left, and past vertical its forward points back down the road: the chase swung round to the
+    // car's nose, the reversing camera read the flight as driving backwards, and the car left the tile. The flat travel
+    // direction (from the same real-time position delta, smoothed over `air.travelS`: a tumbling car's path wobbles frame
+    // to frame) is the flight's own and never flips; below `air.minMps` the last one holds. The turn onto it is quick
+    // (`air.blendInS`: the body is still nearly level then, so the two agree) and the turn back is slow (`air.blendOutS`: a
+    // car yawed in the air comes back down facing off its path, and the chase's aim follows this heading directly).
+    const A = profile.air;
+    const moved = !cut && dt > 0 ? this.w.copy(car.pos).sub(s.last) : null;
+    const bodyYaw = Math.atan2(this.fwd.x, this.fwd.z);
+    if (cut) s.travelYaw = bodyYaw;
+    else if (moved && Math.hypot(moved.x, moved.z) / dt >= A.minMps) {
+      const d = Math.atan2(moved.x, moved.z) - s.travelYaw;
+      s.travelYaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt / A.travelS));
+    }
+    const nose = this.v.set(0, 0, 1).applyQuaternion(car.rot);
+    const pitchDeg = (Math.asin(Math.min(1, Math.abs(nose.y))) * 180) / Math.PI;
+    const upY = this.v.set(0, 1, 0).applyQuaternion(car.rot).y;
+    const steep = Math.max(smoothstep(A.pitchFromDeg, A.pitchToDeg, pitchDeg), smoothstep(A.upFrom, A.upTo, upY));
+    s.travelBlend = cut ? steep : steep + (s.travelBlend - steep) * Math.exp(-step / (steep > s.travelBlend ? A.blendInS : A.blendOutS));
+    let turn = s.travelYaw - bodyYaw;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    s.chaseYaw = bodyYaw + s.travelBlend * turn;
+    this.head.set(Math.sin(s.chaseYaw), 0, Math.cos(s.chaseYaw));
+    // Signed speed along the chase's heading (negative: reversing), from the same real-time position delta.
+    s.signedMps = moved ? moved.dot(this.head) / dt : 0;
     if (cut) {
       s.speed = 0;
       s.rev = newReverse(); // a respawn cuts straight to the chase from behind
@@ -243,7 +283,7 @@ export class CameraRig {
     if (loop !== null) s.lastLoop = loop;
     // Up on a loop the car's own heading flips over the top: the chase holds the loop's.
     const l = loop !== null ? this.loops[loop]! : null;
-    const want = l ? Math.atan2(l.forward.x, l.forward.z) : Math.atan2(this.fwd.x, this.fwd.z);
+    const want = l ? Math.atan2(l.forward.x, l.forward.z) : s.chaseYaw;
     if (cut) {
       s.heading = want;
       s.headingRate = 0;
@@ -263,12 +303,30 @@ export class CameraRig {
     this.overGround(s, car, target, dt, cut, Math.sin(want) * s.speed, Math.cos(want) * s.speed);
     s.pos.copy(target);
     // Look ahead along the car's own heading (in a turn it leads the camera's smoothed heading), further the faster it
-    // goes, at the preset's pitch whatever the distance, so speed never tips the view up into the sky (R98).
+    // goes, at the preset's pitch whatever the distance, so speed never tips the view up into the sky (R98); the pitch only
+    // ever tips further down, below.
     const ahead = R.lookAheadM + Math.min(profile.rig.lookAheadMaxM, s.speed * profile.rig.lookAheadPerMps);
-    const pitch = Math.atan2(R.upM - R.lookUpM, R.backM + R.lookAheadM);
     const lookYaw = want + reverseYaw(s.rev);
-    s.look.set(Math.sin(lookYaw), 0, Math.cos(lookYaw)).multiplyScalar(ahead).add(car.pos);
+    const lx = Math.sin(lookYaw), lz = Math.cos(lookYaw);
+    // The car keeps its screen place whatever lifts the chase or turns the car over (br-8h3u.1, owner 2026-12-05: "the car
+    // remains more in the screen when jumping"). The chase stands higher over its car than the preset whenever the ground
+    // needs it (the relief lift and its slow settle, which carried a lip's look-ahead raise on through the whole flight) or
+    // a pull-in moves it, and an over-rotating car swings its body's middle round its origin; at a fixed pitch either sank
+    // the car towards the tile's bottom edge, where its rear bumper already sits. So the pitch tips by exactly the extra
+    // angle the body's middle (`rig.bodyUpM` up the car's own up) is seen at (`rig.aimHold` of it: 1 holds its place, 0 is
+    // the old fixed pitch). Upright on flat ground at the preset height the extra is 0: the framing is the preset's.
+    // Then, whatever the body does, no part of it leaves the tile's bottom: a car standing on its tail or tumbling reaches
+    // 2 m from its middle, past the bottom edge, so the pitch tips further until the lowest corner of `keepIn`'s box sits
+    // at `keepIn.ndc` (an upright car on flat ground never reaches it; a pitch about the camera's level right axis moves
+    // every point's vertical angle by the same amount, so one step is exact).
+    s.look.set(lx, 0, lz).multiplyScalar(ahead).add(car.pos);
     const flat = Math.hypot(s.look.x - s.pos.x, s.look.z - s.pos.z);
+    const cx = flat > 1e-6 ? (s.look.x - s.pos.x) / flat : lx, cz = flat > 1e-6 ? (s.look.z - s.pos.z) / flat : lz;
+    const body = this.v.set(0, profile.rig.bodyUpM, 0).applyQuaternion(car.rot).add(car.pos);
+    const along = (body.x - s.pos.x) * cx + (body.z - s.pos.z) * cz;
+    const seen = along > profile.rig.aimHoldMinM ? Math.atan2(s.pos.y - body.y, along) - Math.atan2(R.upM - profile.rig.bodyUpM, along) : 0;
+    let pitch = Math.atan2(R.upM - R.lookUpM, R.backM + R.lookAheadM) + profile.rig.aimHold * seen;
+    pitch += this.keepIn(s.pos, car, cx, cz, pitch, R.fovDeg);
     s.look.y = s.pos.y - Math.tan(pitch) * flat;
     // Ease in towards the car on a loop and back out after it (exponential, `loop.easeInS` / `loop.easeOutS`).
     const L = profile.loop;
@@ -308,6 +366,23 @@ export class CameraRig {
     s.gapM = s.pos.distanceTo(car.pos);
     s.zoomM = (s.gapM * Math.tan((fov * Math.PI) / 360)) / Math.tan((R.fovDeg * Math.PI) / 360);
     s.rollDeg = (Math.asin(Math.min(1, Math.max(-1, this.v.set(1, 0, 0).applyQuaternion(cam.quaternion).y))) * 180) / Math.PI;
+  }
+
+  /** How much further (radians, down) the chase at `eye` looking along (cx, 0, cz) at `pitch` (down) must tip so the lowest
+   *  corner of the car's `keepIn` box is no lower than `keepIn.ndc` in a tile `fovDeg` high; 0 when it already is. */
+  private keepIn(eye: Vector3, car: CarView, cx: number, cz: number, pitch: number, fovDeg: number): number {
+    const K = profile.keepIn;
+    const keep = Math.atan(K.ndc * Math.tan((fovDeg * Math.PI) / 360));
+    const sp = Math.sin(pitch), cp = Math.cos(pitch);
+    let worst = -Infinity;
+    for (let k = 0; k < 8; k++) {
+      const p = this.offB.set(k & 1 ? K.halfWidthM : -K.halfWidthM, k & 2 ? K.highM : K.lowM, k & 4 ? K.halfLengthM : -K.halfLengthM).applyQuaternion(car.rot).add(car.pos).sub(eye);
+      // The camera's forward (cx·cp, −sp, cz·cp) and up (cx·sp, cp, cz·sp); the angle below the axis in their plane.
+      const f = (p.x * cx + p.z * cz) * cp - p.y * sp;
+      const u = (p.x * cx + p.z * cz) * sp + p.y * cp;
+      if (f > 0.1) worst = Math.max(worst, Math.atan2(-u, f));
+    }
+    return worst > keep ? worst - keep : 0;
   }
 
   /** How far (m) the chase stays below its usual height over the car while the car is off the ground: `rig.airHold` of
@@ -437,7 +512,7 @@ export class CameraRig {
     return Object.fromEntries(
       [...this.seats].map(([id, s]) => [
         id,
-        { mode: s.mode, distance: this.distance(id), cuts: s.cuts, loop: s.loop, loopIn: +s.loopIn.toFixed(3), gapM: +s.gapM.toFixed(2), zoomM: +s.zoomM.toFixed(2), rollDeg: +s.rollDeg.toFixed(2), maxGapM: +s.maxGapM.toFixed(2), speed: +s.speed.toFixed(2), pulledIn: s.pulledIn,
+        { mode: s.mode, distance: this.distance(id), cuts: s.cuts, loop: s.loop, loopIn: +s.loopIn.toFixed(3), gapM: +s.gapM.toFixed(2), zoomM: +s.zoomM.toFixed(2), rollDeg: +s.rollDeg.toFixed(2), maxGapM: +s.maxGapM.toFixed(2), speed: +s.speed.toFixed(2), pulledIn: s.pulledIn, travelBlend: +s.travelBlend.toFixed(3), liftM: +s.groundLift.toFixed(2),
           reverse: { reversing: s.rev.reversing, blend: +s.rev.t.toFixed(3), yawDeg: +((reverseYaw(s.rev) * 180) / Math.PI).toFixed(1), signedMps: +s.signedMps.toFixed(2) } },
       ]),
     );
