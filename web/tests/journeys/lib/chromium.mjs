@@ -11,14 +11,19 @@ export const gpu = mode === '1' || mode === 'native';
 const GPU_ARGS = ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--enable-gpu'];
 /** For files that launch Chromium with its defaults: nothing added, except on a CI slot with a GPU (`render`, br-15gd). */
 export const slotArgs = mode === 'render' ? GPU_ARGS : [];
+const SOFTWARE_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
 export const chromiumArgs = [
   '--disable-features=WebRtcHideLocalIpsWithMdns',
   ...(mode === '1' || mode === 'render'
     ? GPU_ARGS
     : mode === 'native'
       ? ['--ignore-gpu-blocklist', '--enable-gpu']
-      : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']),
+      : SOFTWARE_ARGS),
 ];
+/** SwiftShader whatever the slot: for a file whose assertion is the main thread's cost of drawing, which a GPU slot moves
+ *  off the main thread (pt1-pause-idle: CI run 26145's GPU slot raced at 0.05 s/s busy, so a paused page's fixed
+ *  0.015 s/s of timers and room updates read as "not idle"; SwiftShader races at ~1 s/s, receipt br-gw74.3). */
+export const softwareChromiumArgs = ['--disable-features=WebRtcHideLocalIpsWithMdns', ...SOFTWARE_ARGS];
 
 /**
  * Closes every browser context a test left open, after each test of the file. A live host page keeps rendering (and

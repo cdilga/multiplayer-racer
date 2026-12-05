@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright';
 import { build, serve } from '../../landing/tests/lib/site.mjs';
-import { chromiumArgs, closeContextsAfterEach } from './lib/chromium.mjs';
+import { closeContextsAfterEach, softwareChromiumArgs } from './lib/chromium.mjs';
 
 const BASE = '/p/pt1pause/';
 const CAPTURE = evidencePath('br-gw74.3', 'JJ_CAPTURE_DIR');
@@ -19,7 +19,8 @@ let server;
 
 before(async () => {
   server = await serve(build('./', 'pt1pause'), BASE, { JJ_STUN_URLS: '' });
-  browser = await chromium.launch({ args: chromiumArgs });
+  // Always software GL: the check is the main thread's drawing cost, which a CI GPU slot takes off the main thread.
+  browser = await chromium.launch({ args: softwareChromiumArgs });
   mkdirSync(CAPTURE, { recursive: true });
 });
 after(async () => {
