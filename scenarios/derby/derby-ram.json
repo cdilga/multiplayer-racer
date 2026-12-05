@@ -1,6 +1,6 @@
 {
  "scenario": "derby-ram",
- "what": "P1-S10: damage dealt scores, damage taken from the world does not. Three cars wait apart for their 1.5 s spawn protection to end, then at tick 200 are placed for the impacts. Car 1 rams the tail of parked car 2 at 20 m/s on the flat rim of the 16-car bowl (clear of the field's jumps and island, P1-M-arena-features): both crumple against each other, so both are credited what they dealt. Car 0 hits the bowl wall at 30 m/s with nobody near: wall damage is environmental and scores zero. Nobody has an autopilot.",
+ "what": "P1-S10: damage dealt scores, damage taken from the world does not. Three cars wait apart for their 1.5 s spawn protection to end, then at tick 200 are placed for the impacts. Car 1 rams the tail of parked car 2 at 20 m/s on the flat rim of the 16-car bowl (clear of the field's jumps and island, P1-M-arena-features): the rammer scores, and since br-pz5a.4 the rammed car scores nothing off the rammer's nose (a hit a car drives is its own doing). Car 0 hits the bowl wall at 30 m/s with nobody near: wall damage is environmental and scores zero. Nobody has an autopilot.",
  "map": "maps/derby-bowl-16.json",
  "seed": 11,
  "ticks": 680,
@@ -61,8 +61,8 @@
   {
    "car": 2,
    "metric": "derbyPoints",
-   "min": 0.1,
-   "max": 1000
+   "min": 0,
+   "max": 0
   }
  ],
  "place": [

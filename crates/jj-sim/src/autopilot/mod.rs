@@ -1327,6 +1327,21 @@ impl Autopilot {
                 Some(UtilityKind::Forward)
             }
             ItemId::Magpie => Some(UtilityKind::Forward),
+            // br-pz5a.3: a thong homes itself, so like the boomerang it goes at a car ahead (or behind); a pie is
+            // splatted for a car close behind, lobbed at one ahead, or dropped anyway when held too long.
+            ItemId::Thong if in_cone(true, t.boomerang_ahead_m) || overdue => {
+                Some(UtilityKind::Forward)
+            }
+            ItemId::Thong if in_cone(false, t.boomerang_behind_m) => Some(UtilityKind::Rear),
+            ItemId::Pie if in_cone(true, t.bunger_ahead_m) => Some(UtilityKind::Forward),
+            ItemId::Pie
+                if overdue
+                    || others().any(|(l, f)| {
+                        f < 0.0 && -f <= t.esky_behind_m && l.abs() <= t.esky_width_m
+                    }) =>
+            {
+                Some(UtilityKind::Rear)
+            }
             _ => None,
         };
         if kind.is_some() {

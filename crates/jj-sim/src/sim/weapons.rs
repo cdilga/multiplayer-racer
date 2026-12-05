@@ -7,22 +7,28 @@
 use super::*;
 use crate::items::bunger::{self, Bunger};
 use crate::items::magpie::{self, Swoop};
+use crate::items::pie::{self, Splat};
+use crate::items::thong::{self, Fling};
 use crate::items::{Effect as ItemEffect, roo_bar};
 
 impl Sim {
-    /// Car `j` is hit by car `by`'s weapon at world point `at`: `impulse` shoves it (authorised in the energy ledger)
-    /// and the part nearest `at` loses `damage`. The damage log gets the episode (and the part's change of state), as a
-    /// ram's would. Returns the part struck and the health it lost.
+    /// Car `j` is hit by car `by`'s weapon (item effect `effect`) at world point `at`: `impulse` shoves it (authorised in
+    /// the energy ledger) and the part nearest `at` loses `damage`. The damage log gets the episode (and the part's change
+    /// of state), as a ram's would, and the item ledger the hit (who hit whom with what, br-pz5a.3). Returns the part
+    /// struck and the health it lost.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn weapon_hit(
         &mut self,
         j: usize,
         by: u32,
+        effect: u64,
         at: Vector,
         impulse: Vector,
         damage: f32,
         closing: f32,
     ) -> (u8, f32) {
         let tick = self.tick;
+        self.items.note_hit(tick, effect, by, j as u32);
         let body = self.cars[j].body;
         let (q, rot, mass, linvel) = {
             let b = &self.world.bodies[body];
@@ -75,6 +81,7 @@ impl Sim {
                 tick,
                 damage: before - health,
                 health,
+                share: 0.0,
             }),
         ));
         if now != was {
@@ -264,8 +271,9 @@ impl Sim {
             };
             let dv = bunger::BLAST_DV_MPS * share;
             let impulse = (out + Vector::Y * bunger::BLAST_LIFT) * (mass * dv);
+            let effect = self.bungers[k].effect;
             let (part, damage) =
-                self.weapon_hit(j, by, p, impulse, bunger::BLAST_DAMAGE * share, dv);
+                self.weapon_hit(j, by, effect, p, impulse, bunger::BLAST_DAMAGE * share, dv);
             self.bungers[k].hits.push(bunger::Hit {
                 car: j as u32,
                 part,
@@ -418,20 +426,19 @@ impl Sim {
             let flat = Vector::new(dir.x, 0.0, dir.z).normalize_or_zero();
             let dv = magpie::HIT_DV_MPS * scale;
             let impulse = (flat + Vector::Y * magpie::HIT_LIFT) * (mass * dv);
-            let (part, damage) =
-                self.weapon_hit(j, m.car, next, impulse, magpie::HIT_DAMAGE * scale, dv);
+            let (part, damage) = self.weapon_hit(
+                j,
+                m.car,
+                m.effect,
+                next,
+                impulse,
+                magpie::HIT_DAMAGE * scale,
+                dv,
+            );
             // The spin: a yaw kick away from the side it came in on (authorised in the ledger).
             let local = iso.rotation.inverse() * (next - iso.translation);
             let spin = magpie::HIT_SPIN_RAD_S * scale * if local.x >= 0.0 { 1.0 } else { -1.0 };
-            if let Some(b) = self.world.bodies.get_mut(body) {
-                let inertia = b
-                    .mass_properties()
-                    .local_mprops
-                    .reconstruct_inertia_matrix();
-                let ti = iso.rotation * (inertia * Vector::new(0.0, spin, 0.0));
-                self.ledger += f64::from(ti.dot(b.angvel()));
-                b.apply_torque_impulse(ti, true);
-            }
+            self.yaw_kick(j, spin);
             let m = &mut self.magpies[k];
             m.hit = Some(magpie::Hit {
                 tick,
@@ -441,6 +448,353 @@ impl Sim {
                 damage,
             });
             m.ended = Some((tick, magpie::End::Pecked));
+        }
+    }
+
+    /// A yaw kick of `rad_s` on car `j` through its own inertia (authorised in the ledger): a weapon's spin, once.
+    fn yaw_kick(&mut self, j: usize, rad_s: f32) {
+        let body = self.cars[j].body;
+        if let Some(b) = self.world.bodies.get_mut(body) {
+            let iso = *b.position();
+            let inertia = b
+                .mass_properties()
+                .local_mprops
+                .reconstruct_inertia_matrix();
+            let ti = iso.rotation * (inertia * Vector::new(0.0, rad_s, 0.0));
+            self.ledger += f64::from(ti.dot(b.angvel()));
+            b.apply_torque_impulse(ti, true);
+        }
+    }
+
+    /// The thongs flung this round, flying or finished, as data (R90, br-pz5a.3).
+    pub fn thongs(&self) -> &[Fling] {
+        &self.thongs
+    }
+
+    /// The pies thrown this round, in the air, a puddle or dried up, as data (R90, br-pz5a.3).
+    pub fn pies(&self) -> &[Splat] {
+        &self.pies
+    }
+
+    /// The nearest rival a weapon may hit, other than `me`, within `range` m of `from` (in plan) and within the cone of
+    /// half-angle cosine `cos` about the plan direction `dir` (a unit vector).
+    fn nearest_in_cone(
+        &self,
+        me: u32,
+        from: Vector,
+        dir: Vector,
+        cos: f32,
+        range: f32,
+    ) -> Option<u32> {
+        let mut best: Option<(f32, u32)> = None;
+        for (j, o) in self.cars.iter().enumerate() {
+            if j as u32 == me || self.weapon_scale(j, 1.0).is_none() {
+                continue;
+            }
+            let q = self.world.bodies[o.body].position().translation;
+            let flat = Vector::new(q.x - from.x, 0.0, q.z - from.z);
+            let dist = flat.length();
+            if dist < 0.5 || dist > range || flat.dot(dir) / dist < cos {
+                continue;
+            }
+            if best.is_none_or(|(d, _)| dist < d) {
+                best = Some((dist, j as u32));
+            }
+        }
+        best.map(|(_, j)| j)
+    }
+
+    /// Flings a thong for a committed use: off the nose (or the tail) at the nearest rival in that direction.
+    pub(super) fn fling_thong(&mut self, car: CarId, effect: &ItemEffect) {
+        let Some(c) = self.cars.get(car.0 as usize) else {
+            return;
+        };
+        let Some(b) = self.world.bodies.get(c.body) else {
+            return;
+        };
+        let (pose, me_v, life, model) = (*b.position(), b.linvel(), c.life, c.model);
+        let forward = effect.direction == UtilityKind::Forward;
+        let fwd = pose.rotation * Vector::Z;
+        let f =
+            Vector::new(fwd.x, 0.0, fwd.z).normalize_or_zero() * if forward { 1.0 } else { -1.0 };
+        let half_l = self.profiles[model].chassis_half()[2];
+        let at = pose.translation + f * (half_l + 0.6);
+        let target = self.nearest_in_cone(
+            car.0,
+            pose.translation,
+            f,
+            thong::AIM_COS,
+            thong::AIM_RANGE_M,
+        );
+        let heading = match target {
+            Some(t) => {
+                let q = self.world.bodies[self.cars[t as usize].body]
+                    .position()
+                    .translation;
+                let d = Vector::new(q.x - at.x, 0.0, q.z - at.z).normalize_or_zero();
+                if d == Vector::ZERO { f } else { d }
+            }
+            None => f,
+        };
+        let along = Vector::new(me_v.x, 0.0, me_v.z).dot(f).max(0.0);
+        let speed = (along + thong::SPEED_OVER_MPS).max(thong::MIN_SPEED_MPS);
+        let y = self
+            .ground_height(at.x, at.z, pose.translation.y + 2.0)
+            .map_or(pose.translation.y + thong::HEIGHT_M, |g| {
+                g + thong::HEIGHT_M
+            });
+        self.thongs.push(Fling {
+            effect: effect.id,
+            car: car.0,
+            life,
+            position: [at.x, y, at.z],
+            heading: [heading.x, heading.z],
+            speed_mps: speed,
+            forward,
+            target,
+            armed_at: effect.armed_at,
+            expires_at: effect.expires_at,
+            hit: None,
+            ended: None,
+        });
+    }
+
+    /// One tick of every thong: it turns toward its target (or the nearest rival in front of it), skims the ground, and
+    /// slaps the first rival it reaches.
+    pub(super) fn step_thongs(&mut self) {
+        let tick = self.tick;
+        for k in 0..self.thongs.len() {
+            if !self.thongs[k].active() {
+                continue;
+            }
+            let t = self.thongs[k].clone();
+            if tick >= t.expires_at {
+                self.thongs[k].ended = Some((tick, thong::End::Dropped));
+                continue;
+            }
+            let p = Vector::new(t.position[0], t.position[1], t.position[2]);
+            let h = Vector::new(t.heading[0], 0.0, t.heading[1]);
+            let target = t
+                .target
+                .filter(|&c| c != t.car && self.weapon_scale(c as usize, 1.0).is_some())
+                .or_else(|| self.nearest_in_cone(t.car, p, h, thong::AIM_COS, 40.0));
+            let heading = match target {
+                Some(c) => {
+                    let q = self.world.bodies[self.cars[c as usize].body]
+                        .position()
+                        .translation;
+                    let d = Vector::new(q.x - p.x, 0.0, q.z - p.z).normalize_or_zero();
+                    if d == Vector::ZERO {
+                        t.heading
+                    } else {
+                        thong::turn_toward(t.heading, [d.x, d.z], thong::TURN_RAD_S * DT)
+                    }
+                }
+                None => t.heading,
+            };
+            let mut next = p + Vector::new(heading[0], 0.0, heading[1]) * (t.speed_mps * DT);
+            match self.ground_height(next.x, next.z, p.y + 3.0) {
+                // A wall or a cliff face ahead: it drops.
+                Some(g) if g + thong::HEIGHT_M - p.y > 2.0 => {
+                    self.thongs[k].ended = Some((tick, thong::End::Dropped));
+                    continue;
+                }
+                Some(g) => next.y = g + thong::HEIGHT_M,
+                None => {}
+            }
+            {
+                let t = &mut self.thongs[k];
+                t.position = [next.x, next.y, next.z];
+                t.heading = heading;
+                t.target = target;
+            }
+            if tick < t.armed_at {
+                continue;
+            }
+            // The first rival it reaches (its target or one in the way), lowest car index first on a tie.
+            let Some(j) = (0..self.cars.len()).find(|&j| {
+                if j as u32 == t.car || self.weapon_scale(j, 1.0).is_none() {
+                    return false;
+                }
+                let q = self.world.bodies[self.cars[j].body].position().translation;
+                libm::hypotf(q.x - next.x, q.z - next.z) <= thong::HIT_RADIUS_M
+                    && (q.y - next.y).abs() <= thong::HIT_REACH_Y_M
+            }) else {
+                continue;
+            };
+            let scale = self
+                .weapon_scale(j, thong::SANGA_SCALE)
+                .expect("the car may be hit");
+            let (mass, iso) = {
+                let b = &self.world.bodies[self.cars[j].body];
+                (b.mass(), *b.position())
+            };
+            // Slapped sideways, away from the side it came in on, and spun the same way.
+            let local = iso.rotation.inverse() * (next - iso.translation);
+            let side = if local.x >= 0.0 { 1.0 } else { -1.0 };
+            let right = iso.rotation * Vector::X;
+            let away = Vector::new(right.x, 0.0, right.z).normalize_or_zero() * -side;
+            let dv = thong::HIT_DV_MPS * scale;
+            let impulse = (away + Vector::Y * thong::HIT_LIFT) * (mass * dv);
+            let (part, damage) = self.weapon_hit(
+                j,
+                t.car,
+                t.effect,
+                next,
+                impulse,
+                thong::HIT_DAMAGE * scale,
+                dv,
+            );
+            self.yaw_kick(j, thong::HIT_SPIN_RAD_S * scale * side);
+            let t = &mut self.thongs[k];
+            t.hit = Some(thong::Hit {
+                tick,
+                car: j as u32,
+                part,
+                dv_mps: dv,
+                damage,
+            });
+            t.ended = Some((tick, thong::End::Slapped));
+        }
+    }
+
+    /// Throws a pie for a committed use: splatted behind the car, or lobbed onto the road ahead of the nearest rival in
+    /// front (where that car will be), else a little way ahead of this one.
+    pub(super) fn throw_pie(&mut self, car: CarId, effect: &ItemEffect) {
+        let Some(c) = self.cars.get(car.0 as usize) else {
+            return;
+        };
+        let Some(b) = self.world.bodies.get(c.body) else {
+            return;
+        };
+        let (pose, me_v, life, model) = (*b.position(), b.linvel(), c.life, c.model);
+        let fwd = pose.rotation * Vector::Z;
+        let f = Vector::new(fwd.x, 0.0, fwd.z).normalize_or_zero();
+        let half_l = self.profiles[model].chassis_half()[2];
+        let (at, velocity) = if effect.direction == UtilityKind::Forward {
+            let at = pose.translation + f * (half_l + 0.5) + Vector::Y * 1.0;
+            let mark = match self.nearest_in_cone(
+                car.0,
+                pose.translation,
+                f,
+                pie::AIM_COS,
+                pie::AIM_RANGE_M,
+            ) {
+                Some(t) => {
+                    let ob = &self.world.bodies[self.cars[t as usize].body];
+                    let ov = ob.linvel();
+                    ob.position().translation
+                        + Vector::new(ov.x, 0.0, ov.z) * (pie::FLIGHT_S + pie::LEAD_S)
+                }
+                None => {
+                    pose.translation
+                        + Vector::new(me_v.x, 0.0, me_v.z) * pie::FLIGHT_S
+                        + f * (half_l + pie::AHEAD_M)
+                }
+            };
+            let to = mark - at;
+            let flat = Vector::new(to.x, 0.0, to.z) / pie::FLIGHT_S;
+            (at, flat + Vector::Y * (0.5 * 9.81 * pie::FLIGHT_S))
+        } else {
+            (
+                pose.translation - f * (half_l + pie::BEHIND_M) + Vector::Y * 0.6,
+                Vector::ZERO,
+            )
+        };
+        self.pies.push(Splat {
+            effect: effect.id,
+            car: car.0,
+            life,
+            position: [at.x, at.y, at.z],
+            velocity: [velocity.x, velocity.y, velocity.z],
+            landed: false,
+            armed_at: effect.armed_at,
+            expires_at: effect.expires_at,
+            hits: Vec::new(),
+        });
+    }
+
+    /// One tick of every pie: its fall and splat, then every rival newly in its puddle is spun out (once each).
+    pub(super) fn step_pies(&mut self) {
+        let tick = self.tick;
+        for k in 0..self.pies.len() {
+            if !self.pies[k].wet(tick) {
+                continue;
+            }
+            if !self.pies[k].landed {
+                let s = &self.pies[k];
+                let mut v = Vector::new(s.velocity[0], s.velocity[1], s.velocity[2]);
+                let p = Vector::new(s.position[0], s.position[1], s.position[2]);
+                v.y -= 9.81 * DT;
+                let mut next = p + v * DT;
+                let mut landed = false;
+                if let Some(g) = self.ground_height(next.x, next.z, p.y.max(next.y) + 2.0)
+                    && next.y <= g + pie::REST_M
+                {
+                    next.y = g + pie::REST_M;
+                    v = Vector::ZERO;
+                    landed = true;
+                }
+                let s = &mut self.pies[k];
+                s.position = [next.x, next.y, next.z];
+                s.velocity = [v.x, v.y, v.z];
+                s.landed = landed;
+                continue;
+            }
+            if tick < self.pies[k].armed_at {
+                continue;
+            }
+            let (by, effect, p) = {
+                let s = &self.pies[k];
+                (
+                    s.car,
+                    s.effect,
+                    Vector::new(s.position[0], s.position[1], s.position[2]),
+                )
+            };
+            for j in 0..self.cars.len() {
+                if j as u32 == by || self.pies[k].spun(j as u32) {
+                    continue;
+                }
+                let Some(scale) = self.weapon_scale(j, pie::SANGA_SCALE) else {
+                    continue;
+                };
+                let (q, mass, v, w, rot) = {
+                    let b = &self.world.bodies[self.cars[j].body];
+                    (
+                        b.position().translation,
+                        b.mass(),
+                        b.linvel(),
+                        b.angvel(),
+                        b.position().rotation,
+                    )
+                };
+                if libm::hypotf(q.x - p.x, q.z - p.z) > pie::RADIUS_M
+                    || (q.y - p.y).abs() > pie::REACH_Y_M
+                {
+                    continue;
+                }
+                let flat = Vector::new(v.x, 0.0, v.z);
+                let speed = flat.length();
+                let spin = pie::spin_for(speed) * scale;
+                let slow = pie::slow_for(speed) * scale;
+                let impulse = -flat.normalize_or_zero() * (mass * slow);
+                self.weapon_hit(j, by, effect, p, impulse, pie::DAMAGE * scale, slow);
+                // It spins the way the car was already turning; dead straight, away from the side the puddle is on.
+                let sign = if w.y.abs() > 0.05 {
+                    w.y.signum()
+                } else {
+                    let local = rot.inverse() * (p - q);
+                    if local.x >= 0.0 { -1.0 } else { 1.0 }
+                };
+                self.yaw_kick(j, spin * sign);
+                self.pies[k].hits.push(pie::Hit {
+                    tick,
+                    car: j as u32,
+                    spin_rad_s: spin * sign,
+                    slow_mps: slow,
+                });
+            }
         }
     }
 
@@ -516,6 +870,13 @@ impl Sim {
         for m in self.magpies.iter_mut().filter(|m| m.active()) {
             m.ended = Some((tick, magpie::End::Dropped));
         }
+        for t in self.thongs.iter_mut().filter(|t| t.active()) {
+            t.ended = Some((tick, thong::End::Dropped));
+        }
+        // A puddle dries up when the round ends.
+        for p in self.pies.iter_mut().filter(|p| p.wet(tick)) {
+            p.expires_at = tick;
+        }
     }
 
     /// The weapons in play for the renderer, as debris records of their own kinds: position, a quaternion (x, y, z, w)
@@ -546,6 +907,27 @@ impl Sim {
                     bunger::SNAPSHOT_KIND_BLAST,
                 ));
             }
+        }
+        // br-pz5a.3: a thong tumbling end over end along its flight; a pie in the air, then its puddle where it landed.
+        let tumble = thong::SPIN_RAD_PER_TICK * self.tick as f32;
+        for t in self.thongs.iter().filter(|t| t.active()) {
+            let yaw = libm::atan2f(t.heading[0], t.heading[1]);
+            let (sy, cy) = (libm::sinf(yaw / 2.0), libm::cosf(yaw / 2.0));
+            let (sp, cp) = (libm::sinf(tumble / 2.0), libm::cosf(tumble / 2.0));
+            // Yaw about the vertical, then the tumble about the thong's own across axis (x).
+            out.push((
+                t.position,
+                [cy * sp, sy * cp, -sy * sp, cy * cp],
+                thong::SNAPSHOT_KIND,
+            ));
+        }
+        for p in self.pies.iter().filter(|p| p.wet(self.tick)) {
+            let kind = if p.landed {
+                pie::SNAPSHOT_KIND_PUDDLE
+            } else {
+                pie::SNAPSHOT_KIND_FLYING
+            };
+            out.push((p.position, [0.0, 0.0, 0.0, 1.0], kind));
         }
         for (i, c) in self.cars.iter().enumerate() {
             if !roo_bar::active(&self.items, i as u32, self.tick) {

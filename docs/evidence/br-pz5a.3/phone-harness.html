@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- br-pz5a.3 self-review harness (not shipped): the stylesheet names are one build's; phone-capture.mjs says how to use it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone item harness</title>
+<link rel="stylesheet" href="../assets/base-B5Pn6pm6.css">
+<link rel="stylesheet" href="../assets/controller-g5leP0Ws.css">
+<style>/* sticks.ts places each base at its zone's rest point (50%, 58%) at runtime */ .zone .base { left: 50%; top: 58%; }</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// br-pz5a.3 self-review harness: the driving screen's markup exactly as view.ts / buttons.ts / sticks.ts write it, with the
+// item chip, the armed control and the toast in each state. Not the live controller (local WebRTC can't connect here).
+const q = new URLSearchParams(location.search);
+const state = q.get('s') ?? 'held';
+const buttons = q.get('layout') === 'buttons';
+const item = q.get('item') ?? 'thong';
+const INFO = {
+  thong: { name: 'Thong', does: 'finds the nearest car · slaps it sideways', aim: 'up', comic: 'THWACK!', hit: 'THONGED' },
+  pie: { name: 'Servo pie', does: 'a gravy puddle · spins them out', aim: 'down', comic: 'SPLAT!', hit: 'PIED' },
+  sanga: { name: 'Sanga', does: 'big speed burst · hits bounce off', aim: 'either', comic: 'TANKED UP!' },
+};
+const info = INFO[item];
+const hint = buttons ? (info.aim === 'down' ? 'PRESS DROP' : 'PRESS FIRE') : info.aim === 'up' ? 'FLICK ↑' : info.aim === 'down' ? 'FLICK ↓' : 'FLICK ↑ or ↓';
+const land = matchMedia('(orientation: landscape)').matches;
+const chip = state === 'empty' ? '' : `<span class="item display ${state === 'held' ? 'pop' : state === 'used' ? 'fired' : ''}" data-hud="item" data-item="${item}"><span class="item-name">${info.name}</span> <b>+1</b> <span class="item-go">${hint}</span><small>${info.does}</small></span>`;
+const strip = `<div class="strip" data-box="strip"><div class="who"><span class="seatno badge">#1</span><span class="nm">Davo</span></div><div class="race"><span class="conn" data-hud="conn"></span><span class="pos display" data-hud="pos">2<sup>nd</sup></span><span class="lap tnum" data-hud="lap">Lap 1/3</span>${chip}</div></div>`;
+const armedTag = `<span class="armed-tag display" data-armed="${item}" data-aim="${info.aim}">${info.aim === 'down' ? '' : '<b class="up">↑</b>'}<span>${info.name}</span>${info.aim === 'up' ? '' : '<b class="down">↓</b>'}</span>`;
+const zone = (kind, armed) => `<div class="zone ${kind}"${armed ? ' data-armed' : ''} data-box="zone-${kind}"><span class="tag display">${kind === 'drive' ? 'Drive' : 'Steer'}</span><div class="base"><div class="preload" style="--p:0%"></div><div class="knob"></div></div>${armed ? armedTag : ''}</div>`;
+const pod = `<div class="pod" data-box="pod"><div class="pod-boost"><span class="pod-label display">Launch <b class="dir">↓↑</b></span><div class="meter"><i data-hud="launch" style="--v:100%"></i></div></div></div>`;
+const armedBtn = (k) => state !== 'empty' && (info.aim === 'either' || (info.aim === 'up') === (k === 'fire'));
+const btn = (k, label) => `<div class="slot"><button type="button" class="btn brush padbtn" data-input="${k}"${(k === 'fire' || k === 'drop') && armedBtn(k) ? ' data-armed' : ''}><span class="display">${(k === 'fire' || k === 'drop') && armedBtn(k) ? `${label}<small class="armed-name">${info.name}</small>` : label}</span></button></div>`;
+const padHtml = `<div class="pad" data-box="pad">${btn('drop', 'Drop')}${btn('fire', 'Fire')}${btn('boost', 'Boost')}${btn('brake', 'Brake')}<div class="slot"></div>${btn('gas', 'Gas')}</div>`;
+const sticks = buttons
+  ? `<div class="sticks${land ? ' with-pod' : ''} buttons"><div class="zone steer" data-box="zone-steer"><span class="tag display">Steer</span><div class="base"><div class="knob"></div></div></div>${land ? pod : ''}${padHtml}</div>`
+  : `<div class="sticks${land ? ' with-pod' : ''}">${zone('drive', false)}${land ? pod : ''}${zone('action', state !== 'empty')}</div>`;
+const toastText = { got: `${info.name.toUpperCase()}! ${hint}`, used: `${info.comic} ${info.name.toUpperCase()} AWAY`, hit: `${info.hit} 'EM!`, ouch: `${info.hit}!` }[state];
+const tone = { got: 'got', used: 'used', hit: 'hit', ouch: 'ouch' }[state];
+document.getElementById('app').innerHTML = `<section class="screen play" data-state="playing" style="--seat:#e5322d;--seat-on:#ffffff">${strip}${land ? '' : pod}${sticks}${toastText ? `<div class="item-toast display" data-hud="item-toast" data-tone="${tone}">${toastText}</div>` : ''}</section>`;
+</script>
+</body>
+</html>

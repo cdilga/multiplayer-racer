@@ -21,9 +21,10 @@ pub const FLOOR_M: f32 = 0.9;
 pub const HIT_RADIUS_M: f32 = 2.4;
 pub const HIT_REACH_Y_M: f32 = 2.5;
 /// The peck: a shove along its flight, m/s, with a little lift; a yaw kick, rad/s; and damage to the nearest part.
-pub const HIT_DV_MPS: f32 = 5.0;
+/// br-pz5a.3 (owner: "more focus on crashes"): 5 m/s and 3.5 rad/s -> 6.5 and 4.5, a peck that throws the car about.
+pub const HIT_DV_MPS: f32 = 6.5;
 pub const HIT_LIFT: f32 = 0.2;
-pub const HIT_SPIN_RAD_S: f32 = 3.5;
+pub const HIT_SPIN_RAD_S: f32 = 4.5;
 pub const HIT_DAMAGE: f32 = 20.0;
 /// A sanga'd car takes this share of all three (W03).
 pub const SANGA_SCALE: f32 = 0.2;

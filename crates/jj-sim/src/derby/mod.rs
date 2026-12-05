@@ -3,6 +3,11 @@
 //! this module only **attributes and scores** it, from the sim's own damage events, so it works on every map and replays
 //! bit for bit.
 //!
+//! - **How to win** (br-pz5a.4, owner 2026-12-05: "a clear way to win derby mode without killing your own car"): hit them
+//!   with your nose, side and rear hits score double, walls barely hurt, every hit you land patches your car, and a wreck
+//!   costs you points. The damage half of that is [`rules`] and `damage::episodes`; the scoring half is here
+//!   ([`Scoring`]): damage on a rival's doors, back or rider pays `sideScore` points per HP, a car's own damage in a hit
+//!   it drove (it brought `strikeShare` of the closing speed) scores nobody, and a wrecked car drops `wreckCost` points.
 //! - **Points.** Each accepted HP of opponent damage is 1 point, a detach +5 and a wreck +20, once per part and per life.
 //!   Integer units throughout: damage in 0.001 HP, score in 1/2000 point, so normal damage earns exactly twice its damage
 //!   units and the bonuses are exact integers ([`DETACH_UNITS`], [`WRECK_UNITS`]). An autopilot halves each credited
@@ -82,6 +87,51 @@ struct Approved {
     autopilot: bool,
 }
 
+/// The scoring half of the derby's rules ([`DerbyRules`]): what a side hit pays, whose own ram it was, and what a wreck
+/// costs. [`Scoring::NEUTRAL`] is the master §10.12 ledger (every HP a point, no wreck cost).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Scoring {
+    /// A car that brought at least this share of a car-on-car hit's closing speed was the striker: its own damage in that
+    /// hit scores nobody. Above 1, never.
+    pub strike_share: f32,
+    /// Points per HP of damage on a rival's doors, back or rider.
+    pub side_score: u64,
+    /// Points a wrecked car drops, never below 0.
+    pub wreck_cost: u64,
+}
+
+impl Scoring {
+    pub const NEUTRAL: Self = Self {
+        strike_share: 2.0,
+        side_score: 1,
+        wreck_cost: 0,
+    };
+
+    pub fn of(r: &DerbyRules) -> Self {
+        Self {
+            strike_share: r.strike_share,
+            side_score: u64::from(r.side_score),
+            wreck_cost: u64::from(r.wreck_cost),
+        }
+    }
+}
+
+impl Default for Scoring {
+    fn default() -> Self {
+        Self::NEUTRAL
+    }
+}
+
+/// Points a wreck cost a car (`ScoreEvent`s only ever add).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WreckCost {
+    pub tick: u64,
+    pub car: u32,
+    /// Score units taken (at most what the car had).
+    pub units: u64,
+}
+
 /// One car's standing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -100,8 +150,10 @@ pub struct Row {
 pub struct Ledger {
     start: u64,
     limit: u64,
+    scoring: Scoring,
     /// How much of the sim's damage log has been read.
     seen: usize,
+    /// Net score units (earned less wreck costs; never below 0).
     units: Vec<u64>,
     arrived: Vec<u64>,
     team: Vec<Option<u32>>,
@@ -115,6 +167,7 @@ pub struct Ledger {
     /// The episode just read, for the detach event that follows it in the log.
     pending: Option<(u32, u8, Option<Approved>)>,
     events: Vec<ScoreEvent>,
+    costs: Vec<WreckCost>,
 }
 
 /// A car's control mode and protection at the end of a tick.
@@ -125,13 +178,25 @@ pub struct CarFlags {
 }
 
 impl Ledger {
-    /// A ledger whose clock starts at `start` (a sim tick) and runs `limit` ticks of game time.
+    /// A ledger whose clock starts at `start` (a sim tick) and runs `limit` ticks of game time, scoring neutrally.
     pub fn new(start: u64, limit: u64) -> Self {
         Self {
             start,
             limit,
             ..Self::default()
         }
+    }
+
+    /// The same, scoring by `scoring` (the sim's: [`Scoring::of`] the derby rules).
+    pub fn with_scoring(start: u64, limit: u64, scoring: Scoring) -> Self {
+        Self {
+            scoring,
+            ..Self::new(start, limit)
+        }
+    }
+
+    pub fn scoring(&self) -> Scoring {
+        self.scoring
     }
 
     pub fn start_tick(&self) -> u64 {
@@ -223,22 +288,37 @@ impl Ledger {
             }
         }
         let from = self.seen.min(log.len());
+        let exposed = |car: u32, part: usize| {
+            part == crate::damage::BACK || (part > crate::damage::BACK && !is_wheel(car, part))
+        };
         self.seen = log.len();
         for (at, e) in &log[from..] {
             if *at > self.start + self.limit || *at < self.start {
                 continue;
             }
-            self.read(*at, e, &is_wheel);
+            self.read(*at, e, &is_wheel, &exposed);
         }
     }
 
-    fn read(&mut self, at: u64, e: &DamageEvent, is_wheel: &impl Fn(u32, usize) -> bool) {
+    fn read(
+        &mut self,
+        at: u64,
+        e: &DamageEvent,
+        is_wheel: &impl Fn(u32, usize) -> bool,
+        exposed: &impl Fn(u32, usize) -> bool,
+    ) {
         match e {
             DamageEvent::Episode(r) => {
                 let approved = self.approve(r);
                 self.pending = Some((r.car, r.part, approved));
                 if let Some(a) = approved {
                     let units = (r.damage * DAMAGE_UNITS_PER_HP).round().max(0.0) as u64;
+                    // T-bones and rear-enders pay `sideScore` per HP.
+                    let per = if exposed(r.car, r.part as usize) {
+                        self.scoring.side_score
+                    } else {
+                        1
+                    };
                     self.credit(
                         at,
                         a,
@@ -247,7 +327,7 @@ impl Ledger {
                         ScoreKind::Damage {
                             damage_units: units,
                         },
-                        units * 2,
+                        units * 2 * per,
                     );
                     self.last_hit[r.car as usize] = Some(a);
                 }
@@ -282,6 +362,18 @@ impl Ledger {
                 if let Some(a) = by {
                     self.credit(at, a, *car, None, ScoreKind::Wreck, WRECK_UNITS);
                 }
+                // A wreck costs the wrecked car, whoever caused it (never below 0).
+                if let Some(u) = self.units.get_mut(ci) {
+                    let cost = (self.scoring.wreck_cost * UNITS_PER_POINT).min(*u);
+                    if cost > 0 {
+                        *u -= cost;
+                        self.costs.push(WreckCost {
+                            tick: at,
+                            car: *car,
+                            units: cost,
+                        });
+                    }
+                }
                 // A life ends once: the next one starts with a clean slate.
                 if let (Some(h), Some(d)) =
                     (self.last_hit.get_mut(ci), self.last_detach.get_mut(ci))
@@ -297,6 +389,8 @@ impl Ledger {
     /// Who an episode is credited to, if anyone: the rules in the module doc.
     fn approve(&self, r: &EpisodeRecord) -> Option<Approved> {
         let (scorer, causal, impulse) = match r.other {
+            // A hit this car drove is its own doing: the car it rammed doesn't score off the rammer's nose.
+            OtherBody::Car { .. } if r.share >= self.scoring.strike_share => return None,
             OtherBody::Car { car } => (car, r.start_tick, r.last_tick),
             // Debris: its last instigator, while that impulse is fresh at the moment this episode opened.
             OtherBody::Prop { .. } => {
@@ -362,7 +456,12 @@ impl Ledger {
         &self.events
     }
 
-    /// A car's raw points in score units.
+    /// Every wreck's cost to the wrecked car, oldest first.
+    pub fn wreck_costs(&self) -> &[WreckCost] {
+        &self.costs
+    }
+
+    /// A car's raw points in score units (net of wreck costs).
     pub fn units(&self, car: u32) -> u64 {
         self.units.get(car as usize).copied().unwrap_or(0)
     }

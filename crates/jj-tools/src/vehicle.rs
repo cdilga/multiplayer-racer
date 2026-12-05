@@ -531,7 +531,10 @@ mod tests {
             .expect("the written file validates");
         assert_eq!(after.flick.rim, 0.8);
         assert_eq!(after.flick.cooldown_ms, 500);
-        assert_eq!(after.flick.max_angle_deg, 30.0, "the rest is kept");
+        assert_eq!(
+            after.flick.max_angle_deg, 38.0,
+            "the rest is kept (38 since br-pz5a.3 widened the flick)"
+        );
     }
 
     #[test]

@@ -313,7 +313,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     if (startLabel.textContent !== startText) startLabel.textContent = startText;
     // Bots alone can't start a round (council review 2026-11-15: with only bots Start was greyed and the hint never said why).
     const joinHow = 'Scan to join on your phone, or press a key cluster or pad';
-    screen.querySelector('[data-start-hint]')!.textContent = n ? `${room.armed ? `Everyone ready starts the ${derby ? 'derby' : 'race'} on its own` : `Start the ${derby ? 'derby' : 'race'} when everyone's ready`} · ${derby ? `${derbyLength(room.derbyMs ?? 180_000)} in the bowl, most damage dealt wins` : lapsHint(room)}` : botRows(room).length ? `Needs at least one player: bots don't count\n${joinHow}` : joinHow;
+    screen.querySelector('[data-start-hint]')!.textContent = n ? `${room.armed ? `Everyone ready starts the ${derby ? 'derby' : 'race'} on its own` : `Start the ${derby ? 'derby' : 'race'} when everyone's ready`} · ${derby ? `${derbyLength(room.derbyMs ?? 180_000)} in the bowl, most points wins: hit with your nose, side hits score double` : lapsHint(room)}` : botRows(room).length ? `Needs at least one player: bots don't count\n${joinHow}` : joinHow;
     const lead = leaderLine(room);
     const standEl = screen.querySelector<HTMLElement>('[data-standings]')!;
     if (standEl.textContent !== lead) standEl.textContent = lead;
@@ -594,7 +594,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     screen.innerHTML = `<section class="results${docked ? ' qr-docked' : ''}" data-screen="results" data-count="${rows.length}">
       <div class="rs-reel" data-reel>
         <header class="rs-head"><span class="bn display">${derby ? 'Derby' : 'Round'} ${room.round ?? ''} <span class="acc">complete</span></span>
-          <span class="strip">${derby ? 'Most damage dealt wins · same cars, same numbers next round' : `Vote on your phone for the next track · same cars, same numbers${rows.some((r) => r.bot) ? ' · bots don\'t score' : ''}`}</span></header>
+          <span class="strip">${derby ? 'Most points wins: nose hits, side hits double · same cars, same numbers next round' : `Vote on your phone for the next track · same cars, same numbers${rows.some((r) => r.bot) ? ' · bots don\'t score' : ''}`}</span></header>
         ${winner ? `<div class="rs-winner"><small>Winner</small>${winner.bot ? `<span class="badge bot">#${winner.number}</span><b class="display">Bot</b>` : `<span class="badge" style="${colourVars(ws?.colourIndex ?? winner.number - 1)}">#${winner.number}</span><b class="display">${esc(shortName(winner.name || 'Player', 16))}</b><span class="pts">+${winner.points}</span>`}</div>` : ''}
       </div>
       <div class="rs-side">
@@ -614,7 +614,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     // results "+25" with nothing to say they were different scales).
     const dmgOf = (r: (typeof rows)[number]) => {
       const d = seatOf(r.number)?.derby?.points;
-      return d === undefined || d === null ? '' : `${Math.round(d)} dmg`;
+      return d === undefined || d === null ? '' : `${Math.round(d)} derby pts`;
     };
     const rowHtml = (r: (typeof rows)[number], tier: string, i: number) => {
       const s = seatOf(r.number);

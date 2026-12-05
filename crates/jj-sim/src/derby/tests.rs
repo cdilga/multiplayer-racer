@@ -31,6 +31,7 @@ fn episode(
         tick: last + 6,
         damage: hp,
         health: 0.0,
+        share: 0.0,
     })
 }
 
@@ -365,4 +366,122 @@ fn the_clock_counts_game_ticks_and_the_final_tick_still_counts() {
     l.update(1101, &[CarFlags::default(); 2], &log);
     assert_eq!(l.units(0), 2_000);
     assert_eq!(ROUND_TICKS, 180 * 120);
+}
+
+/// The shipped scoring (br-pz5a.4): side and rear hits pay double, a car's own ram scores nobody, a wreck costs points.
+fn shipped(cars: usize) -> Rig {
+    let mut r = Rig::new(cars, &[]);
+    r.l.scoring = Scoring::of(&DerbyRules::standard());
+    r
+}
+
+#[test]
+fn side_and_rear_hits_score_double_and_nose_hits_single() {
+    let side = f64::from(DerbyRules::standard().side_score);
+    assert!(side >= 2.0, "the shipped rules pay side hits extra");
+    let mut l = shipped(2);
+    const DOOR_FR: u8 = 4;
+    const BACK: u8 = 2;
+    l.feed(50, &[(50, hit(0, 1, FRONT, 10.0, 40))]);
+    assert_eq!(l.points(0), 10.0, "a hit on the front pays 1 a HP");
+    l.feed(100, &[(100, hit(0, 1, DOOR_FR, 10.0, 90))]);
+    assert_eq!(
+        l.points(0),
+        10.0 + 10.0 * side,
+        "a T-bone pays sideScore a HP"
+    );
+    l.feed(150, &[(150, hit(0, 1, BACK, 10.0, 140))]);
+    assert_eq!(l.points(0), 10.0 + 20.0 * side, "a rear-ender too");
+    l.feed(200, &[(200, hit(0, 1, WHEEL_FL, 10.0, 190))]);
+    assert_eq!(l.points(0), 20.0 + 20.0 * side, "a wheel pays 1 a HP");
+}
+
+#[test]
+fn a_rammers_own_damage_scores_nobody_and_its_wheel_loss_is_its_own_wreck() {
+    let strike = DerbyRules::standard().strike_share;
+    let mut l = shipped(2);
+    // Car 0 rams car 1 and loses its own front wheel doing it: car 0 brought the closing speed.
+    let mut own = hit(1, 0, WHEEL_FL, 80.0, 40);
+    if let DamageEvent::Episode(r) = &mut own {
+        r.share = strike;
+    }
+    l.feed(
+        60,
+        &[
+            (50, own),
+            (50, detached(0, WHEEL_FL, 1)),
+            (60, wrecked(0, WreckWhy::WheelLoss, Some(1))),
+        ],
+    );
+    assert_eq!(
+        l.points(1),
+        0.0,
+        "the rammed car scores nothing off the rammer's nose"
+    );
+    assert!(l.events().is_empty(), "no score event: {:?}", l.events());
+    // The same damage taken while being hit (share below the strike) is the hitter's, as before.
+    let mut b = shipped(2);
+    b.feed(
+        60,
+        &[
+            (50, hit(1, 0, WHEEL_FL, 80.0, 40)),
+            (50, detached(0, WHEEL_FL, 1)),
+            (60, wrecked(0, WreckWhy::WheelLoss, Some(1))),
+        ],
+    );
+    assert_eq!(b.points(1), 80.0 + 5.0 + 20.0);
+}
+
+#[test]
+fn a_wreck_costs_the_wrecked_car_points_but_never_below_zero() {
+    let cost = f64::from(DerbyRules::standard().wreck_cost);
+    assert!(cost > 0.0, "the shipped rules charge a wreck");
+    let mut l = shipped(3);
+    // Car 1 has earned 40 points off car 2's nose; then car 0 wrecks it.
+    l.feed(30, &[(30, hit(1, 2, FRONT, 40.0, 20))]);
+    l.feed(
+        101,
+        &[
+            (100, hit(0, 1, WHEEL_FL, 10.0, 90)),
+            (100, detached(1, WHEEL_FL, 0)),
+            (101, wrecked(1, WreckWhy::WheelLoss, Some(0))),
+        ],
+    );
+    assert_eq!(l.points(1), 40.0 - cost, "the wreck cost car 1 wreckCost");
+    assert_eq!(
+        l.points(0),
+        35.0,
+        "and car 0 still earned the hit, the part and the wreck"
+    );
+    assert_eq!(l.wreck_costs().len(), 1);
+    // Wrecked again with less than the cost left: it drops to 0, not below.
+    l.feed(
+        301,
+        &[
+            (300, hit(0, 1, WHEEL_FL, 10.0, 290)),
+            (300, detached(1, WHEEL_FL, 0)),
+            (301, wrecked(1, WreckWhy::WheelLoss, Some(0))),
+        ],
+    );
+    assert_eq!(l.points(1), 0.0);
+    // The neutral ledger never charges.
+    let mut n = Rig::new(2, &[]);
+    n.feed(101, &example());
+    assert!(n.wreck_costs().is_empty());
+}
+
+#[test]
+fn a_repair_patches_the_worst_attached_part_and_never_past_new() {
+    use crate::damage::CarDamage;
+    let mut d = CarDamage::new(&crate::profile::DamageTuning::default());
+    assert_eq!(d.repair(10.0), None, "a new car has nothing to patch");
+    d.charge(1, 30.0); // front 70 / 100
+    d.charge(3, 40.0); // door 20 / 60: the worst share
+    d.charge(4, 60.0); // door gone: stays gone
+    assert_eq!(d.repair(50.0), Some(3));
+    assert_eq!(d.health[3], 60.0, "never past new");
+    assert_eq!(d.health[4], 0.0, "a part that is off stays off");
+    assert_eq!(d.repair(5.0), Some(1));
+    assert_eq!(d.health[1], 75.0);
+    assert!(d.is_nose(1) && d.is_nose(7) && d.is_nose(8) && !d.is_nose(9) && !d.is_nose(3));
 }

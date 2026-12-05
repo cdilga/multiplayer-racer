@@ -18,7 +18,7 @@ import {
 } from 'three';
 import type { Sampled } from '../interp';
 import { look, uniforms as lookUniforms } from '../look';
-import { Emitter, type FxInput } from './emit';
+import { Emitter, type FxInput, type ItemFx } from './emit';
 import { growBuffers } from './buffers';
 import { envelope, FAMILIES, type Family } from './particles';
 
@@ -160,6 +160,11 @@ export class Fx {
     this.alpha.mesh.visible = this.add.mesh.visible = false;
   }
 
+  /** br-pz5a.3: draw a weapon's use or hit at its car in the next frame (nothing while the effects are off). */
+  item(fx: ItemFx): void {
+    if (this.enabled) this.emitter.item(fx);
+  }
+
   /** One drawn frame: emit from the sample, move the particles on, write the instance buffers. `now` in ms. */
   update(s: Sampled, now = performance.now()): void {
     if (!this.enabled) return;
@@ -247,9 +252,9 @@ export class Fx {
     return out;
   }
 
-  inspect(): { spawned: Record<Family, number>; alive: Record<Family, number>; particles: number; capacity: number; drawsPerTile: number; reducedMotion: boolean; lastImpact: { car: number; at: [number, number, number] } | null; impactCars: number[]; impactsByCar: Record<number, [number, number, number]>; impactSample: number[][]; drawnBursts: { count: number; visible: boolean; first: number[][] } } {
+  inspect(): { spawned: Record<Family, number>; alive: Record<Family, number>; particles: number; capacity: number; drawsPerTile: number; reducedMotion: boolean; lastImpact: { car: number; at: [number, number, number] } | null; impactCars: number[]; impactsByCar: Record<number, [number, number, number]>; impactSample: number[][]; drawnBursts: { count: number; visible: boolean; first: number[][] }; items: Array<ItemFx & { at: [number, number, number] }> } {
     const p = this.emitter.pool;
-    return { spawned: { ...p.spawned }, alive: p.alive(), particles: p.n, capacity: this.alpha.cap + this.add.cap, drawsPerTile: this.drawsPerTile, reducedMotion: this.emitter.reducedMotion, lastImpact: this.emitter.lastImpact, impactCars: [...this.emitter.impactCars], impactsByCar: Object.fromEntries(this.emitter.impactsByCar), impactSample: this.sample('impact', 12), drawnBursts: this.drawnBursts() };
+    return { spawned: { ...p.spawned }, alive: p.alive(), particles: p.n, capacity: this.alpha.cap + this.add.cap, drawsPerTile: this.drawsPerTile, reducedMotion: this.emitter.reducedMotion, lastImpact: this.emitter.lastImpact, impactCars: [...this.emitter.impactCars], impactsByCar: Object.fromEntries(this.emitter.impactsByCar), impactSample: this.sample('impact', 12), drawnBursts: this.drawnBursts(), items: this.emitter.itemsDrawn.slice(-20) };
   }
 
   dispose(): void {

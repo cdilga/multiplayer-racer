@@ -8,9 +8,11 @@ pub mod boost;
 pub mod bunger;
 pub mod esky;
 pub mod magpie;
+pub mod pie;
 pub mod roo_bar;
 pub mod sanga;
 pub mod stations;
+pub mod thong;
 
 use std::collections::BTreeMap;
 
@@ -38,6 +40,8 @@ const SHIPPED: [&[u8]; ItemId::ALL.len()] = [
     include_bytes!("../../../../assets/items/roo-bar.json"),
     include_bytes!("../../../../assets/items/bunger.json"),
     include_bytes!("../../../../assets/items/magpie.json"),
+    include_bytes!("../../../../assets/items/thong.json"),
+    include_bytes!("../../../../assets/items/pie.json"),
 ];
 
 impl Cards {
@@ -127,6 +131,21 @@ pub struct Event {
     pub kind: EventKind,
 }
 
+/// br-pz5a.3: one weapon hit, for the TV's and the phones' callouts (who hit whom with what). A record of what happened,
+/// not state: it is not hashed and nothing in the sim reads it back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Hit {
+    pub tick: u64,
+    /// The thrower's seat and the life it threw from, and its car.
+    pub owner: Owner,
+    pub by: u32,
+    pub effect: u64,
+    pub item: ItemId,
+    /// The car hit.
+    pub victim: u32,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Effect {
     pub id: u64,
@@ -152,6 +171,8 @@ pub struct Items {
     effects: BTreeMap<u64, Effect>,
     next_effect: u64,
     events: Vec<Event>,
+    #[serde(default)]
+    hits: Vec<Hit>,
 }
 
 impl Default for Items {
@@ -161,6 +182,7 @@ impl Default for Items {
             effects: BTreeMap::new(),
             next_effect: 1,
             events: Vec::new(),
+            hits: Vec::new(),
         }
     }
 }
@@ -183,6 +205,32 @@ impl Items {
     }
     pub fn effects(&self) -> impl Iterator<Item = &Effect> {
         self.effects.values()
+    }
+    /// Every weapon hit this round, oldest first (br-pz5a.3).
+    pub fn hits(&self) -> &[Hit] {
+        &self.hits
+    }
+
+    /// Effect `effect` (a use already committed by car `by`) hit car `victim`: recorded with the use's owner and item, so
+    /// the TV and the phones can say who hit whom with what. An effect that was never used here records nothing.
+    pub fn note_hit(&mut self, tick: u64, effect: u64, by: u32, victim: u32) {
+        let Some(used) = self
+            .events
+            .iter()
+            .rev()
+            .find(|e| e.effect == effect && matches!(e.kind, EventKind::Used { .. }))
+            .copied()
+        else {
+            return;
+        };
+        self.hits.push(Hit {
+            tick,
+            owner: used.owner,
+            by,
+            effect,
+            item: used.item,
+            victim,
+        });
     }
 
     /// Only success consumes the caller's pickup. A full queue or protection leaves it available.

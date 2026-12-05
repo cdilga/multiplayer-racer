@@ -739,6 +739,17 @@ fn event_samples() -> Vec<SimEvent> {
             car: 4,
             seat: Some(SeatId(5)),
         },
+        SimEvent::ItemUsed {
+            car: 2,
+            seat: Some(SeatId(3)),
+            item: ItemId::Thong,
+            forward: true,
+        },
+        SimEvent::ItemHit {
+            by: 2,
+            victim: 5,
+            item: ItemId::Pie,
+        },
     ]
 }
 
@@ -905,7 +916,7 @@ fn every_variant_has_a_golden() {
     assert_eq!(ui_samples().len(), 15, "every UiCommand variant");
     assert_eq!(
         event_samples().len(),
-        17,
+        19,
         "every SimEvent variant, plus extra episode shapes"
     );
 }

@@ -255,6 +255,8 @@ pub struct Host {
     /// respawn hold it's in.
     wrecks_seen: BTreeMap<u32, (u64, &'static str, Option<u32>)>,
     seen_item_events: usize,
+    /// br-pz5a.3: how much of the item ledger's weapon hits has been read.
+    seen_item_hits: usize,
     /// br-bhkz.3: the life each car was last handed its derby spawn item for (one try per life).
     spawn_items: BTreeMap<u32, u32>,
     /// br-bhkz.2: how much of the derby ledger's score events has been read, and each car's latest scoring hit.
@@ -448,6 +450,7 @@ impl Host {
             seen_damage_events: 0,
             wrecks_seen: BTreeMap::new(),
             seen_item_events: 0,
+            seen_item_hits: 0,
             spawn_items: BTreeMap::new(),
             seen_derby_events: 0,
             derby_hits: BTreeMap::new(),

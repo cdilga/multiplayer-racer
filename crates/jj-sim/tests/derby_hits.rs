@@ -2,8 +2,10 @@
 //! other cars more without damaging your own car"). In a derby the car that does the hitting wins the hit, and only
 //! rivals hurt you:
 //!
-//! - a ram at speed into a standing car costs the rammer `strikerTake` of what the same hit costs it in a race, and the
-//!   rammed car all of it, so the rammer scores several times what the rammed car scores off it;
+//! - a ram at speed into a standing car costs the rammer `noseTake` of what the same hit costs it in a race when it hits
+//!   with its nose (br-pz5a.4: the armoured ram), and the rammed car all of it; the rammer's own damage in a hit it drove
+//!   scores nobody, so the rammed car scores nothing off it;
+//! - a car that only rams with its nose for a round ends healthier than the cars it hit and outscores a passive car;
 //! - a head-on at equal speeds costs both alike;
 //! - a wall met alone costs `junkTake` of its damage; a wall a rival's hit shoved the car into costs all of it, and is
 //!   the rival's points;
@@ -89,7 +91,7 @@ fn t_bone(sim: &mut Sim, speed: f32) {
 }
 
 #[test]
-fn a_ram_costs_the_rammer_a_third_and_the_rammed_car_all_of_it() {
+fn a_nose_ram_costs_the_rammer_a_tenth_and_the_rammed_car_all_of_it() {
     let map = yard();
     // 9 m/s: hard enough to count on every part it touches, soft enough that no part's health runs out and hides a loss.
     let (mut race, mut derby) = (two_cars(&map, false), two_cars(&map, true));
@@ -109,22 +111,23 @@ fn a_ram_costs_the_rammer_a_third_and_the_rammed_car_all_of_it() {
         (rammed / rammed_race - 1.0).abs() < 0.1,
         "the rammed car loses what it loses in a race: {rammed:.1} vs {rammed_race:.1}"
     );
-    let take = derby.derby_rules().striker_take;
+    // The rammer hit with its nose (the bumper and the front wheels): it keeps noseTake of its race damage.
+    let take = derby.derby_rules().nose_take;
     assert!(
-        (rammer / rammer_race - take).abs() < 0.08,
-        "the rammer keeps strikerTake ({take}) of its race damage: {rammer:.1} vs {rammer_race:.1}"
+        rammer <= rammer_race * (take + 0.05),
+        "the rammer keeps at most noseTake ({take}) of its race damage: {rammer:.1} vs {rammer_race:.1}"
     );
     assert!(
-        rammer * 3.0 < rammed,
+        rammer * 10.0 < rammed,
         "the hit is the rammer's: {rammer:.1} vs {rammed:.1}"
     );
-    // The ledger follows the damage: the rammer scores several times what the rammed car scores off it.
+    // The ledger follows the hit: the rammed car scores nothing off the rammer's nose, and a door hit scores double.
     let ledger = derby.derby().expect("a derby");
+    assert_eq!(ledger.points(0), 0.0, "the rammed car scores nothing");
     assert!(
-        ledger.points(1) > 3.0 * ledger.points(0),
-        "points: rammer {} vs rammed {}",
-        ledger.points(1),
-        ledger.points(0)
+        ledger.points(1) > f64::from(rammed),
+        "points: rammer {} for {rammed:.1} HP on the doors",
+        ledger.points(1)
     );
 }
 
@@ -284,4 +287,95 @@ fn a_car_that_lands_on_a_rivals_roof_damages_it_and_scores() {
         "only a derby moves a roof hit onto a part: race {:.1}, derby {under:.1}",
         lost(&race, 0)
     );
+}
+
+/// The whole health a car has left, over every part with health, as a share of new (0..1).
+fn health_share(sim: &Sim, car: u32) -> f32 {
+    let now = sim.part_health(CarId(car)).unwrap();
+    let new = VehicleProfile::cruz();
+    let fresh = jj_sim::damage::CarDamage::for_profile(&new);
+    let (have, start): (f32, f32) = now
+        .iter()
+        .zip(&fresh.start)
+        .fold((0.0, 0.0), |(h, s), (n, f)| (h + n, s + f));
+    have / start.max(1e-6)
+}
+
+/// br-pz5a.4 acceptance (owner 2026-12-05: "a clear way to win derby mode without killing your own car"). Car 1 spends a
+/// round ramming nothing but its nose into the doors and tails of cars 0 and 2, which stand still; car 3 is passive and
+/// never touches anyone. The rammer ends the round healthier than every car it hit and outscores the passive car (and
+/// the cars it hit, which score nothing off its nose).
+#[test]
+fn a_car_that_only_rams_with_its_nose_ends_healthier_and_outscores_a_passive_car() {
+    let map = yard();
+    let mut sim = Sim::new(&map, &Registry::generic(), 1, VehicleProfile::cruz());
+    for i in 0..4 {
+        sim.spawn_car(SpawnPose {
+            x: -60.0 + 12.0 * i as f32,
+            y: 0.1,
+            z: -20.0,
+            heading: 0.0,
+        });
+    }
+    sim.start_derby(120 * S);
+    run(&mut sim, 4.0);
+    // Where the victims stand (facing north) and the passive car waits, well apart.
+    let spots = [(60.0, -30.0), (0.0, 0.0), (0.0, -30.0)];
+    // (victim, side): 0 its right doors from the west, 1 its left doors from the east, 2 its tail from the south.
+    let rams = [(0u32, 0u8), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2)];
+    let speed = 8.0;
+    for &(victim, side) in &rams {
+        let (vx, vz) = spots[victim as usize];
+        sim.place_car(CarId(victim), pose(vx, vz, 0.0), 0.0, [0.0; 3]);
+        sim.place_car(CarId(3), pose(spots[1].0, spots[1].1, 0.0), 0.0, [0.0; 3]);
+        let (p, v) = match side {
+            0 => (pose(vx - 3.75, vz + 0.34, EAST), [speed, 0.0, 0.0]),
+            1 => (pose(vx + 3.75, vz + 0.34, -EAST), [-speed, 0.0, 0.0]),
+            _ => (pose(vx, vz - 5.0, 0.0), [0.0, 0.0, speed]),
+        };
+        sim.place_car(CarId(1), p, 0.0, v);
+        run(&mut sim, 1.5);
+    }
+    let wrecks = sim
+        .damage_events()
+        .iter()
+        .filter(|(_, e)| matches!(e, DamageEvent::Wrecked { .. }))
+        .count();
+    let ledger = sim.derby().expect("a derby");
+    let health: Vec<f32> = (0..4).map(|c| health_share(&sim, c)).collect();
+    let points: Vec<f64> = (0..4).map(|c| ledger.points(c)).collect();
+    eprintln!(
+        "nose-only rammer: health {health:?}, points {points:?}, wrecks {wrecks}; lost: rammer {:.1}, victims {:.1} and {:.1}",
+        lost(&sim, 1),
+        lost(&sim, 0),
+        lost(&sim, 2)
+    );
+    assert_eq!(
+        wrecks, 0,
+        "nobody was wrecked (a wreck would hand a car a fresh one)"
+    );
+    for v in [0, 2] {
+        assert!(
+            health[1] > health[v],
+            "the rammer ({:.2}) ends healthier than car {v} it hit ({:.2})",
+            health[1],
+            health[v]
+        );
+        assert_eq!(
+            points[v], 0.0,
+            "car {v} scores nothing off the rammer's nose"
+        );
+    }
+    assert!(
+        health[1] > 0.9,
+        "the nose ram barely costs the rammer: {:.2}",
+        health[1]
+    );
+    assert!(
+        points[1] > points[3],
+        "the rammer ({}) outscores the passive car ({})",
+        points[1],
+        points[3]
+    );
+    assert!(points[1] > 50.0, "and scores a real round: {}", points[1]);
 }

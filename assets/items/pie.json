@@ -1,0 +1,16 @@
+{
+  "item": "jj.item.v1",
+  "id": "pie",
+  "version": 1,
+  "class": "projectile",
+  "activation": "sector-entry",
+  "direction": "forward-rear",
+  "uses": 1,
+  "offensive": true,
+  "timing": { "arming_ms": 300, "cooldown_ms": 0, "lifetime_ms": 20000, "duration_ms": null },
+  "cleanup": "natural-expiry-or-round-end",
+  "pickup_compatibility": ["race", "derby"],
+  "counterplay": ["Steer round the brown puddle", "Eat a sanga", "Slow down over it: the spin grows with speed"],
+  "presentation": { "vfx": "pie-splat", "sfx": "pie-splat", "comic": "SPLAT!" },
+  "rationale": "A servo pie (owner 2026-12-05: more weapons, whacky and fun, more focus on crashes). Flicked back it splats on the road behind the car; flicked forward it is lobbed onto the road ahead of the nearest rival in front. It leaves a puddle of gravy for twenty seconds: every rival that drives into it (once each) is spun out, more the faster it was going, and loses a little speed. The thrower is never spun by its own pie. The puddle is a mark on the road, not debris."
+}

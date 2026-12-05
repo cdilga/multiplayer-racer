@@ -17,11 +17,16 @@ pub enum ItemId {
     Bunger,
     /// A magpie that swoops whoever is winning.
     Magpie,
+    /// A thong (flip-flop) flung at the nearest rival ahead (or behind): it homes in low and slaps the car sideways.
+    Thong,
+    /// A servo pie splatted on the road (behind, or lobbed ahead): a slick of gravy that spins out the first rivals
+    /// through it.
+    Pie,
 }
 
 impl ItemId {
     /// Every item, in the order a station's draw indexes them.
-    pub const ALL: [ItemId; 7] = [
+    pub const ALL: [ItemId; 9] = [
         ItemId::Boomerang,
         ItemId::Sanga,
         ItemId::Tinnie,
@@ -29,6 +34,8 @@ impl ItemId {
         ItemId::RooBar,
         ItemId::Bunger,
         ItemId::Magpie,
+        ItemId::Thong,
+        ItemId::Pie,
     ];
 
     /// The item's place in [`ItemId::ALL`].
@@ -46,6 +53,8 @@ impl ItemId {
             ItemId::RooBar => "roo-bar",
             ItemId::Bunger => "bunger",
             ItemId::Magpie => "magpie",
+            ItemId::Thong => "thong",
+            ItemId::Pie => "pie",
         }
     }
 }

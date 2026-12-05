@@ -9,8 +9,8 @@ import { Soup } from './soup';
 //   them as shapes (P1-M03d). One draw.
 // - Dressing: one InstancedMesh per kit-piece type (render/kit), so draws scale with types, not placements.
 // Props are dynamic: PropRenderer draws them from the snapshot's debris records with the same kit modules.
-import { stationBunger, stationEsky, stationMagpie, stationPad, stationRooBar, stationSanga, stationTinnie } from '../kit/generic/item-station';
-import { bungerGeometry, magpieGeometry, rooBarGeometry } from '../kit/generic/weapons';
+import { stationBunger, stationEsky, stationMagpie, stationPad, stationPie, stationRooBar, stationSanga, stationThong, stationTinnie } from '../kit/generic/item-station';
+import { bungerGeometry, magpieGeometry, pieGeometry, puddleGeometry, rooBarGeometry, thongGeometry } from '../kit/generic/weapons';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -933,6 +933,11 @@ export class PropRenderer {
         'item/magpie': magpieGeometry,
         'item/bunger': bungerGeometry,
         'item/roo-bar': rooBarGeometry,
+        'item/thong': thongGeometry,
+        'item/pie': pieGeometry,
+        'item/pie-puddle': puddleGeometry,
+        'item/station-thong': stationThong,
+        'item/station-pie': stationPie,
         // A blast has no body: the effects draw its ring (fx/emit.ts).
         'item/blast': () => new BufferGeometry(),
       };
@@ -1006,6 +1011,12 @@ const WEAPON_PIECES: Record<number, string> = {
   15: 'item/bunger',
   16: 'item/blast',
   17: 'item/roo-bar',
+  // br-pz5a.3: a thong in flight (18), a pie in the air (19), its gravy puddle (20), stations ready with a thong or a pie (21-22).
+  18: 'item/thong',
+  19: 'item/pie',
+  20: 'item/pie-puddle',
+  21: 'item/station-thong',
+  22: 'item/station-pie',
 };
 
 /** A dropped esky: a red cooler box with a white lid and a latch, matching the sim's 1.1 x 0.76 x 0.8 m body. */

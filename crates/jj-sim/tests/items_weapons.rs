@@ -248,7 +248,8 @@ fn a_magpie_swoops_whoever_is_winning_and_spins_them() {
     run(&mut sim, 2.0);
     assert!(!sim.is_protected(CarId(0)));
     let ledger = sim.derby().unwrap();
-    assert!(ledger.points(2) > ledger.points(1) && ledger.points(1) > ledger.points(0));
+    // br-pz5a.4: the T-boned car scores nothing off the rammer's nose, so car 2 leads on its own.
+    assert!(ledger.points(2) > ledger.points(1) && ledger.points(2) > ledger.points(0));
     let lead_before = lost(&sim, 2);
     give(&mut sim, 0, ItemId::Magpie);
     assert!(sim.utility(CarId(0), UtilityKind::Forward));

@@ -286,3 +286,27 @@ test('a layer that grows past its first slots draws every particle (three.js cac
   assert.equal(geo._maxInstanceCount, undefined, 'the cached limit is cleared, so the next draw takes the new size');
   for (const name of ['aPos', 'aCol', 'aMisc']) assert.equal(geo.attributes[name].count, 4096);
 });
+
+test('br-pz5a.3: a weapon use puffs from its car and a hit bursts on the car hit, once, where that car is drawn', () => {
+  const e = new Emitter();
+  const parked = { id: 4, pos: [10, 0, 5], vel: [0, 0, 0] };
+  const other = { id: 7, pos: [-20, 0, 0], vel: [0, 0, 0] };
+  e.update(inputOf(frameOf(0, [parked, other])), 1 / HZ);
+  const before = e.pool.spawned.impact;
+  e.item({ kind: 'used', car: 7, item: 'thong', forward: true });
+  e.item({ kind: 'hit', car: 4, item: 'thong' });
+  // A fact for a car not in the frame is dropped, not kept for ever.
+  e.item({ kind: 'hit', car: 99, item: 'pie' });
+  e.update(inputOf(frameOf(1, [parked, other])), 1 / HZ);
+  // Drawn in the frame's car order.
+  const drawn = e.itemsDrawn;
+  assert.deepEqual(drawn.map((d) => [d.kind, d.car]).sort(), [['hit', 4], ['used', 7]]);
+  const hit = drawn.find((d) => d.kind === 'hit');
+  const used = drawn.find((d) => d.kind === 'used');
+  assert.ok(Math.hypot(hit.at[0] - 10, hit.at[2] - 5) < 0.01 && hit.at[1] > 1, `the burst stands over the car hit: ${hit.at}`);
+  assert.ok(used.at[2] > 1.5, `the use puffs from the nose (+z): ${used.at}`);
+  const burst = e.pool.spawned.impact - before;
+  assert.ok(burst > 15, `a hit is a big burst: ${burst} particles`);
+  e.update(inputOf(frameOf(2, [parked, other])), 1 / HZ);
+  assert.equal(e.itemsDrawn.length, 2, 'each fact is drawn once');
+});

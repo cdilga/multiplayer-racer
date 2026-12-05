@@ -6,7 +6,8 @@ use jj_types::items::ItemId;
 use super::Items;
 
 /// Extra engine force as a share of the car's `max_engine_force` (and of its power cap).
-pub const SANGA_GAIN: f32 = 0.5;
+/// br-pz5a.3 (owner: "the sandwich doesn't seem to do anything noticeable"): 0.5 -> 0.8, a burst you feel off every corner.
+pub const SANGA_GAIN: f32 = 0.8;
 pub const TINNIE_GAIN: f32 = 1.4;
 
 pub fn gain_of(item: ItemId) -> f32 {

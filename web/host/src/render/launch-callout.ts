@@ -1,6 +1,8 @@
 // Gated start (R127): a big callout over a car for how its launch went: "PERFECT START!", "LAUNCH!" or "EARLY! NO LAUNCH".
 // Landings (R129, P1-FL07) use it too: "CLEAN LANDING! BOOST", "BIG AIR! BOOST", "HARD LANDING!", "STACKED IT!"; and
 // takedowns (R134, P1-FL19): "TAKEDOWN! BOOST" over the car that did it.
+// br-pz5a.3 weapons: every use over the car that made it ("THWACK!"), and every hit over both cars: who hit whom with what
+// ("THONGED #3!" over the thrower, "THONGED BY #2" over the car hit), bigger than the rest and not covered by a lesser one.
 // Same device as the Identify number (a billboard drawn over the world, so every tile that can see the car shows it).
 import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace, type Camera, type Scene } from 'three';
 import type { Sampled } from './interp';
@@ -8,15 +10,28 @@ import { LAUNCH_SHOWN_MS, LAUNCH_TEXT, type LaunchOutcome } from '../../../share
 import { LANDING_TEXT, type LandingCallout } from '../../../shared/src/landing';
 import { TAKEDOWN_TEXT, type TakedownCallout } from '../../../shared/src/takedown';
 
-/** What a callout says: a start (R127), a landing (R129) or a takedown (R134). */
-export type Callout = LaunchOutcome | LandingCallout | TakedownCallout;
-const TEXT: Record<Callout, string> = { ...LAUNCH_TEXT, ...LANDING_TEXT, ...TAKEDOWN_TEXT };
+/** br-pz5a.3: an item used, a weapon hit landed (over the thrower) and a weapon hit taken (over the car hit). Their words
+ *  are the item's (`pop`'s `text`); these are only the fallbacks. */
+export type ItemCallout = 'ItemUsed' | 'ItemHit' | 'ItemOuch';
+const ITEM_TEXT: Record<ItemCallout, string> = { ItemUsed: 'ITEM!', ItemHit: 'HIT!', ItemOuch: 'OUCH!' };
+
+/** What a callout says: a start (R127), a landing (R129), a takedown (R134) or a weapon (br-pz5a.3). */
+export type Callout = LaunchOutcome | LandingCallout | TakedownCallout | ItemCallout;
+const TEXT: Record<Callout, string> = { ...LAUNCH_TEXT, ...LANDING_TEXT, ...TAKEDOWN_TEXT, ...ITEM_TEXT };
+/** A weapon hit and a takedown outrank the rest: a landing or a use never covers one still showing. */
+const RANK: Partial<Record<Callout, number>> = { ItemHit: 2, ItemOuch: 2, Takedown: 2 };
+/** Weapon hits are drawn this much bigger, so who hit whom reads from the couch. */
+const SIZE: Partial<Record<Callout, number>> = { ItemHit: 1.3, ItemOuch: 1.3 };
+/** Beyond this from a tile's camera, m, a weapon's callout shrinks with distance (see `fit`). */
+const ITEM_FAR_M = 16;
 
 interface Live {
   sprite: Sprite;
   until: number;
   at: number;
   outcome: Callout;
+  text: string;
+  size: number;
 }
 
 type Rect = [number, number, number, number];
@@ -57,12 +72,15 @@ const FILL: Record<Callout, { fill: string; ink: string }> = {
   Bad: { fill: '#FF7A1A', ink: '#15203A' },
   Crash: { fill: '#B3261E', ink: '#FFFFFF' },
   Takedown: { fill: '#E5322D', ink: '#FFFFFF' },
+  ItemUsed: { fill: '#C4955A', ink: '#1F1A14' },
+  ItemHit: { fill: '#FFB400', ink: '#15203A' },
+  ItemOuch: { fill: '#E5322D', ink: '#FFFFFF' },
 };
 
 export class LaunchCallouts {
   private readonly live = new Map<number, Live>();
   /** Every callout put up (car, outcome), oldest first: introspection for tests (R90). */
-  readonly shown: Array<{ car: number; outcome: Callout }> = [];
+  readonly shown: Array<{ car: number; outcome: Callout; text?: string }> = [];
 
   /** The arena Overview draws its callouts as one flat banner beside the car instead of billboards (see `banner`). */
   flat = false;
@@ -74,11 +92,15 @@ export class LaunchCallouts {
 
   constructor(private readonly scene: Scene) {}
 
-  pop(car: number, outcome: Callout, ms = LAUNCH_SHOWN_MS): void {
+  /** Puts `outcome` up over `car` for `ms`, in its own words or `text`'s. A lesser callout never covers a hit or a
+   *  takedown still showing on that car. */
+  pop(car: number, outcome: Callout, ms = LAUNCH_SHOWN_MS, text?: string): void {
+    const live = this.live.get(car);
+    if (live && performance.now() < live.until && (RANK[live.outcome] ?? 1) > (RANK[outcome] ?? 1)) return;
     this.drop(car);
-    this.shown.push({ car, outcome });
+    this.shown.push(text ? { car, outcome, text } : { car, outcome });
     if (this.shown.length > 500) this.shown.shift();
-    const text = TEXT[outcome];
+    text ??= TEXT[outcome];
     const { fill, ink } = FILL[outcome];
     const c = document.createElement('canvas');
     c.width = 720;
@@ -107,7 +129,7 @@ export class LaunchCallouts {
     sprite.visible = false;
     this.scene.add(sprite);
     const now = performance.now();
-    this.live.set(car, { sprite, until: now + ms, at: now, outcome });
+    this.live.set(car, { sprite, until: now + ms, at: now, outcome, text, size: SIZE[outcome] ?? 1 });
   }
 
   /** Each frame: follow the cars, retire finished callouts. */
@@ -135,7 +157,10 @@ export class LaunchCallouts {
       const k = Math.min(FAR, Math.max(NEAR, d)) / REF;
       // A callout nearer than NEAR shrinks in step with its distance so it stays a small part of the tile.
       const near = d < NEAR ? (Math.max(d, 1) / NEAR) ** 2 : 1;
-      m.sprite.scale.set(W * k * near, H * k * near, 1);
+      // A weapon's callout over a car well beyond this tile's own (a chase camera sits ~10 m off its car) shrinks with
+      // distance, so the thrower's tile leads with its own "THONGED #2!", not the victim's as big behind it.
+      const far = m.outcome.startsWith('Item') ? Math.max(0.45, Math.min(1, ITEM_FAR_M / d)) : 1;
+      m.sprite.scale.set(W * k * near * m.size * far, H * k * near * m.size * far, 1);
     }
   }
 
@@ -193,7 +218,7 @@ export class LaunchCallouts {
       el.style.background = fill;
       el.style.color = ink;
       el.innerHTML = `<span style="background:${paint};color:#fff;padding:0 .25em;border-radius:.2em;text-shadow:0 1px 0 #15203A">#${number}</span><span></span>`;
-      el.lastElementChild!.textContent = TEXT[m.outcome];
+      el.lastElementChild!.textContent = m.text;
       el.hidden = false;
       this.elSize = [el.offsetWidth, el.offsetHeight];
       if (isNew) {

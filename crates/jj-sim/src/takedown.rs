@@ -313,6 +313,7 @@ mod tests {
                 tick: start + 6,
                 damage: 5.0,
                 health: 50.0,
+                share: 0.0,
             }),
         )
     }

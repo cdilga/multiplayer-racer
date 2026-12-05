@@ -1,0 +1,16 @@
+{
+  "item": "jj.item.v1",
+  "id": "thong",
+  "version": 1,
+  "class": "projectile",
+  "activation": "sector-entry",
+  "direction": "forward-rear",
+  "uses": 1,
+  "offensive": true,
+  "timing": { "arming_ms": 150, "cooldown_ms": 0, "lifetime_ms": 3500, "duration_ms": null },
+  "cleanup": "natural-expiry-or-round-end",
+  "pickup_compatibility": ["race", "derby"],
+  "counterplay": ["Eat a sanga", "Swerve hard as it closes: it turns only so fast", "Put a car between you and it"],
+  "presentation": { "vfx": "thong-slap", "sfx": "thong-thwack", "comic": "THWACK!" },
+  "rationale": "A thong (flip-flop) flung low (owner 2026-12-05: 'there aren't enough weapons ... make it easier to use them and clearer when you do'). It needs no aim: flicked forward it picks the nearest rival ahead (behind for a rear flick) and homes in at bonnet height, turning only so fast, for three and a half seconds; the car it reaches is slapped sideways and spun and the part it hits is damaged. One hit, then it drops."
+}

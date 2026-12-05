@@ -4,7 +4,8 @@
 // - Health zones (`DerbyHud::health`, the room view's `derby.health`): percent 0..100 of the front, the back, the left
 //   doors, the right doors and the weakest wheel; 255 where the car has no such part.
 // - The latest scoring hit (`hit_seq`, points, `what`): one ram, blast or peck and all it did within half a second.
-// - The three things that win a derby, shown until a player has landed a hit.
+// - How to win (br-pz5a.4, owner 2026-12-05: "a clear way to win derby mode without killing your own car"): the rule
+//   (assets/profiles/derby.json) on the countdown in three lines and on the phone in one, whenever no hit is showing.
 
 /** `DerbyHud::hit_what` (jj_protocol::state::derby_hit). */
 export const DERBY_HIT_TEXT: Record<number, string> = {
@@ -20,10 +21,11 @@ export const DERBY_HIT_TEXT: Record<number, string> = {
 /** How long a hit's callout stays up after its last change, on the TV and the phone. */
 export const DERBY_HIT_SHOWN_MS = 1800;
 
-/** How to win, in the order a player needs it. */
-export const DERBY_TIPS = ['Hit them at speed: the faster car wins the hit', 'Doors and wheels are weak · a wheel off is a wreck', 'Shove them into the rocks · grab every box'];
+/** How to win, in the order a player needs it: the rule first (assets/profiles/derby.json `noseTake`, `sideScore`,
+ *  `junkTake`, `repairShare`, `wreckCost`). */
+export const DERBY_TIPS = ['Hit them with your nose: it’s armoured', 'Side and rear hits score double · walls barely hurt', 'Every hit you land patches your car · a wreck costs you points'];
 /** The one line that fits a phone. */
-export const DERBY_TIP_SHORT = 'Ram at speed · hit doors and wheels';
+export const DERBY_TIP_SHORT = 'Hit with your nose · side hits score double';
 
 /** Whole points (damage is fractional: 126.78 reads 127). */
 export const derbyPoints = (p: number): string => String(Math.round(p));

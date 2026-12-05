@@ -5838,3 +5838,141 @@ fn switching_to_race_on_round_complete_after_a_derby_races_next() {
     }
     assert!(h.sim.derby().is_none(), "the next round is a race");
 }
+
+/// br-pz5a.3: a weapon's use and its hit reach the TV (`ItemUsed`, `ItemHit`: who hit whom with what) and both phones (the
+/// thrower's says it landed, the victim's what got it), through the real host path.
+#[test]
+fn a_weapon_use_and_its_hit_reach_the_tv_and_both_phones() {
+    use jj_protocol::abi::SimEvent;
+    use jj_protocol::items::{ItemEventKind, ItemId};
+    let mut h = Host::new(&init()).unwrap();
+    let send = |h: &mut Host, cmd: ControllerCmd| {
+        h.handle(&net("hub-weapons", Channel::Cmd, cmd.encode()))
+            .unwrap();
+    };
+    let wrapped = |source, cmd| ControllerCmd::ForSource {
+        source: SourceHandle(source),
+        cmd: Box::new(cmd),
+    };
+    send(
+        &mut h,
+        ControllerCmd::Hello {
+            protocol: PROTOCOL_VERSION,
+            build: BuildId("t".into()),
+            endpoint: EndpointId("hub-weapons".into()),
+            resume: None,
+        },
+    );
+    for source in [7, 9] {
+        send(
+            &mut h,
+            wrapped(
+                source,
+                ControllerCmd::Claim {
+                    request: RequestId(source.into()),
+                    name: format!("Pad {source}"),
+                },
+            ),
+        );
+    }
+    h.step_one();
+    for source in [7, 9] {
+        send(&mut h, wrapped(source, ControllerCmd::Ready { on: true }));
+    }
+    for _ in 0..1200 {
+        h.step_one();
+        if h.phase() == jj_session::director::Phase::Running {
+            break;
+        }
+    }
+    assert_eq!(h.phase(), jj_session::director::Phase::Running);
+    for _ in 0..240 {
+        h.step_one();
+    }
+    let seat_of = |h: &Host, source| {
+        h.seats
+            .seats()
+            .find(|s| s.source == SourceHandle(source))
+            .unwrap()
+            .id
+    };
+    let (thrower, victim) = (seat_of(&h, 7), seat_of(&h, 9));
+    let (a, b) = (
+        h.inputs[&thrower].car.unwrap(),
+        h.inputs[&victim].car.unwrap(),
+    );
+    assert!(!h.sim.is_protected(a) && !h.sim.is_protected(b));
+    // The victim parked 18 m ahead of the thrower, on its line.
+    let s = h.sim.car_state(a).unwrap();
+    let (hx, hz) = (s.heading.sin(), s.heading.cos());
+    let at = |d: f32| jj_sim::SpawnPose {
+        x: s.position[0] + hx * d,
+        y: s.position[1] + 0.3,
+        z: s.position[2] + hz * d,
+        heading: s.heading,
+    };
+    h.sim.place_car(a, at(0.0), 0.0, [0.0; 3]);
+    h.sim.place_car(b, at(18.0), 0.0, [0.0; 3]);
+    for _ in 0..60 {
+        h.step_one();
+    }
+    while h.next_message().is_some() {}
+    h.sim.pickup_item(a, thrower, ItemId::Thong).unwrap();
+    assert!(h.sim.utility(a, jj_sim::UtilityKind::Forward));
+    let (mut events, mut phones) = (Vec::new(), Vec::new());
+    for _ in 0..240 {
+        h.step_one();
+        while let Some(m) = h.next_message() {
+            match m {
+                SimToMain::Events { batch } => events.extend(batch),
+                SimToMain::Outbound {
+                    channel: Channel::Cmd,
+                    bytes,
+                    ..
+                } => {
+                    if let Ok(HostCmd::ForSource { source, cmd }) = HostCmd::decode(&bytes)
+                        && let HostCmd::ItemEvent(e) = *cmd
+                    {
+                        phones.push((source, e));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    assert!(
+        events.iter().any(|e| *e
+            == SimEvent::ItemUsed {
+                car: a.0,
+                seat: Some(thrower),
+                item: ItemId::Thong,
+                forward: true,
+            }),
+        "the TV hears the use: {events:?}"
+    );
+    assert!(
+        events.iter().any(|e| *e
+            == SimEvent::ItemHit {
+                by: a.0,
+                victim: b.0,
+                item: ItemId::Thong,
+            }),
+        "the TV hears who hit whom with what: {events:?}"
+    );
+    let hit_on = |source| {
+        phones.iter().any(|(s, e)| {
+            *s == SourceHandle(source)
+                && e.owner == thrower
+                && e.item == ItemId::Thong
+                && e.kind
+                    == ItemEventKind::Hit {
+                        target: Some(victim),
+                    }
+        })
+    };
+    assert!(hit_on(7), "the thrower's phone hears it landed: {phones:?}");
+    assert!(
+        hit_on(9),
+        "the victim's phone hears what got it: {phones:?}"
+    );
+}

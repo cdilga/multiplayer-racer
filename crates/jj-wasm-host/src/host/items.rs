@@ -1,7 +1,7 @@
 //! P1-W01: reliable per-source item facts. No periodic inventory flood or participant limit.
 use super::Host;
 use jj_protocol::{
-    abi::{Channel, SimToMain},
+    abi::{Channel, SimEvent, SimToMain},
     cmd::{ActionOutcome, ActionRejection, HostCmd},
     items::{Inventory, ItemDirection, ItemEvent, ItemEventKind},
 };
@@ -74,12 +74,36 @@ impl Host {
             let kind = match e.kind {
                 EventKind::Picked => ItemEventKind::Picked,
                 EventKind::Expired => ItemEventKind::Expired,
-                EventKind::Used { direction } => ItemEventKind::Used {
-                    direction: match direction {
-                        UtilityKind::Forward => ItemDirection::Forward,
-                        UtilityKind::Rear => ItemDirection::Rear,
-                    },
-                },
+                EventKind::Used { direction } => {
+                    // br-pz5a.3: the TV calls every use out over the car that made it (a bot's too).
+                    let car = self
+                        .sim
+                        .items()
+                        .effects()
+                        .find(|x| x.id == e.effect)
+                        .map(|x| x.car)
+                        .or_else(|| {
+                            self.inputs
+                                .get(&e.owner.seat)
+                                .and_then(|i| i.car)
+                                .map(|c| c.0)
+                        });
+                    if let Some(car) = car {
+                        let seat = self.seat_of_car(car);
+                        self.events.push(SimEvent::ItemUsed {
+                            car,
+                            seat,
+                            item: e.item,
+                            forward: direction == UtilityKind::Forward,
+                        });
+                    }
+                    ItemEventKind::Used {
+                        direction: match direction {
+                            UtilityKind::Forward => ItemDirection::Forward,
+                            UtilityKind::Rear => ItemDirection::Rear,
+                        },
+                    }
+                }
             };
             self.send_item_command(
                 e.owner.seat,
@@ -92,6 +116,34 @@ impl Host {
                     kind,
                 }),
             );
+        }
+        // br-pz5a.3: every weapon hit goes to the TV (who hit whom with what) and to both phones: the thrower's says it
+        // landed, the victim's what got it (the event's owner is the thrower's seat).
+        let hits = self.sim.items().hits()
+            [self.seen_item_hits.min(self.sim.items().hits().len())..]
+            .to_vec();
+        self.seen_item_hits += hits.len();
+        for h in hits {
+            self.events.push(SimEvent::ItemHit {
+                by: h.by,
+                victim: h.victim,
+                item: h.item,
+            });
+            let victim_seat = self.seat_of_car(h.victim);
+            let event = HostCmd::ItemEvent(ItemEvent {
+                tick: Tick(h.tick),
+                owner: h.owner.seat,
+                life: h.owner.life,
+                effect: h.effect,
+                item: h.item,
+                kind: ItemEventKind::Hit {
+                    target: victim_seat,
+                },
+            });
+            self.send_item_command(h.owner.seat, event.clone());
+            if let Some(v) = victim_seat.filter(|&v| v != h.owner.seat) {
+                self.send_item_command(v, event);
+            }
         }
     }
 }

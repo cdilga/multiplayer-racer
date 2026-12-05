@@ -137,6 +137,16 @@ pub fn items(sim: &Sim) -> Value {
     if !sim.magpies().is_empty() {
         out["magpies"] = json!(sim.magpies());
     }
+    // br-pz5a.3: thongs, pies and every weapon hit (who hit whom with what), likewise only once there are any.
+    if !sim.thongs().is_empty() {
+        out["thongs"] = json!(sim.thongs());
+    }
+    if !sim.pies().is_empty() {
+        out["pies"] = json!(sim.pies());
+    }
+    if !sim.items().hits().is_empty() {
+        out["hits"] = json!(sim.items().hits());
+    }
     out
 }
 

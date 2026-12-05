@@ -24,7 +24,7 @@ export function mountOverviewUi(root: HTMLElement, world: World, client: SimClie
   band.className = 'jj-ov-band';
   band.hidden = true;
   band.setAttribute('role', 'status');
-  band.innerHTML = '<span class="ov-clock" data-ov-clock></span><span class="ov-title" data-ov-title hidden>Damage dealt</span><span class="ov-standings" data-ov-standings><span class="ov-run"></span></span><button class="ov-suggest" type="button" data-act="ov-grid" hidden>Cars spread out · <b>V</b> for the Grid</button>';
+  band.innerHTML = '<span class="ov-clock" data-ov-clock></span><span class="ov-title" data-ov-title hidden>Derby points · nose hits win</span><span class="ov-standings" data-ov-standings><span class="ov-run"></span></span><button class="ov-suggest" type="button" data-act="ov-grid" hidden>Cars spread out · <b>V</b> for the Grid</button>';
   const note = document.createElement('div');
   note.className = 'jj-ov-note';
   note.hidden = true;
@@ -106,7 +106,7 @@ export function mountOverviewUi(root: HTMLElement, world: World, client: SimClie
         .map((s) => {
           const c = s.colourIndex % tokenData.seatColors.length;
           const place = derby ? s.derby?.rank : s.position;
-          return `<span class="ov-item"><b>${place ? ORD(place) : '–'}</b><span class="badge" style="--b:var(--id-${c});--on:var(--id-${c}-on)">#${s.number}</span><span class="nm">${esc(shortName(s.name || 'Player', 12))}</span>${derby && s.derby?.health ? `<span class="ov-car">${carDiagram(s.derby.health)}</span>` : ''}${derby ? `<span class="pts">${Math.round(s.derby?.points ?? 0)}<small> dmg</small></span>` : ''}${hits.get(s.number) ? `<span class="ov-hit" data-ov-hit title="${derbyHitText(hits.get(s.number)!.points, hits.get(s.number)!.what)}">+${Math.max(1, Math.round(hits.get(s.number)!.points))}</span>` : ''}</span>`;
+          return `<span class="ov-item"><b>${place ? ORD(place) : '–'}</b><span class="badge" style="--b:var(--id-${c});--on:var(--id-${c}-on)">#${s.number}</span><span class="nm">${esc(shortName(s.name || 'Player', 12))}</span>${derby && s.derby?.health ? `<span class="ov-car">${carDiagram(s.derby.health)}</span>` : ''}${derby ? `<span class="pts">${Math.round(s.derby?.points ?? 0)}<small> pts</small></span>` : ''}${hits.get(s.number) ? `<span class="ov-hit" data-ov-hit title="${derbyHitText(hits.get(s.number)!.points, hits.get(s.number)!.what)}">+${Math.max(1, Math.round(hits.get(s.number)!.points))}</span>` : ''}</span>`;
         })
         .join('');
     }

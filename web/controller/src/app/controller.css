@@ -596,3 +596,40 @@ body[data-hub-only] .join-card:not([data-open]) { width: min(92vw, 560px); paddi
 .vote-panel [data-vote] .vn { grid-column: 2; grid-row: 1 / span 2; font-size: 26px; font-weight: 900; }
 @media (max-width: 520px) { .vote-panel .vp-row { flex-direction: column; } }
 .vote-panel.fly { top: auto; bottom: 62px; transform: translateX(-50%); flex-direction: row; padding: 8px 12px; }
+
+/* ---- br-pz5a.3: weapons easy to use and obvious when used (owner 2026-12-05) ---- */
+/* The held item reads at a glance: its name, then the one action that fires it in this player's controls. */
+.strip .item { font-size: 17px; padding: 4px 10px; border: 2px solid #1f1a14; box-shadow: 0 3px 0 rgb(0 0 0 / .5); }
+.strip .item .item-name { font-weight: 900; text-transform: uppercase; }
+.strip .item .item-go { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: #15203a; color: #ffd24a; font-weight: 900; white-space: nowrap; }
+.strip .item.pop { animation: jj-item-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+.strip .item.fired { animation: jj-item-fired .5s ease-out; }
+@keyframes jj-item-pop { 0% { transform: scale(.6) rotate(-4deg); } 100% { transform: none; } }
+@keyframes jj-item-fired { 0% { background: #fff3a0; transform: scale(1.18); } 100% { transform: none; } }
+/* The control that fires it is armed: the right stick's zone glows and carries the item with its arrow ... */
+.zone.action[data-armed] { border-color: rgb(255 210 74 / .7); border-style: solid; }
+.zone.action[data-armed] .base { border-color: #ffd24a; box-shadow: 0 0 0 4px rgb(255 210 74 / .3), 0 0 24px rgb(255 210 74 / .4); }
+.armed-tag { position: absolute; left: 50%; top: 36px; transform: translateX(-50%); z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 2px 10px; border-radius: 8px; border: 2px solid #1f1a14; background: #c4955a; color: #1f1a14; font: 900 italic 18px/1.05 var(--font-display); text-transform: uppercase; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 0 rgb(0 0 0 / .5); }
+.armed-tag b { color: #8a1f12; font-size: 22px; line-height: .9; animation: jj-armed-up 1s ease-in-out infinite; }
+.armed-tag b.down { animation-name: jj-armed-down; }
+@keyframes jj-armed-up { 50% { transform: translateY(-4px); } }
+@keyframes jj-armed-down { 50% { transform: translateY(4px); } }
+/* ... and in the Buttons layout, Fire (or Drop) wears the item's name in the item's cardboard, glowing (not saffron: that
+   is Gas). */
+.btn.brush.padbtn[data-armed]:is([data-input=fire], [data-input=drop]) { --bb-base: #c4955a; --bb-hov: #c4955a; --bb-ink: #15203a; color: #1f1a14; filter: drop-shadow(0 0 6px #ffd24a) drop-shadow(0 0 2px #ffd24a); }
+.padbtn .armed-name { display: block; font-size: 13px; letter-spacing: .02em; }
+/* The item's shout: picked, used, a hit landed, or hit. */
+.item-toast { position: absolute; left: 50%; top: max(96px, 26%); z-index: 6; transform: translateX(-50%) rotate(-2deg); padding: 6px 18px 8px; border: 3px solid #15203a; border-radius: 10px; background: var(--seat); color: var(--seat-on); font: 900 italic 30px/1 var(--font-display); text-transform: uppercase; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; box-shadow: 0 5px 0 rgb(0 0 0 / .55); pointer-events: none; }
+.item-toast[data-tone=got] { background: #c4955a; color: #1f1a14; }
+.item-toast[data-tone=hit] { background: #2fbf71; color: #0d2416; font-size: 36px; }
+.item-toast[data-tone=ouch] { background: #e5322d; color: #fff; font-size: 36px; }
+.item-toast.pop { animation: jj-toast-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes jj-toast-pop { 0% { transform: translateX(-50%) scale(.4) rotate(-8deg); opacity: 0; } 100% { transform: translateX(-50%) rotate(-2deg); opacity: 1; } }
+/* Upright the strip is narrow: the chip keeps the name and the action; what it does is on the armed stick's toast. */
+@media (orientation: portrait) {
+  .strip .item small { display: none; }
+  .strip .item { font-size: 15px; padding: 3px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip .item.pop, .strip .item.fired, .item-toast.pop, .armed-tag b { animation: none; }
+}

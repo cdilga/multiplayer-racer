@@ -130,3 +130,29 @@ function magpiePrint() {
 export const stationRooBar = (): import('three').BufferGeometry => box(rooBarPrint).translate(0, -HALF_COLLIDER, 0);
 export const stationBunger = (): import('three').BufferGeometry => box(bungerPrint).translate(0, -HALF_COLLIDER, 0);
 export const stationMagpie = (): import('three').BufferGeometry => box(magpiePrint).translate(0, -HALF_COLLIDER, 0);
+
+/** A thong: a blue sole with the yellow strap (br-pz5a.3). */
+function thongPrint() {
+  const z = S / 2 + 0.006;
+  const y = S / 2 + 0.08;
+  return [
+    slab(0.2, -0.24, 0.24, 0.01, '#2f6fd8').translate(0, y, z),
+    slab(0.05, -0.05, 0.14, 0.012, '#f2c230').rotateZ(0.6).translate(-0.05, y + 0.05, z + 0.001),
+    slab(0.05, -0.05, 0.14, 0.012, '#f2c230').rotateZ(-0.6).translate(0.05, y + 0.05, z + 0.001),
+  ];
+}
+
+/** A servo pie: a golden crust in its tin, a slit of gravy. */
+function piePrint() {
+  const z = S / 2 + 0.006;
+  const y = S / 2 + 0.06;
+  return [
+    slab(0.5, -0.16, -0.06, 0.01, '#c9cdd2').translate(0, y, z),
+    slab(0.46, -0.06, 0.1, 0.01, '#d99a3e').translate(0, y, z),
+    slab(0.16, 0.0, 0.04, 0.012, '#5a2e10').translate(0, y, z + 0.001),
+  ];
+}
+
+/** The ready stations holding a thong and a pie (br-pz5a.3). */
+export const stationThong = (): import('three').BufferGeometry => box(thongPrint).translate(0, -HALF_COLLIDER, 0);
+export const stationPie = (): import('three').BufferGeometry => box(piePrint).translate(0, -HALF_COLLIDER, 0);

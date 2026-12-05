@@ -109,6 +109,10 @@ pub struct EpisodeRecord {
     /// Health lost to this episode, and the part's health after it.
     pub damage: f32,
     pub health: f32,
+    /// The share of the closing speed this car brought (impulse-weighted over the window), for a car-on-car hit: 1 it did
+    /// all the driving, 0 it was hit. 0 for anything else. A derby's ledger reads it: a car's own ram scores nobody.
+    #[serde(default)]
+    pub share: f32,
 }
 
 /// What changed in a car's part states, with the cause (what it hit) and the instigator (the causal owner's car).
@@ -155,6 +159,8 @@ pub struct CarDamage {
     pub health: Vec<f32>,
     pub start: Vec<f32>,
     wheel: Vec<bool>,
+    /// The nose: the front bumper and the front wheels (a derby's armoured ram, `derby::rules`).
+    nose: Vec<bool>,
 }
 
 impl CarDamage {
@@ -169,6 +175,10 @@ impl CarDamage {
 
     fn with_parts(t: &DamageTuning, names: &[&str]) -> Self {
         let wheel: Vec<_> = names.iter().map(|n| n.starts_with("wheel_")).collect();
+        let nose = names
+            .iter()
+            .map(|n| *n == "front" || n.starts_with("wheel_F"))
+            .collect();
         let mut start = vec![0.0; names.len()];
         for (i, s) in start.iter_mut().enumerate() {
             *s = match i {
@@ -183,7 +193,34 @@ impl CarDamage {
             health: start.clone(),
             start,
             wheel,
+            nose,
         }
+    }
+
+    /// Whether `part` is on the car's nose (the front bumper or a front wheel).
+    pub fn is_nose(&self, part: usize) -> bool {
+        self.nose.get(part).copied().unwrap_or(false)
+    }
+
+    /// Patches the most-damaged part still on the car (the lowest share of its starting health) by `hp`, never past new;
+    /// returns the part, if any was damaged. A part that is off stays off.
+    pub fn repair(&mut self, hp: f32) -> Option<usize> {
+        if hp <= 0.0 {
+            return None;
+        }
+        let mut worst: Option<(f32, usize)> = None;
+        for i in 1..self.health.len() {
+            let (h, s) = (self.health[i], self.start[i]);
+            if s <= 0.0 || h <= 0.0 || h >= s {
+                continue;
+            }
+            if worst.is_none_or(|(w, _)| h / s < w) {
+                worst = Some((h / s, i));
+            }
+        }
+        let (_, i) = worst?;
+        self.health[i] = (self.health[i] + hp).min(self.start[i]);
+        Some(i)
     }
 
     /// The part's state now (the core is always intact: it has no health).

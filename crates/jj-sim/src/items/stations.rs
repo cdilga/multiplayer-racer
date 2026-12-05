@@ -38,6 +38,9 @@ pub const BOX_FLAT_RISE_M: f32 = 0.2;
 pub const SNAPSHOT_KIND_READY_ROO_BAR: u32 = 11;
 pub const SNAPSHOT_KIND_READY_BUNGER: u32 = 12;
 pub const SNAPSHOT_KIND_READY_MAGPIE: u32 = 13;
+/// ... and its box holding a thong or a pie (br-pz5a.3; kinds 18-20 are those items in play).
+pub const SNAPSHOT_KIND_READY_THONG: u32 = 21;
+pub const SNAPSHOT_KIND_READY_PIE: u32 = 22;
 
 /// The snapshot kind of a ready box holding `item`.
 pub fn ready_kind(item: ItemId) -> u32 {
@@ -49,6 +52,8 @@ pub fn ready_kind(item: ItemId) -> u32 {
         ItemId::RooBar => SNAPSHOT_KIND_READY_ROO_BAR,
         ItemId::Bunger => SNAPSHOT_KIND_READY_BUNGER,
         ItemId::Magpie => SNAPSHOT_KIND_READY_MAGPIE,
+        ItemId::Thong => SNAPSHOT_KIND_READY_THONG,
+        ItemId::Pie => SNAPSHOT_KIND_READY_PIE,
     }
 }
 /// Recharge after a pickup: 5 s of game time.

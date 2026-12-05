@@ -97,6 +97,11 @@ struct Open {
     other_owner: Option<Owner>,
     impulse: f32,
     damage_impulse: f32,
+    /// Derby car-on-car only: the impulse this car brought (Σ impulse × its share of the closing speed), charged at close
+    /// by what the part is (`noseTake` on the nose, `strikerTake` elsewhere) beside `damage_impulse`.
+    strike_impulse: f32,
+    /// Σ impulse × share, for the record's impulse-weighted share.
+    share_impulse: f32,
     closing: f32,
     start: u64,
     last: u64,
@@ -116,6 +121,9 @@ pub struct Episodes {
     /// the setter's hit, however long it has sat there (every part it touches within [`TRAP_SPRING_TICKS`] of the
     /// first); after that it is junk like any other.
     traps: BTreeMap<u32, (u32, Option<u64>)>,
+    /// Traps sprung since the sim last took them: (prop, the car that set it, the car that sprang it). A record for the
+    /// callouts (br-pz5a.3), drained every tick; nothing reads it back.
+    sprung: Vec<(u32, u32, u32)>,
 }
 
 impl Episodes {
@@ -132,6 +140,11 @@ impl Episodes {
     /// `car` set prop `prop` as a trap (a dropped esky).
     pub(crate) fn set_trap(&mut self, prop: u32, car: u32) {
         self.traps.insert(prop, (car, None));
+    }
+
+    /// The traps sprung since the last call: (prop, setter, the car that sprang it).
+    pub(crate) fn take_sprung(&mut self) -> Vec<(u32, u32, u32)> {
+        std::mem::take(&mut self.sprung)
     }
 
     /// Reads this step's contacts (call after `step`, with `tick` the counter after it) into the open episodes. `rules`
@@ -296,6 +309,9 @@ impl Episodes {
                 // A trap springs on the first car to meet it: its setter's hit, as of now.
                 let trap = match self.traps.get_mut(&prop) {
                     Some((by, sprung)) if *by != car.car => {
+                        if sprung.is_none() {
+                            self.sprung.push((prop, *by, car.car));
+                        }
                         let at = *sprung.get_or_insert(tick);
                         (tick <= at + TRAP_SPRING_TICKS).then_some(Owner { car: *by, tick })
                     }
@@ -313,15 +329,25 @@ impl Episodes {
             other_owner: before,
             impulse: 0.0,
             damage_impulse: 0.0,
+            strike_impulse: 0.0,
+            share_impulse: 0.0,
             closing: 0.0,
             start: tick,
             last: tick,
         });
         e.impulse += impulse;
+        if let OtherBody::Car { .. } = other {
+            e.share_impulse += impulse * share;
+        }
         if !car.contact_immune {
             let scale = match (rules, other) {
                 (None, _) => bar,
-                (Some(r), OtherBody::Car { .. }) => r.striker_scale(share) * bar,
+                // The share this car brought is charged at close, by part (the nose is armoured); the rest in full.
+                (Some(_), OtherBody::Car { .. }) => {
+                    let s = share.clamp(0.0, 1.0);
+                    e.strike_impulse += impulse * bar * s;
+                    (1.0 - s) * bar
+                }
                 // Junk and walls bite in full only when a rival threw the junk or shoved this car into them.
                 (Some(r), _) => {
                     let rivals = e
@@ -342,12 +368,14 @@ impl Episodes {
 
     /// Closes the episodes whose window has run out at `tick`, charges their damage and returns what happened:
     /// each record, then any part that went loose or detached because of it.
+    /// In a derby (`rules`), each hit a car lands as the striker patches its own most-damaged part (`repairShare`).
     pub(crate) fn close(
         &mut self,
         tick: u64,
         ts: &[&DamageTuning],
         damage: &mut [CarDamage],
         immune: &[bool],
+        rules: Option<&DerbyRules>,
     ) -> Vec<DamageEvent> {
         let window_of = |car: u32| {
             (libm::roundf(ts[car as usize].window_ms * 0.001 * TICK_HZ as f32) as u64).max(1)
@@ -369,13 +397,24 @@ impl Episodes {
                 continue;
             };
             let was = d.state(part, t);
+            let charged = match rules {
+                Some(r) => {
+                    e.damage_impulse + e.strike_impulse * r.striker_scale(1.0, d.is_nose(part))
+                }
+                None => e.damage_impulse,
+            };
             let loss = if was == super::PartState::Detached || immune[car as usize] {
                 0.0
             } else {
-                d.k(part, t) * e.damage_impulse
+                d.k(part, t) * charged
             };
             let before = d.health[part];
             d.charge(part, loss);
+            let share = if e.impulse > 0.0 {
+                (e.share_impulse / e.impulse).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
             events.push(DamageEvent::Episode(EpisodeRecord {
                 car,
                 part: part as u8,
@@ -388,7 +427,21 @@ impl Episodes {
                 tick,
                 damage: before - d.health[part],
                 health: d.health[part],
+                share,
             }));
+            let dealt = before - d.health[part];
+            // Derby: the car that struck this one patches its own car by a share of what it dealt.
+            if let (Some(r), OtherBody::Car { car: by }) = (rules, e.other)
+                && by != car
+                && dealt > 0.0
+                && r.struck_it(1.0 - share)
+                && let Some(striker) = damage.get_mut(by as usize)
+            {
+                striker.repair(dealt * r.repair_share);
+            }
+            let Some(d) = damage.get_mut(car as usize) else {
+                continue;
+            };
             let now = d.state(part, t);
             if now != was {
                 let instigator = e.other_owner.map(|o| o.car);
@@ -423,6 +476,10 @@ impl Episodes {
                 out.push(k.2.0);
                 out.extend(k.2.1.to_le_bytes());
                 out.extend(e.damage_impulse.to_bits().to_le_bytes());
+            }
+            if e.strike_impulse != 0.0 {
+                out.extend(b"jj-derby-strike-v1");
+                out.extend(e.strike_impulse.to_bits().to_le_bytes());
             }
         }
         for (p, o) in &self.prop_owner {

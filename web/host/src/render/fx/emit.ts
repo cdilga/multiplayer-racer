@@ -1,7 +1,8 @@
 // What each effect family looks for in the snapshot (P1-R12). All of it is derived from state the renderer already has:
 // car pose, linear velocity, the flags (bit 16 boosting, 32 sliding, bits 6-7 the ground under it), the boost meter, the
-// throttle, the part records (loose, detached) and the husks. No sim events and no sim writes: an effect that can't be
-// seen in the snapshot isn't drawn. Rules (§12.1a): emissive informs first and decorates second; comic effects never cover
+// throttle, the part records (loose, detached) and the husks. No sim writes, and no sim events except the weapons' (br-pz5a.3:
+// a use and a hit are events, `item()`, drawn at the car's own interpolated pose in the next update): every other effect
+// that can't be seen in the snapshot isn't drawn. Rules (§12.1a): emissive informs first and decorates second; comic effects never cover
 // identity or the road ahead (dust stays low and behind, lamp glows are lamp-sized, flashes live 0.14 s); reduced motion
 // tones flashes and sparks down.
 import type { Frame } from '../snapshot';
@@ -19,6 +20,26 @@ export const DEBRIS_MAGPIE = 14;
 export const DEBRIS_BUNGER = 15;
 export const DEBRIS_BLAST = 16;
 export const BLAST_RADIUS_M = 9;
+/** br-pz5a.3: a thong in flight (18), a pie in the air (19) and its gravy puddle (20). */
+export const DEBRIS_THONG = 18;
+export const DEBRIS_PIE_PUDDLE = 20;
+
+/** br-pz5a.3: a weapon fact to draw at a car: a use (from its nose, or its tail for a rear one) or a hit taken. */
+export interface ItemFx {
+  kind: 'used' | 'hit';
+  car: number;
+  item: string;
+  forward?: boolean;
+}
+/** Each weapon's colours for its burst (linear light): a thong's rubber, a pie's gravy, a boomerang's wood ... */
+const ITEM_COLOURS: Record<string, [[number, number, number], [number, number, number]]> = {
+  thong: [[0.1, 0.45, 1.0], [1.0, 0.85, 0.2]],
+  pie: [[0.45, 0.22, 0.06], [0.95, 0.7, 0.35]],
+  boomerang: [[0.55, 0.25, 0.08], [1.0, 0.75, 0.2]],
+  magpie: [[0.05, 0.05, 0.06], [0.95, 0.95, 0.92]],
+  bunger: [[0.85, 0.15, 0.08], [1.0, 0.8, 0.2]],
+  esky: [[0.85, 0.15, 0.1], [0.95, 0.95, 0.92]],
+};
 /** Bits 6-7 of the flags: the ground under the car (0 tarmac, 1 dirt, 2 gravel). */
 export const surfaceOf = (flags: number) => (flags >> 6) & 3;
 
@@ -94,7 +115,15 @@ export class Emitter {
   private husks = new Set<number>();
   /** The blasts in the last frame (by place), so each goes off once. */
   private blasts = new Set<string>();
+  /** Weapon facts waiting for their car's pose (br-pz5a.3), and every one drawn, oldest first (R90). */
+  private items: ItemFx[] = [];
+  readonly itemsDrawn: Array<ItemFx & { at: [number, number, number] }> = [];
   private rand = rng(0x4a4a);
+
+  /** br-pz5a.3: draw a weapon's use or hit at `fx.car` in the next update (where that car is drawn then). */
+  item(fx: ItemFx): void {
+    this.items.push(fx);
+  }
 
   /** Seeds the generator (captures and tests). */
   seed(n: number): void {
@@ -174,6 +203,19 @@ export class Emitter {
       const airborne = py - ground > 0.9 || vel[1] > 3;
       const surface = surfaceOf(flags);
       const kicked = (n: number) => Math.max(0, Math.min(1, n));
+
+      // ---- Weapons (br-pz5a.3): a use puffs from the nose (or tail); a hit taken is a big inked star in the item's colours.
+      if (this.items.length) {
+        this.items = this.items.filter((it) => {
+          if (it.car !== id) return true;
+          const p = it.kind === 'hit' ? at(0, 1.3, 0) : at(0, 0.9, it.forward === false ? -2.4 : 2.4);
+          if (it.kind === 'hit') this.weaponHit(p, it.item, calm, vel);
+          else this.weaponUsed(p, it.item, calm);
+          this.itemsDrawn.push({ ...it, at: [+p[0].toFixed(2), +p[1].toFixed(2), +p[2].toFixed(2)] });
+          if (this.itemsDrawn.length > 200) this.itemsDrawn.shift();
+          return false;
+        });
+      }
 
       if (wasSeen && !respawned && newTick) {
         // Contact: a sudden loss of velocity in one tick is an impact (an impulse of mass x dv); scaled by dv.
@@ -320,6 +362,8 @@ export class Emitter {
         }
       }
     }
+    // A weapon fact for a car not drawn this frame is dropped (it left, or the fact came for no car).
+    this.items = [];
     if (this.hitsNow.length) this.impactCars = this.hitsNow;
     // ---- Wrecks: fire and a smouldering glow on every husk; the husk stays for the round ------------------------------
     this.husks.clear();
@@ -351,8 +395,28 @@ export class Emitter {
     const blasts = new Set<string>();
     for (let i = 0; f && i < f.debris; i++) {
       const kind = f.debrisKind[i];
-      if (kind !== DEBRIS_MAGPIE && kind !== DEBRIS_BUNGER && kind !== DEBRIS_BLAST) continue;
+      if (kind !== DEBRIS_MAGPIE && kind !== DEBRIS_BUNGER && kind !== DEBRIS_BLAST && kind !== DEBRIS_THONG && kind !== DEBRIS_PIE_PUDDLE) continue;
       const p: [number, number, number] = [f.debrisPos[i * 3]!, f.debrisPos[i * 3 + 1]!, f.debrisPos[i * 3 + 2]!];
+      if (kind === DEBRIS_THONG) {
+        // A thong's whoosh: a short streak of pale puffs behind it, so its line to its target reads.
+        if (this.rand() < dt * 60) {
+          this.spawn({
+            family: 'impact', blend: 'alpha', x: p[0], y: p[1], z: p[2], vx: this.jitter(0.4), vy: 0.3, vz: this.jitter(0.4),
+            life: 0.35, size0: 0.5, size1: 0.15, c0: C.smoke, c1: C.smokeEnd, alpha: 0.7, drag: 0.3, rim: 0.6,
+          });
+        }
+        continue;
+      }
+      if (kind === DEBRIS_PIE_PUDDLE) {
+        // A hot pie's puddle steams, so it reads as a hazard on the road from across the room.
+        if (this.rand() < dt * 6) {
+          this.spawn({
+            family: 'tyre-smoke', blend: 'alpha', x: p[0] + this.jitter(1.6), y: p[1] + 0.2, z: p[2] + this.jitter(1.6), vx: this.jitter(0.2), vy: 0.9, vz: this.jitter(0.2),
+            life: 1.4, size0: 0.4, size1: 1.4, c0: C.smoke, c1: C.smokeEnd, alpha: 0.45, drag: 0.5, gravity: -0.2, rim: 0.5,
+          });
+        }
+        continue;
+      }
       if (kind === DEBRIS_BLAST) {
         const key = `${p[0].toFixed(1)},${p[2].toFixed(1)}`;
         blasts.add(key);
@@ -384,6 +448,30 @@ export class Emitter {
     this.puff([p[0], p[1] + 0.6, p[2]], 2.6, C.dark);
     const n = Math.round(46 * calm);
     for (let j = 0; j < n; j++) this.spark([p[0], p[1] + 0.4, p[2]], 13, [0, 0, 0]);
+  }
+
+  /** br-pz5a.3: a weapon hit taken: a big inked star, a ring of puffs in the item's colours and sparks, so who got hit
+   *  reads from the couch on any ground. */
+  private weaponHit(p: [number, number, number], item: string, calm: number, vel: [number, number, number]): void {
+    const [a, b] = ITEM_COLOURS[item] ?? [C.flash, C.flashEnd];
+    this.spawn({ family: 'impact', blend: 'alpha', x: p[0], y: p[1] + 0.6, z: p[2], vx: vel[0] * 0.8, vy: 0, vz: vel[2] * 0.8, life: 0.45, size0: 4.6 * calm, size1: 2.4 * calm, c0: C.flash, c1: b, alpha: 0.95 * Math.sqrt(calm), rim: BURST });
+    const ring = Math.round(18 * Math.max(calm, 0.5));
+    for (let k = 0; k < ring; k++) {
+      const t = (k / ring) * Math.PI * 2;
+      this.spawn({
+        family: 'impact', blend: 'alpha', x: p[0], y: p[1], z: p[2], vx: vel[0] * 0.8 + Math.cos(t) * 7, vy: 1.5 + this.rand() * 2, vz: vel[2] * 0.8 + Math.sin(t) * 7,
+        life: 0.55, size0: 0.9, size1: 0.3, c0: k % 2 ? a : b, c1: C.smokeEnd, alpha: 0.95, drag: 0.6, gravity: 4, rim: 0.9,
+      });
+    }
+    const n = Math.round(30 * calm);
+    for (let j = 0; j < n; j++) this.spark(p, 9, vel);
+  }
+
+  /** br-pz5a.3: an item used: a burst and a puff at the car's nose (or tail), so the room sees it go. */
+  private weaponUsed(p: [number, number, number], item: string, calm: number): void {
+    const [, b] = ITEM_COLOURS[item] ?? [C.flash, C.spark];
+    this.spawn({ family: 'impact', blend: 'alpha', x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, life: 0.3, size0: 2.2 * calm, size1: 1.0 * calm, c0: C.flash, c1: b, alpha: 0.9 * Math.sqrt(calm), rim: BURST });
+    this.puff(p, 1.2, C.smoke);
   }
 
   /** One frame's lamp or smoulder glow: a sprite living just past this frame, so it follows its car exactly. */

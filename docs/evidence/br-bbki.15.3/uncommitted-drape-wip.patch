@@ -1,0 +1,137 @@
+--- a/web/host/src/render/map/map.ts
++++ b/web/host/src/render/map/map.ts
+@@ -221,7 +221,7 @@
+     opts: { repeat?: number } = {},
+   ) {
+     this.group.name = 'map';
+-    this.group.add(this.terrain(), this.coarseTerrain(), this.route(), this.features());
++    this.group.add(this.terrain(), this.coarseTerrain(), ...this.routes(), this.features());
+     const kitInstances = this.dressing(opts.repeat ?? 1);
+     const banner = finishBanner(map);
+     if (banner) this.group.add(...banner);
+@@ -331,7 +331,98 @@
+     return [tz / l, -tx / l];
+   }
+ 
+-  private route(): Mesh {
++  /** The detail terrain's own triangle (terrain(): each cell in four quarter-quads, each split along its a-c diagonal)
++   *  under the point (x, z) m, as a plane: height (m) at any (x, z). */
++  private terrainPlane(x: number, z: number): (x: number, z: number) => number {
++    const t = this.map.terrain;
++    const hs = t.spacing / 2000;
++    const [ox, oz] = [mm(t.originX), mm(t.originZ)];
++    const J = Math.min(Math.max(Math.floor((x - ox) / hs), 0), 2 * (t.cols - 1) - 1);
++    const I = Math.min(Math.max(Math.floor((z - oz) / hs), 0), 2 * (t.rows - 1) - 1);
++    const h = (i: number, j: number) => t.heights[i * t.cols + j]! / 100;
++    // A half-grid node: a sample, an edge midpoint (the mean of two) or a cell centre (the mean of four).
++    const node = (ii: number, jj: number) => {
++      const [i0, i1, j0, j1] = [Math.floor(ii / 2), Math.ceil(ii / 2), Math.floor(jj / 2), Math.ceil(jj / 2)];
++      return (h(i0, j0) + h(i0, j1) + h(i1, j0) + h(i1, j1)) / 4;
++    };
++    const [a, b, c, d] = [node(I, J), node(I + 1, J), node(I + 1, J + 1), node(I, J + 1)];
++    const local = (px: number, pz: number) => [(px - ox) / hs - J, (pz - oz) / hs - I] as const;
++    const [u0, v0] = local(x, z);
++    // Triangle (a, b, c) holds v >= u; (a, c, d) holds u >= v.
++    return v0 >= u0
++      ? (px, pz) => { const [u, v] = local(px, pz); return a + (c - b) * u + (b - a) * v; }
++      : (px, pz) => { const [u, v] = local(px, pz); return a + (d - a) * u + (c - d) * v; };
++  }
++
++  /** Lays a triangle given in plan ((x, z) m, wound to face +y) on the detail terrain, `lift` m above it: cut along the
++   *  terrain mesh's half-cell lines and diagonals so every piece lies over one terrain triangle and runs parallel to it.
++   *  A ribbon whose corners merely sit on the ground cuts chords through the terrain's facets, and the terrain shows
++   *  through wherever a facet bulges above a chord by more than the lift (br-bbki.15.3). */
++  private drape(s: Soup, tri: number[][], lift: number, colour: string): void {
++    const t = this.map.terrain;
++    const hs = t.spacing / 2000;
++    const [ox, oz] = [mm(t.originX), mm(t.originZ)];
++    const families = [(q: number[]) => (q[0]! - ox) / hs, (q: number[]) => (q[1]! - oz) / hs, (q: number[]) => (q[0]! - ox) / hs - (q[1]! - oz) / hs];
++    let pieces = [tri];
++    for (const f of families) {
++      const next: number[][][] = [];
++      for (const poly of pieces) {
++        const vals = poly.map(f);
++        let rest = poly;
++        for (let k = Math.floor(Math.min(...vals)) + 1; k < Math.max(...vals); k++) {
++          // Split `rest` along f = k (Sutherland-Hodgman, both halves).
++          const [lo, hi]: number[][][] = [[], []];
++          for (let i = 0; i < rest.length; i++) {
++            const [p0, p1] = [rest[i]!, rest[(i + 1) % rest.length]!];
++            const [d0, d1] = [f(p0) - k, f(p1) - k];
++            if (d0 <= 0) lo.push(p0);
++            if (d0 >= 0) hi.push(p0);
++            if ((d0 < 0 && d1 > 0) || (d0 > 0 && d1 < 0)) {
++              const w = d0 / (d0 - d1);
++              const q = [p0[0]! + (p1[0]! - p0[0]!) * w, p0[1]! + (p1[1]! - p0[1]!) * w];
++              lo.push(q);
++              hi.push(q);
++            }
++          }
++          if (lo.length >= 3) next.push(lo);
++          rest = hi;
++        }
++        if (rest.length >= 3) next.push(rest);
++      }
++      pieces = next;
++    }
++    for (const poly of pieces) {
++      let [cx, cz, area] = [0, 0, 0];
++      for (let i = 0; i < poly.length; i++) {
++        const [p0, p1] = [poly[i]!, poly[(i + 1) % poly.length]!];
++        cx += p0[0]! / poly.length;
++        cz += p0[1]! / poly.length;
++        area += p0[0]! * p1[1]! - p1[0]! * p0[1]!;
++      }
++      if (Math.abs(area) < 1e-8) continue;
++      const plane = this.terrainPlane(cx, cz);
++      const v = poly.map((q) => [q[0]!, plane(q[0]!, q[1]!) + lift, q[1]!]);
++      for (let i = 1; i + 1 < v.length; i++) s.tri(v[0]!, v[i]!, v[i + 1]!, colour);
++    }
++  }
++
++  /** The route ribbon twice: draped on the detail terrain's triangles (`DETAIL_LAYER`), and in ground-following strips for
++   *  the coarse terrain's tiles (`COARSE_LAYER`, a few triangles a segment, br-jv69's budget). */
++  private routes(): Mesh[] {
++    const detail = this.route((s, q, lift, colour) => {
++      this.drape(s, [[q[0]![0]!, q[0]![2]!], [q[1]![0]!, q[1]![2]!], [q[2]![0]!, q[2]![2]!]], lift, colour);
++      this.drape(s, [[q[0]![0]!, q[0]![2]!], [q[2]![0]!, q[2]![2]!], [q[3]![0]!, q[3]![2]!]], lift, colour);
++    }, false);
++    detail.layers.set(DETAIL_LAYER);
++    const coarse = this.route((s, q, lift, colour) => s.quad(q[0]!, q[1]!, q[2]!, q[3]!, colour), true);
++    coarse.name = 'route-coarse';
++    coarse.layers.set(COARSE_LAYER);
++    return [detail, coarse];
++  }
++
++  /** `lay` puts a quad (corners on the bilinear ground, `lift` above it, wound to face +y) on the ground; `strips` cuts the
++   *  road into metre-wide strips so its corners follow the ground across the road. */
++  private route(lay: (s: Soup, q: number[][], lift: number, colour: string) => void, strips: boolean): Mesh {
+     const r = this.map.route;
+     const p = r.points;
+     const s = new Soup();
+@@ -379,11 +470,11 @@
+       const surface = SURFACE_COLOURS[a.surface] ?? SURFACE_COLOURS.tarmac!;
+       // A band between two lateral offsets (right to left, so it faces +y).
+       const band = (r0: number, r1: number, l0: number, l1: number, y: number, colour: string) =>
+-        s.quad(rail(k, r0, y), rail(k + 1, r1, y), rail(k + 1, l1, y), rail(k, l0, y), colour);
+-      // The road in strips about a metre wide, each following the ground.
+-      const strips = Math.max(1, Math.ceil((2 * wa) / 1.2));
+-      for (let j = 0; j < strips; j++) {
+-        const [f0, f1] = [j / strips, (j + 1) / strips];
++        lay(s, [rail(k, r0, y), rail(k + 1, r1, y), rail(k + 1, l1, y), rail(k, l0, y)], y, colour);
++      // The road in strips about a metre wide, each following the ground (or in one piece, draped).
++      const n = strips ? Math.max(1, Math.ceil((2 * wa) / 1.2)) : 1;
++      for (let j = 0; j < n; j++) {
++        const [f0, f1] = [j / n, (j + 1) / n];
+         band(-wa + 2 * wa * f0, -wb + 2 * wb * f0, -wa + 2 * wa * f1, -wb + 2 * wb * f1, lift, surface);
+       }
+       band(wa - edge, wb - edge, wa, wb, lift + 0.01, '#f2efe6');
+@@ -406,7 +497,7 @@
+           const [x, z] = [mm(q.x) + nx * l + tx * f, mm(q.z) + nz * l + tz * f];
+           return [x, this.groundAt(x, z) + lift + 0.02, z];
+         };
+-        s.quad(pt(l0, f0), pt(l0, f1), pt(l1, f1), pt(l1, f0), (c + row) % 2 ? '#f2efe6' : '#1d1c21');
++        lay(s, [pt(l0, f0), pt(l0, f1), pt(l1, f1), pt(l1, f0)], lift + 0.02, (c + row) % 2 ? '#f2efe6' : '#1d1c21');
+       }
+     }
+     const m = s.mesh(this.material);

@@ -114,8 +114,9 @@ test('JN8 + JN9: a derby round in the bowl to results by raw points, a late join
   // N1c: the strip is readable from the couch (>= 32 px at 1080p) and says what its numbers are.
   const strip = await host.evaluate(() => ({ band: window.__jjOverview.band(), text: document.querySelector('.jj-ov-band')?.textContent }));
   assert.ok(strip.band.fontPx >= 32, `the derby strip is at least 32 px at 1080p: ${JSON.stringify(strip)}`);
-  assert.equal(strip.band.title, 'Damage dealt', `the strip is titled: ${JSON.stringify(strip)}`);
-  assert.match(strip.text, /\d+ dmg/, `each standing counts damage: ${strip.text}`);
+  // br-pz5a.4: derby points are no longer raw damage (side hits score double, a wreck costs points).
+  assert.equal(strip.band.title, 'Derby points · nose hits win', `the strip is titled: ${JSON.stringify(strip)}`);
+  assert.match(strip.text, /\d+ pts/, `each standing counts points: ${strip.text}`);
   // N1b: callouts in the Overview are one banner at a time, beside its car, never over a car or a name label.
   // The sim's clock is held: a real takedown (the derby bots ram) would put its own, newer banner up mid-check.
   await host.evaluate(() => window.__jjTest.hold(true));

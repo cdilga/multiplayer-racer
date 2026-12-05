@@ -10,8 +10,8 @@ use crate::DecodeError;
 use crate::cmd::{CameraMode, ResultRow};
 
 /// Carried in `Init`; a worker built for another ABI refuses to start. 2: damage events carry their cause and instigator,
-/// `PartLoose` and the contact-episode records join (P1-S04a). 4: `SimEvent::Landed` joins (R129, P1-FL07); 5: it carries the car (every car's landing shows). 6: `SimEvent::Takedown` (R134, P1-FL19). 7: `MainToSim::PeerGone` (br-f3rz). 12: the host's bot and learner commands (br-8h3u.14).
-pub const ABI_VERSION: u16 = 12;
+/// `PartLoose` and the contact-episode records join (P1-S04a). 4: `SimEvent::Landed` joins (R129, P1-FL07); 5: it carries the car (every car's landing shows). 6: `SimEvent::Takedown` (R134, P1-FL19). 7: `MainToSim::PeerGone` (br-f3rz). 12: the host's bot and learner commands (br-8h3u.14). 13: `SimEvent::ItemUsed` and `SimEvent::ItemHit` (br-pz5a.3).
+pub const ABI_VERSION: u16 = 13;
 
 /// Which data channel controller bytes came in on (or go out on).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -379,6 +379,20 @@ pub enum SimEvent {
     BackOnCourse {
         car: u32,
         seat: Option<SeatId>,
+    },
+    /// br-pz5a.3: car `car` used its held `item` (`forward`: flicked forward, else back); the TV calls it out over the
+    /// car. Every car's shows (a bot's too); `seat` is its player's, if it has one.
+    ItemUsed {
+        car: u32,
+        seat: Option<SeatId>,
+        item: crate::items::ItemId,
+        forward: bool,
+    },
+    /// br-pz5a.3: car `by`'s `item` hit car `victim`: the TV calls out who hit whom with what over both cars.
+    ItemHit {
+        by: u32,
+        victim: u32,
+        item: crate::items::ItemId,
     },
 }
 

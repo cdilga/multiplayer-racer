@@ -2,7 +2,7 @@
 // Join the race), and the driving screen (strip with your number in your colour, tools, two sticks, HUD). Class names
 // follow the POC phone mock (art/ui/poc/phone/) so its accepted styling ports on top (C02.style / C03.style).
 // Copy says "room", never "game" (R112).
-import { ITEM_INFO, type ItemId } from '../../../shared/src/items';
+import { ITEM_INFO, fireHint, type ItemEvent, type ItemId } from '../../../shared/src/items';
 import { DERBY_HIT_SHOWN_MS, DERBY_TIP_SHORT, carDiagram, derbyHitText, healthTone } from '../../../shared/src/derby';
 import { LAUNCH_SHOWN_MS, LAUNCH_TEXT } from '../../../shared/src/launch';
 import { TAKEDOWN_SHOWN_MS, TAKEDOWN_TEXT } from '../../../shared/src/takedown';
@@ -530,17 +530,116 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     paintKit(card);
   };
 
-  /** The held item (P1-W04/W05): what a flick of the right stick uses, and whether another is queued behind it. */
+  /** The held item (P1-W04/W05): what a flick of the right stick (or Fire) uses, and whether another is queued behind it.
+   *  br-pz5a.3 (owner 2026-12-05: "make it easier to use them and clearer when you do"): the chip says the one action that
+   *  fires it in the player's own controls, and the control itself is armed: the right stick's zone carries the item and
+   *  its arrow, the Buttons layout's Fire (or Drop) button is lit with the item's name. A new front item pops. */
+  let lastFront: ItemId | null = null;
   const paintItem = () => {
     const el = app.querySelector<HTMLElement>('[data-hud=item]');
     if (!el) return;
     const { front, back } = session.inventory;
+    const buttons = prefsNow().value.controls === 'buttons';
+    // Painted once per change (a rebuilt driving screen has a fresh chip with no key, so it paints again).
+    const key = `${front}:${back}:${buttons}`;
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    const fresh = !!front && front !== lastFront;
+    lastFront = front;
     el.hidden = !front;
+    paintArmed(front);
     if (!front) return;
-    const { name: what, how } = ITEM_INFO[front];
+    const { name: what, does } = ITEM_INFO[front];
+    const hint = fireHint(front, buttons);
     el.dataset.item = front;
-    el.setAttribute('aria-label', `${what}: ${how}${back ? ', one more held' : ''}`);
-    el.innerHTML = `${what}${back ? ' <b>+1</b>' : ''} <small>${how}</small>`;
+    el.setAttribute('aria-label', `${what}: ${hint}, ${does}${back ? ', one more held' : ''}`);
+    el.innerHTML = `<span class="item-name">${esc(what)}</span>${back ? ' <b>+1</b>' : ''} <span class="item-go">${esc(hint)}</span><small>${esc(does)}</small>`;
+    if (fresh) {
+      el.classList.remove('pop');
+      void el.offsetWidth;
+      el.classList.add('pop');
+    }
+  };
+
+  /** The control that fires the held item, armed with it (br-pz5a.3): the right stick's zone shows the item and its arrow;
+   *  in the Buttons layout the Fire button (Drop for an item that goes behind) wears the item's name and is lit. */
+  const paintArmed = (front: ItemId | null) => {
+    const zone = app.querySelector<HTMLElement>('.zone.action');
+    if (zone) {
+      let tag = zone.querySelector<HTMLElement>('[data-armed]');
+      if (!front) tag?.remove();
+      else {
+        if (!tag) {
+          tag = document.createElement('span');
+          tag.className = 'armed-tag display';
+          tag.dataset.armed = '';
+          tag.setAttribute('aria-hidden', 'true');
+          zone.append(tag);
+        }
+        const aim = ITEM_INFO[front].aim;
+        tag.dataset.armed = front;
+        tag.dataset.aim = aim;
+        tag.innerHTML = `${aim === 'down' ? '' : '<b class="up">↑</b>'}<span>${esc(ITEM_INFO[front].name)}</span>${aim === 'up' ? '' : '<b class="down">↓</b>'}`;
+      }
+      zone.toggleAttribute('data-armed', !!front);
+    }
+    for (const k of ['fire', 'drop'] as const) {
+      const btn = app.querySelector<HTMLElement>(`.padbtn[data-input=${k}]`);
+      if (!btn) continue;
+      const aim = front ? ITEM_INFO[front].aim : null;
+      const armed = !!front && (aim === 'either' || (aim === 'up') === (k === 'fire'));
+      btn.toggleAttribute('data-armed', armed);
+      const label = btn.querySelector<HTMLElement>('.display');
+      if (label) label.innerHTML = armed ? `${k === 'fire' ? 'Fire' : 'Drop'}<small class="armed-name">${esc(ITEM_INFO[front!].name)}</small>` : k === 'fire' ? 'Fire' : 'Drop';
+    }
+  };
+
+  /** br-pz5a.3: a big comic shout over the driving screen for an item fact (picked, used, landed a hit, got hit), with
+   *  its buzz, so a player never wonders whether they fired or what hit them. */
+  const ITEM_TOAST_MS = 1600;
+  const itemToast = (text: string, tone: 'got' | 'used' | 'hit' | 'ouch', buzz: number[]) => {
+    const screen = app.querySelector<HTMLElement>('.screen.play');
+    if (!screen) return;
+    let t = screen.querySelector<HTMLElement>('[data-hud=item-toast]');
+    if (!t) {
+      t = document.createElement('div');
+      t.className = 'item-toast display';
+      t.dataset.hud = 'item-toast';
+      t.setAttribute('role', 'status');
+      screen.append(t);
+    }
+    t.textContent = text;
+    t.dataset.tone = tone;
+    t.hidden = false;
+    t.classList.remove('pop');
+    void t.offsetWidth;
+    t.classList.add('pop');
+    const shown = performance.now();
+    t.dataset.at = String(shown);
+    setTimeout(() => {
+      if (t && t.dataset.at === String(shown)) t.hidden = true;
+    }, ITEM_TOAST_MS);
+    if (prefsNow().value.vibration) navigator.vibrate?.(buzz);
+  };
+
+  /** What the phone shows for each item fact (br-pz5a.3). The event's owner is the seat whose item it is; a hit names the
+   *  seat it hit, so the victim's phone sees the thrower's hit and says what got it. */
+  const itemFact = (e: ItemEvent) => {
+    const info = ITEM_INFO[e.item];
+    const mine = e.owner === session.you?.seat;
+    if (e.kind === 'Picked' && mine) {
+      itemToast(`${info.name.toUpperCase()}! ${fireHint(e.item, prefsNow().value.controls === 'buttons')}`, 'got', [15, 30, 15]);
+    } else if (typeof e.kind === 'object' && 'Used' in e.kind && mine) {
+      itemToast(info.buffMs ? info.comic : `${info.comic} ${info.name.toUpperCase()} AWAY`, 'used', [30, 30, 60]);
+      const chip = app.querySelector<HTMLElement>('[data-hud=item]');
+      chip?.classList.remove('fired');
+      void chip?.offsetWidth;
+      chip?.classList.add('fired');
+    } else if (typeof e.kind === 'object' && 'Hit' in e.kind) {
+      const verb = info.hit ?? 'GOT';
+      if (mine) itemToast(`${verb} 'EM!`, 'hit', [20, 40, 20, 40, 90]);
+      else if (e.kind.Hit.target === session.you?.seat) itemToast(`${verb}!`, 'ouch', [220]);
+    }
   };
 
   /** br-bhkz.2: in a derby, the car from above with each zone toned by its health (a zone flashes as it takes a hit),
@@ -582,7 +681,8 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
       hit.classList.add('pop');
     }
     hit.hidden = d.hit_seq === 0 || performance.now() - derbyHit.at > DERBY_HIT_SHOWN_MS;
-    el.querySelector<HTMLElement>('[data-derby-tip]')!.hidden = d.hit_seq !== 0;
+    // br-pz5a.4: the rule stays up whenever no hit is showing (it used to go after the first hit).
+    el.querySelector<HTMLElement>('[data-derby-tip]')!.hidden = !hit.hidden;
   };
 
   /** A tank-up or tinnie in force: its shout and a countdown, from the used-event (the phone counts its own clock). */
@@ -603,8 +703,9 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
   };
   session.onItemEvent = (e) => {
     const info = ITEM_INFO[e.item];
-    if (info.buffMs && typeof e.kind === 'object' && 'Used' in e.kind) buff = { item: e.item, until: performance.now() + info.buffMs };
+    if (info.buffMs && typeof e.kind === 'object' && 'Used' in e.kind && e.owner === session.you?.seat) buff = { item: e.item, until: performance.now() + info.buffMs };
     paintBuff();
+    itemFact(e);
   };
 
   /** The full-screen tool's state, its Add to Home Screen note, and the "Back to full screen" prompt (P1-C02b). */

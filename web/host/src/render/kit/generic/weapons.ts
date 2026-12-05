@@ -1,5 +1,5 @@
 // The derby's weapons in play (br-bhkz.3), code-built (R81) and cartoon-sized so they read on a TV across the room:
-// a magpie in flight, a lit bunger and a fitted roo bar. Each is drawn at a debris record of its own snapshot kind
+// a magpie in flight, a lit bunger and a fitted roo bar; and (br-pz5a.3) a thong in flight, a pie and its gravy puddle. Each is drawn at a debris record of its own snapshot kind
 // (`jj_sim::Sim::weapon_poses`): the magpie faces +z along its flight, the bunger stands where it lies, and the roo bar's
 // origin is the middle of its car's nose at ground height, +z forward.
 import type { BufferGeometry } from 'three';
@@ -45,4 +45,47 @@ export function rooBarGeometry(): BufferGeometry {
   const post = (x: number) => slab(0.1, 0.28, 1.02, 0.1, CHROME).translate(x, 0, 0.16);
   const lamp = (x: number) => drum(0.11, 0, 0.08, '#fff3a0', 8).rotateX(Math.PI / 2).translate(x, 1.02, 0.2);
   return merge([rail(0.36, 1.78), rail(0.66, 1.78), rail(0.96, 1.5), post(-0.55), post(0.55), slab(0.09, 0.3, 0.9, 0.3, '#9aa1ab').translate(-0.84, 0, 0.02), slab(0.09, 0.3, 0.9, 0.3, '#9aa1ab').translate(0.84, 0, 0.02), lamp(-0.3), lamp(0.3)]);
+}
+
+/** br-pz5a.3: a thong (flip-flop), cartoon-big (1.5 m) so it reads in flight: a blue rubber sole, rounded at heel and toe,
+ *  with the yellow Y strap. +z is the toe, along its flight; the sim's pose tumbles it about x. */
+export function thongGeometry(): BufferGeometry {
+  const SOLE = '#2f6fd8';
+  const STRAP = '#f2c230';
+  // The strap stands proud of the sole on both faces, so it shows whichever way up the thong tumbles.
+  const strap = (side: 1 | -1) => slab(0.12, -0.1, 0.26, 0.66, STRAP).rotateY(side * 0.55).translate(side * 0.17, 0, 0.02);
+  return merge([
+    slab(0.5, -0.04, 0.08, 1.0, SOLE),
+    drum(0.25, -0.04, 0.08, SOLE, 10).translate(0, 0, 0.5),
+    drum(0.22, -0.04, 0.08, SOLE, 10).translate(0, 0, -0.5),
+    slab(0.42, 0.08, 0.1, 0.9, '#5a9bff'),
+    strap(1),
+    strap(-1),
+    drum(0.08, -0.1, 0.3, STRAP, 6).translate(0, 0, 0.34),
+  ]);
+}
+
+/** A servo pie in the air: a golden crust with a darker lid and a slit of gravy, about a metre across. */
+export function pieGeometry(): BufferGeometry {
+  return merge([
+    spire(0.5, 0.42, -0.15, 0.1, '#c9cdd2', 12),
+    drum(0.48, 0.08, 0.2, '#d99a3e', 12),
+    drum(0.36, 0.2, 0.24, '#b5722a', 12),
+    slab(0.3, 0.24, 0.25, 0.06, '#5a2e10'),
+  ]);
+}
+
+/** A pie's gravy puddle on the road (the sim's 3.2 m radius): flat brown, lumps of pie, the squashed tin in the middle. */
+export function puddleGeometry(): BufferGeometry {
+  const lump = (x: number, z: number, r: number) => drum(r, 0.0, 0.07, '#d99a3e', 7).translate(x, 0, z);
+  return merge([
+    drum(3.2, -0.02, 0.02, '#6b3a14', 20),
+    drum(2.2, 0.0, 0.03, '#7d4718', 14).translate(0.5, 0, -0.3),
+    drum(1.1, 0.0, 0.035, '#8f5520', 10).translate(-1.3, 0, 0.9),
+    lump(0.9, 0.7, 0.28),
+    lump(-0.6, -1.1, 0.22),
+    lump(1.6, -1.2, 0.18),
+    lump(-1.8, 0.2, 0.2),
+    drum(0.5, 0.0, 0.06, '#c9cdd2', 12).scale(1, 1, 0.7),
+  ]);
 }

@@ -32,6 +32,7 @@ import { rosterProfiles } from './render/vehicles/registry';
 import { World } from './render/world';
 import { LANDING_SHOWN_MS, landingCallout, type LandingTier } from '../../shared/src/landing';
 import { TAKEDOWN_SHOWN_MS } from '../../shared/src/takedown';
+import { itemCallout } from './ui/item-callouts';
 import { mountNameplates } from './identity/nameplates';
 import { mountOverviewUi } from './ui/overview/band';
 import { numberData } from './render/vehicles/identity-paint';
@@ -347,6 +348,8 @@ async function boot(): Promise<void> {
       // Takedowns (R134, P1-FL19): over the car that wrecked or spun another (its boost just filled).
       const td = (e as { Takedown?: { attacker: number } }).Takedown;
       if (td) world.launchCallouts.pop(td.attacker, 'Takedown', TAKEDOWN_SHOWN_MS);
+      // br-pz5a.3: every weapon use and hit, called out over the cars (who hit whom with what) with its burst.
+      itemCallout(e as Record<string, unknown>, { callouts: world.launchCallouts, fx: () => world.vehicles?.fx, numberOf: (car) => world.vehicles?.numberOf(car) ?? car });
       // br-8h3u.18: a car that missed a gate is pointed back to it until it takes it (or the race ends).
       const mg = (e as { MissedGate?: { car: number; x_mm: number; y_mm: number; z_mm: number } }).MissedGate;
       if (mg) world.missedGates.show(mg.car, [mg.x_mm / 1000, mg.y_mm / 1000, mg.z_mm / 1000]);

@@ -283,6 +283,11 @@ pub struct Sim {
     /// Bungers lit, gone off or dud, and magpies flying or finished, this round (br-bhkz.3).
     bungers: Vec<crate::items::bunger::Bunger>,
     magpies: Vec<crate::items::magpie::Swoop>,
+    /// Thongs flung and pies thrown this round (br-pz5a.3).
+    thongs: Vec<crate::items::thong::Fling>,
+    pies: Vec<crate::items::pie::Splat>,
+    /// Each dropped esky's prop and the use that dropped it, so the car that springs it is that use's hit (br-pz5a.3).
+    esky_uses: std::collections::BTreeMap<u32, u64>,
     /// The map's item pickup stations and this tick's offers (P1-W04).
     stations: Vec<crate::items::stations::Station>,
     station_offers: Vec<crate::items::stations::Offer>,
@@ -670,6 +675,9 @@ impl Sim {
             boomerangs: Vec::new(),
             bungers: Vec::new(),
             magpies: Vec::new(),
+            thongs: Vec::new(),
+            pies: Vec::new(),
+            esky_uses: std::collections::BTreeMap::new(),
             stations: map
                 .map
                 .dressing
@@ -998,6 +1006,7 @@ impl Sim {
                     self.throw_boomerang(car, &effect);
                 }
                 if effect.item == jj_types::items::ItemId::Esky {
+                    self.esky_uses.insert(self.props.len() as u32, effect.id);
                     self.drop_esky(car);
                 }
                 if effect.item == jj_types::items::ItemId::Bunger {
@@ -1005,6 +1014,12 @@ impl Sim {
                 }
                 if effect.item == jj_types::items::ItemId::Magpie {
                     self.release_magpie(car, &effect);
+                }
+                if effect.item == jj_types::items::ItemId::Thong {
+                    self.fling_thong(car, &effect);
+                }
+                if effect.item == jj_types::items::ItemId::Pie {
+                    self.throw_pie(car, &effect);
                 }
                 self.sync_sanga_dominance();
                 true
@@ -1540,7 +1555,11 @@ impl Sim {
         self.journal
             .setup
             .push((self.tick, Setup::StartDerby { limit_ticks }));
-        self.derby = Some(crate::derby::Ledger::new(self.tick, limit_ticks));
+        self.derby = Some(crate::derby::Ledger::with_scoring(
+            self.tick,
+            limit_ticks,
+            crate::derby::Scoring::of(&self.derby_rules),
+        ));
         self.scatter_arena_boxes();
         self.update_derby();
     }
@@ -2429,7 +2448,7 @@ impl Sim {
                         // P1-FL04.2: the arcade controller turns the body; the wheels show the angle its ask needs.
                         Some(a) if i < p.front_wheels() => {
                             let v = forward_speed.abs().max(1.0);
-                            let lateral = libm::atanf(wheelbase * a.turn_g * 9.81 / (v * v));
+                            let lateral = libm::atanf(wheelbase * a.turn_accel(v) / (v * v));
                             (jj_types::axis::dequantise_axis(input.steer)
                                 * p.steer_lock(forward_speed))
                             .clamp(-lateral, lateral)
@@ -3018,6 +3037,8 @@ impl Sim {
         self.step_boomerangs();
         self.step_bungers();
         self.step_magpies();
+        self.step_thongs();
+        self.step_pies();
         self.offer_stations();
         self.items.expire(self.tick);
         if self.race.over.is_some() || self.derby.as_ref().is_some_and(|d| d.over(self.tick)) {
@@ -3309,7 +3330,7 @@ impl Sim {
                 let impulse = (dir + Vector::Y * HIT_LIFT) * (mass * dv);
                 // A hit like a ram's: the damage log's episode names the thrower, so a derby scores it (br-bhkz.3).
                 let (part, damage) =
-                    self.weapon_hit(j, f.car, next, impulse, HIT_DAMAGE * scale, dv);
+                    self.weapon_hit(j, f.car, f.effect, next, impulse, HIT_DAMAGE * scale, dv);
                 self.boomerangs[k].hits.push(Hit {
                     tick,
                     car: j as u32,
@@ -3377,8 +3398,16 @@ impl Sim {
         if dominance_work != 0.0 {
             self.ledger += dominance_work;
         }
+        // A dropped esky sprung by a rival is its dropper's hit (br-pz5a.3: the TV and the phones call it out).
+        for (prop, by, victim) in self.episodes.take_sprung() {
+            if let Some(&effect) = self.esky_uses.get(&prop) {
+                self.items.note_hit(self.tick, effect, by, victim);
+            }
+        }
         let mut health: Vec<CarDamage> = self.cars.iter().map(|c| c.damage.clone()).collect();
-        let events = self.episodes.close(self.tick, &ts, &mut health, &immune);
+        let events = self
+            .episodes
+            .close(self.tick, &ts, &mut health, &immune, rules);
         for (c, h) in self.cars.iter_mut().zip(health) {
             c.damage = h;
         }
@@ -4267,6 +4296,12 @@ impl Sim {
         }
         for m in &self.magpies {
             m.hash_into(&mut items);
+        }
+        for t in &self.thongs {
+            t.hash_into(&mut items);
+        }
+        for p in &self.pies {
+            p.hash_into(&mut items);
         }
         for s in self.stations.iter().filter(|s| s.taken > 0) {
             items.extend(s.dressing.to_le_bytes());
