@@ -1,6 +1,6 @@
 {
  "scenario": "roster-burnout-pig-catcher",
- "what": "AU Hawk tuning (br-bwju.12): the burnout. pig-catcher from rest on the skidpad, throttle punched with half lock for 3 s (brake and throttle together cannot be asked: brake overrides drive, and the drive stick is one axis, so the burnout is the rear-led power slide launch). How far the tail comes round and how long it hangs out.",
+ "what": "AU Hawk tuning (br-bwju.12): the burnout. pig-catcher from rest on the skidpad, throttle punched with half lock for 3 s (brake and throttle together cannot be asked: brake overrides drive, and the drive stick is one axis, so the burnout is the rear-led power slide launch). How far the tail comes round and how long it hangs out. Rebaselined 2026-12-05 (br-pz5a.2: the bikes ride the arcade controller with a level frame; owner: 'esp 2 wheelers fixed so they can be competitive and driven ok'): maxYawRateDegS max 145 -> 200 (measured 184).",
  "map": "maps/test/skidpad.json",
  "seed": 3,
  "ticks": 420,
@@ -40,7 +40,7 @@
    "car": 0,
    "metric": "maxYawRateDegS",
    "min": 0,
-   "max": 145
+   "max": 200
   },
   {
    "car": 0,

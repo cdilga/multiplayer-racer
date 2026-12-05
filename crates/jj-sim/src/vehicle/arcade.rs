@@ -101,6 +101,18 @@ pub struct Arcade {
     /// contact normal's y is at least this (0.9: about 25 degrees of slope), none where drive starts to fade (55 degrees);
     /// at or below 0.57 it never fades.
     pub bank_normal_y: f32,
+    /// Grip that builds with speed, as downforce does (br-pz5a.1): the turn full stick asks for (`turn_g`) and the
+    /// line-holding grip (`grip_g`) both grow by `(v / downforce_mps)²`, so at this speed they have doubled. Without it a
+    /// fixed `turn_g` makes the radius grow with the square of the speed: full stick at a car's top and boost speed only
+    /// carved a 60-125 m arc (owner 2026-12-05: "it understeers at high speed a lot"). Grip only: the springs carry no
+    /// extra load. 0 (or absent): none.
+    #[serde(default)]
+    pub downforce_mps: f32,
+    /// Turn and hold the line in the frame of the nose with the body's roll taken out (a two-wheeler, br-pz5a.2): the
+    /// yaw is about the vertical through the nose's pitch and the grip acts across it, so a bike leaning into its turn
+    /// turns flat instead of about its tilted up axis, and its grip doesn't push it into the ground.
+    #[serde(default)]
+    pub level_frame: bool,
 }
 
 /// What the controller keeps per car between ticks (inside the car's `ActionState`, hashed with it).
@@ -161,6 +173,21 @@ fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
 }
 
 impl Arcade {
+    /// The downforce's multiplier on the turn and the grip at `speed` m/s (1 without downforce).
+    pub fn aero(&self, speed: f32) -> f32 {
+        if self.downforce_mps > 0.0 {
+            let r = speed / self.downforce_mps;
+            1.0 + r * r
+        } else {
+            1.0
+        }
+    }
+
+    /// The lateral acceleration full stick asks for at `speed` m/s on full grip, m/s²: `turn_g` with its downforce.
+    pub fn turn_accel(&self, speed: f32) -> f32 {
+        self.turn_g * G * self.aero(speed)
+    }
+
     /// The yaw rate (rad/s, + left) the stick asks for while gripping, at `forward` m/s along the nose and `speed`
     /// m/s over the ground, for a lock of `max_steer` rad easing off as `max_steer / (1 + v / falloff)` on `wheelbase` m,
     /// and a ground grip multiplier `grip` (loose ground turns less at any speed). Pure-pursuit steering (the autopilot,
@@ -179,7 +206,7 @@ impl Arcade {
         let s = steer.abs().min(1.0);
         let lock = max_steer / (1.0 + forward.abs() / falloff.max(1.0));
         let kinematic = forward.abs() * libm::tanf(s * lock) / wheelbase.max(0.5);
-        let lateral = self.turn_g * G * grip / speed.max(1.0);
+        let lateral = self.turn_accel(speed) * grip / speed.max(1.0);
         let cap = self.yaw_max_deg_s.to_radians();
         // Loose ground turns less, but a car on the verge can still steer back: the ask scales with √grip (the lateral
         // cap and the line-holding take the whole multiplier).
@@ -266,9 +293,16 @@ pub fn apply(
         return 0.0;
     }
     let rot = body.position().rotation;
-    let (up, fwd, left) = (rot * Vector::Y, rot * Vector::Z, rot * Vector::X);
+    let (body_up, fwd) = (rot * Vector::Y, rot * Vector::Z);
+    // A leaning bike turns about the vertical through its nose's pitch, not its tilted up axis (`level_frame`).
+    let up = if a.level_frame {
+        (Vector::Y - fwd * fwd.y).normalize_or(body_up)
+    } else {
+        body_up
+    };
+    let left = up.cross(fwd);
     // Only a car on its wheels is driven: on its side or roof the flip assist (and the wreck) own it.
-    let upright = smoothstep(0.5, 0.8, up.y);
+    let upright = smoothstep(0.5, 0.8, body_up.y);
     if upright <= 0.0 {
         return 0.0;
     }
@@ -317,6 +351,7 @@ pub fn apply(
     );
     let grip = a.grip_g
         * G
+        * a.aero(speed)
         * ground.grip
         * ground.side
         * ground.loaded
@@ -410,15 +445,32 @@ mod tests {
         let crawl = a.grip_yaw(1.0, 2.0, 2.0, 0.55, 25.0, 2.6, 1.0);
         let lock = 0.55 / (1.0 + 2.0 / 25.0);
         assert!((crawl - 2.0 * libm::tanf(lock) / 2.6).abs() < 1e-5);
-        // Full stick at speed is the arcade turn (turn_g), whatever the eased lock would say.
+        // Full stick at speed is the arcade turn (turn_g with its downforce), whatever the eased lock would say.
         let fast = a.grip_yaw(1.0, 30.0, 30.0, 0.55, 25.0, 2.6, 1.0);
-        assert!((fast - a.turn_g * G / 30.0).abs() < 1e-5, "{fast}");
+        assert!((fast - a.turn_accel(30.0) / 30.0).abs() < 1e-5, "{fast}");
         // A small stick at speed is a small, progressive turn: the eased lock's kinematic curvature.
         let small = a.grip_yaw(0.1, 30.0, 30.0, 0.55, 25.0, 2.6, 1.0);
         let lock30 = 0.55 / (1.0 + 30.0 / 25.0);
         assert!((small - 30.0 * libm::tanf(0.1 * lock30) / 2.6).abs() < 1e-5 && small < fast / 2.0);
         // Reverse flips it.
         assert!(a.grip_yaw(1.0, -3.0, 3.0, 0.55, 25.0, 2.6, 1.0) < 0.0);
+    }
+
+    #[test]
+    fn downforce_keeps_full_stick_turning_hard_at_speed() {
+        let mut a = cruz();
+        a.yaw_max_deg_s = 1000.0;
+        a.downforce_mps = 0.0;
+        let flat = a.grip_yaw(1.0, 60.0, 60.0, 0.55, 24.0, 2.6, 1.0);
+        assert!((flat - a.turn_g * G / 60.0).abs() < 1e-5);
+        // At the downforce speed the turn has doubled; at a crawl it hardly changes.
+        a.downforce_mps = 60.0;
+        let fast = a.grip_yaw(1.0, 60.0, 60.0, 0.55, 24.0, 2.6, 1.0);
+        assert!((fast - 2.0 * flat).abs() < 1e-5, "{fast} vs {flat}");
+        assert!((a.aero(6.0) - 1.01).abs() < 1e-5);
+        // The radius at speed: v² / (turn_g g (1 + (v/vd)²)), so it grows far slower than v².
+        let r = |v: f32| v * v / a.turn_accel(v);
+        assert!(r(60.0) / r(30.0) < 3.0, "{} {}", r(30.0), r(60.0));
     }
 
     #[test]

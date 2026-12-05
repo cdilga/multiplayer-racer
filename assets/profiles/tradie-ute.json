@@ -2724,8 +2724,8 @@
     "arcade": {
       "turn_g": 3.1,
       "yaw_max_deg_s": 100.0,
-      "turn_in_s": 0.095,
-      "yaw_accel_deg_s2": 600.0,
+      "turn_in_s": 0.08,
+      "yaw_accel_deg_s2": 650.0,
       "grip_g": 3.5,
       "carry": 0.88,
       "transfer_s": 0.35,
@@ -2758,7 +2758,8 @@
       "entry_hold_per_s": 9.0,
       "roll_damping": 30.0,
       "pivot_mps": 3.0,
-      "bank_normal_y": 0.9
+      "bank_normal_y": 0.9,
+      "downforce_mps": 55.0
     }
   }
 }

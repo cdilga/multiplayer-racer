@@ -1,6 +1,6 @@
 {
  "scenario": "surface-corner",
- "what": "R124 (br-xlvx.1): the same full-throttle corner (steer 0.6 left from 18 m/s for 1 s) on off-track, tarmac, packed dirt, gravel and rock. Dirt slides further (more slip angle), turns less and holds less speed than bitumen. P1-FL04.2 re-baseline: on the arcade controller loose ground turns less (the turn scales with the square root of the grip) and holds its line less (the line-holding scales with the surface table's side stiffness): tarmac 104 deg, 5.7 deg slip, 21.7 m/s; dirt 70 deg, 14 deg slip, 20.6 m/s; gravel 60 deg, 20 deg slip, 19.8 m/s; off-track 39 deg, 11.6 deg slip (its side stiffness is 0.8), 18.8 m/s. Dirt still slides further, turns less and holds less speed than bitumen. The off-track car starts at z -34 (was -38): turning harder, it reached the map's out-of-bounds edge and respawned inside the run.",
+ "what": "R124 (br-xlvx.1): the same full-throttle corner (steer 0.6 left from 18 m/s for 1 s) on off-track, tarmac, packed dirt, gravel and rock. Dirt slides further (more slip angle), turns less and holds less speed than bitumen. P1-FL04.2 re-baseline: on the arcade controller loose ground turns less (the turn scales with the square root of the grip) and holds its line less (the line-holding scales with the surface table's side stiffness): tarmac 104 deg, 5.7 deg slip, 21.7 m/s; dirt 70 deg, 14 deg slip, 20.6 m/s; gravel 60 deg, 20 deg slip, 19.8 m/s; off-track 39 deg, 11.6 deg slip (its side stiffness is 0.8), 18.8 m/s. Dirt still slides further, turns less and holds less speed than bitumen. The off-track car starts at z -34 (was -38): turning harder, it reached the map's out-of-bounds edge and respawned inside the run. br-pz5a.1 (2026-12-05): turn and grip grow with speed (arcade downforce_mps), so every surface turns more: heading envelopes re-centred on 74.1/106.4/91.6 deg (cars 0/2/3), car 1 slip on 9.08 deg; the surface order is unchanged.",
  "map": "maps/test/surface-strips.json",
  "seed": 17,
  "ticks": 150,
@@ -107,8 +107,8 @@
   {
    "car": 1,
    "metric": "slipDeg",
-   "min": 9.34,
-   "max": 9.92
+   "min": 8.8,
+   "max": 9.36
   },
   {
    "car": 2,
@@ -137,20 +137,20 @@
   {
    "car": 2,
    "metric": "headingChangeDeg",
-   "min": 96.59,
-   "max": 102.57
+   "min": 103.2,
+   "max": 109.6
   },
   {
    "car": 3,
    "metric": "headingChangeDeg",
-   "min": 83.08,
-   "max": 88.21
+   "min": 88.9,
+   "max": 94.4
   },
   {
    "car": 0,
    "metric": "headingChangeDeg",
-   "min": 68.21,
-   "max": 72.43
+   "min": 71.9,
+   "max": 76.3
   },
   {
    "car": 1,

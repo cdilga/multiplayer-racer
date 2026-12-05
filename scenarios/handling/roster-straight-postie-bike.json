@@ -1,6 +1,6 @@
 {
  "scenario": "roster-straight-postie-bike",
- "what": "AU Hawk tuning (br-bwju.12): straight-line pace. postie-bike from rest, full throttle for 10 s down the skidpad (heading +z, 500 m of tarmac): top speed and distance covered. The AU Hawk is a bit slower than the Hawk Dash and the Cruz Missile; docs/evidence/P1-V-au-hawk/tuning.md has the table.",
+ "what": "AU Hawk tuning (br-bwju.12): straight-line pace. postie-bike from rest, full throttle for 10 s down the skidpad (heading +z, 500 m of tarmac): top speed and distance covered. The AU Hawk is a bit slower than the Hawk Dash and the Cruz Missile; docs/evidence/P1-V-au-hawk/tuning.md has the table. Rebaselined 2026-12-05 (br-pz5a.2: the bikes ride the arcade controller with a level frame; owner: 'esp 2 wheelers fixed so they can be competitive and driven ok'): Postie power 60 -> 66 kW so it keeps up with the field: maxSpeed 42-44.5 -> 44-47.5 (measured 45.4).",
  "map": "maps/test/skidpad.json",
  "seed": 3,
  "ticks": 1200,
@@ -32,8 +32,8 @@
   {
    "car": 0,
    "metric": "maxSpeed",
-   "min": 42,
-   "max": 44.5
+   "min": 44,
+   "max": 47.5
   }
  ]
 }

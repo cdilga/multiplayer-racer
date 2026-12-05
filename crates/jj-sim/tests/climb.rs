@@ -112,6 +112,9 @@ fn roster() -> Vec<(String, VehicleProfile)> {
         .unwrap()
         .into_iter()
         .filter(|(_, p)| p.tuning.arcade.is_some())
+        // R133 is about the Ute against the road cars; the bikes ride the arcade controller since br-pz5a.2 and a
+        // light bike out-climbing the Ute is fine.
+        .filter(|(_, p)| p.tuning.bike_balance.is_none())
         .collect()
 }
 

@@ -1,6 +1,6 @@
 {
  "scenario": "roster-doughnut-roll-postie-bike",
- "what": "AU Hawk tuning (br-bwju.12): the doughnut from a roll. As roster-doughnut but postie-bike starts rolling at 6 m/s, so the Hawk Dash, which can only start a power slide above 2 m/s, gets its slide too: the AU Hawk still out-circles it.",
+ "what": "AU Hawk tuning (br-bwju.12): the doughnut from a roll. As roster-doughnut but postie-bike starts rolling at 6 m/s, so the Hawk Dash, which can only start a power slide above 2 m/s, gets its slide too: the AU Hawk still out-circles it. Rebaselined 2026-12-05 (br-pz5a.2: the bikes ride the arcade controller with a level frame; owner: 'esp 2 wheelers fixed so they can be competitive and driven ok'): maxYawRateDegS max 190 -> 212 (measured 202).",
  "map": "maps/test/skidpad.json",
  "seed": 3,
  "ticks": 1020,
@@ -40,7 +40,7 @@
    "car": 0,
    "metric": "maxYawRateDegS",
    "min": 0,
-   "max": 190
+   "max": 212
   },
   {
    "car": 0,

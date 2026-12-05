@@ -2603,7 +2603,8 @@
       "entry_hold_per_s": 9.0,
       "roll_damping": 8.0,
       "pivot_mps": 3.0,
-      "bank_normal_y": 0.9
+      "bank_normal_y": 0.9,
+      "downforce_mps": 70.0
     }
   }
 }

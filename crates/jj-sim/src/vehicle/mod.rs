@@ -146,8 +146,9 @@ pub fn wheel_commands(
     let steer = dequantise_axis(input.steer);
     // On the arcade controller the drivetrain is character, not traction (R138): every wheel drives, so a front-driven
     // car launches as hard as a rear-driven one, and the drive type shows in how the car slides (`arcade`).
+    // A two-wheeler keeps its own drive (a front-driven bike isn't one, and the climb is the Ute's: br-pz5a.2).
     let driven = |i: usize| match t.drive {
-        _ if t.arcade.is_some() => true,
+        _ if t.arcade.is_some() && t.bike_balance.is_none() => true,
         Drive::Front => i < p.front_wheels(),
         Drive::Rear => i >= p.front_wheels(),
         Drive::All => true,
