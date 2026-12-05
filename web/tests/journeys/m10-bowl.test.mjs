@@ -92,8 +92,9 @@ for (const cars of [8, 32]) {
     assert.deepEqual(seen.rocksInsideBowl, [], 'no rock inside the bowl but the island');
     assert.deepEqual(seen.rocksOverFloor, [], 'no rock stands over the floor on screen');
     // br-qb0l: the field's jumps as the terrain paints them (render/map/relief.ts), recovered from the heights: one per bare
-    // rock patch on the floor, covering every one of its samples, with the field's slopes (ramps 0.15-0.23, sides about
-    // 0.45), a 0.1 m snapped height, and foot < lip <= lip < foot along and across.
+    // rock patch on the floor, covering every one of its samples, with the field's slopes (arena generator 4, br-bhkz.4:
+    // ramps built at 0.28 gentle to 0.36 launch, fitted from the 1.25 m grid a little under; sides about 0.45), a 0.1 m
+    // snapped height up to the 2 m lips, and foot < lip <= lip < foot along and across.
     const relief = await page.evaluate(() => window.__jjRender.map().relief);
     const t = map.terrain;
     const floorRock = [];
@@ -111,8 +112,8 @@ for (const cars of [8, 32]) {
     for (const J of relief) {
       const r = (v) => Math.round(v * 100) / 100;
       const what = JSON.stringify({ c: J.c, foot: J.foot.map(r), lip: J.lip.map(r), side: J.side.map(r), top: J.top.map(r), slope: J.slope.map(r), height: J.height });
-      assert.ok(J.slope.slice(0, 2).every((s) => s > 0.12 && s < 0.27) && J.slope.slice(2).every((s) => s > 0.33 && s < 0.55), `field slopes: ${what}`);
-      assert.ok(Math.abs(J.height * 10 - Math.round(J.height * 10)) < 1e-6 && J.height >= 0.5 && J.height <= 1.4, `height: ${what}`);
+      assert.ok(J.slope.slice(0, 2).every((s) => s > 0.2 && s < 0.4) && J.slope.slice(2).every((s) => s > 0.33 && s < 0.55), `field slopes: ${what}`);
+      assert.ok(Math.abs(J.height * 10 - Math.round(J.height * 10)) < 1e-6 && J.height >= 0.5 && J.height <= 2.0, `height: ${what}`);
       assert.ok(J.foot[0] < J.lip[0] && J.lip[0] <= J.lip[1] && J.lip[1] < J.foot[1] && J.side[0] < J.top[0] && J.top[0] <= J.top[1] && J.top[1] < J.side[1], `ordered: ${what}`);
     }
     const file = `overview-${cars}-cars-1920x1080.jpg`;
