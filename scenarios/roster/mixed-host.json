@@ -1,8 +1,8 @@
 {
-  "hash": "edda72ef625dabd546feec417a893369ac4706145c8a7a0fa11412732070fa81",
+  "hash": "c3dab30672d3d0825c6ba4fd8502525949b40ac2d8524c42d4af6a0235b45567",
   "map": "maps/greybox-loop.json",
   "scenario": "mixed-host",
   "seed": 1,
   "ticks": 900,
-  "what": "R123 (br-bwju.7): a mixed-roster round through the host: the roster's vehicles sent to the host, two phones claim and pick the roster's first two vehicles in free drive, both drive (the second steering) for `ticks`. The native test (crates/jj-wasm-host/src/host/testing.rs) and the WASM build (web/host/tests/roster-wasm.test.mjs) both reach `hash`; JJ_BLESS=1 on the native test rewrites it."
+  "what": "R123 (br-bwju.7): a mixed-roster round through the host: the roster's vehicles sent to the host, two phones claim and pick the roster's first two vehicles in free drive, both drive (the second steering) for `ticks`. The native test (crates/jj-wasm-host/src/host/testing.rs) and the WASM build (web/host/tests/roster-wasm.test.mjs) both reach `hash`; JJ_BLESS=1 on the native test rewrites it. Re-blessed 2026-12-05 (CI 26145 at f48a7bbb): br-pz5a.1/.2 changed every car and bike (arcade downforce_mps, bikes on the arcade controller)."
 }

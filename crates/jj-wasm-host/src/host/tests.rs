@@ -5941,22 +5941,20 @@ fn a_weapon_use_and_its_hit_reach_the_tv_and_both_phones() {
         }
     }
     assert!(
-        events.iter().any(|e| *e
-            == SimEvent::ItemUsed {
-                car: a.0,
-                seat: Some(thrower),
-                item: ItemId::Thong,
-                forward: true,
-            }),
+        events.contains(&SimEvent::ItemUsed {
+            car: a.0,
+            seat: Some(thrower),
+            item: ItemId::Thong,
+            forward: true,
+        }),
         "the TV hears the use: {events:?}"
     );
     assert!(
-        events.iter().any(|e| *e
-            == SimEvent::ItemHit {
-                by: a.0,
-                victim: b.0,
-                item: ItemId::Thong,
-            }),
+        events.contains(&SimEvent::ItemHit {
+            by: a.0,
+            victim: b.0,
+            item: ItemId::Thong,
+        }),
         "the TV hears who hit whom with what: {events:?}"
     );
     let hit_on = |source| {
