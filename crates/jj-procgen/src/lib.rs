@@ -53,7 +53,7 @@ use crate::seed::Streams;
 
 pub const GENERATOR_ID: &str = "jj.procgen.course";
 /// Bump when generated output changes on purpose (and re-bless `tests/goldens/seeds.txt`).
-pub const GENERATOR_VERSION: &str = "37";
+pub const GENERATOR_VERSION: &str = "38";
 const STEP_M: f64 = 2.5;
 /// Rooftop lots keep this far (m along the road) from a set piece's span.
 const ROOF_PIECE_MARGIN_M: f64 = 10.0;
@@ -295,7 +295,13 @@ fn generate_course_gated(
     });
     let along: Vec<terrain::TerrainParams> = blend
         .iter()
-        .map(|&(a, b, t)| data.terrain(a).lerp(&data.terrain(b), t))
+        .map(|&(a, b, t)| {
+            if course.crossings.is_empty() {
+                data.terrain(a).lerp(&data.terrain(b), t)
+            } else {
+                data.crossing_terrain(a).lerp(&data.crossing_terrain(b), t)
+            }
+        })
         .collect();
     terrain::undulate_along_crossing(
         &mut map,

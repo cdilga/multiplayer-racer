@@ -43,6 +43,7 @@ struct Row {
     props: BTreeMap<String, usize>,
     dressing_kinds: usize,
     ms: u128,
+    attempts: usize,
     plan: String,
     personality: String,
     fork_rejects: BTreeMap<String, u32>,
@@ -213,6 +214,7 @@ fn row(seed: u64, data: &GeneratorData, sketches: bool) -> Row {
         props,
         dressing_kinds,
         ms,
+        attempts: pr.attempts.len(),
         plan: match pr.plan {
             jj_procgen::Plan::Requested => "req".into(),
             jj_procgen::Plan::Redrawn(d) => format!("draw{d}"),
@@ -235,11 +237,12 @@ fn spread(name: &str, mut v: Vec<f64>, out: &mut String) {
     let sd = (v.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n as f64).sqrt();
     let _ = writeln!(
         out,
-        "{name:<22} min {:>8.1} p10 {:>8.1} med {:>8.1} p90 {:>8.1} max {:>8.1}  mean {:>8.2} cv {:>5.2}",
+        "{name:<22} min {:>8.1} p10 {:>8.1} med {:>8.1} p90 {:>8.1} p95 {:>8.1} max {:>8.1}  mean {:>8.2} cv {:>5.2}",
         q(0.0),
         q(0.1),
         q(0.5),
         q(0.9),
+        q(0.95),
         q(1.0),
         mean,
         if mean.abs() > 1e-9 { sd / mean } else { 0.0 }
@@ -346,6 +349,13 @@ fn probe(label: &str, data: &GeneratorData, sketches: bool) {
     spread("bridges", f(|r| r.bridges as f64), &mut out);
     spread("forks", f(|r| r.forks as f64), &mut out);
     spread("cuts", f(|r| r.cuts as f64), &mut out);
+    spread("forks+cuts", f(|r| (r.forks + r.cuts) as f64), &mut out);
+    let _ = writeln!(
+        out,
+        "laps with a fork or cut     {} of {}",
+        rows.iter().filter(|r| r.forks + r.cuts > 0).count(),
+        rows.len()
+    );
     spread(
         "forks+cuts per km",
         f(|r| (r.forks + r.cuts) as f64 / r.length_m * 1000.0),
@@ -374,6 +384,21 @@ fn probe(label: &str, data: &GeneratorData, sketches: bool) {
     spread("prop kinds", f(|r| r.props.len() as f64), &mut out);
     spread("dressing kinds", f(|r| r.dressing_kinds as f64), &mut out);
     spread("prepare ms", f(|r| r.ms as f64), &mut out);
+    spread("attempts", f(|r| r.attempts as f64), &mut out);
+    // The WASM budget test's draw guards are on seeds 0..24 (worst <= 9, mean <= 3.5).
+    let first: Vec<usize> = rows
+        .iter()
+        .filter(|r| r.seed < 24)
+        .map(|r| r.attempts)
+        .collect();
+    if !first.is_empty() {
+        let _ = writeln!(
+            out,
+            "attempts seeds 0..24        worst {} mean {:.2} (wasm guard 9 / 3.5)",
+            first.iter().max().unwrap_or(&0),
+            first.iter().sum::<usize>() as f64 / first.len() as f64
+        );
+    }
     let all_branch: Vec<f64> = rows.iter().flat_map(|r| r.branch_m.clone()).collect();
     if !all_branch.is_empty() {
         spread("branch m", all_branch, &mut out);

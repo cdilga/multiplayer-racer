@@ -172,6 +172,14 @@ impl GeneratorData {
         };
         let (name, p) = (name.to_string(), p.clone());
         d.personalities.clear();
+        if p.relief != 1.0
+            || p.grade != 1.0
+            || p.fill != 1.0
+            || p.wavelength != 1.0
+            || p.flow != 1.0
+        {
+            d.crossing_biomes = Some(Box::new(self.biomes.clone()));
+        }
         for b in [
             &mut d.biomes.greybox,
             &mut d.biomes.town,

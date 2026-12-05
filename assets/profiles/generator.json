@@ -446,9 +446,9 @@
     "designSpeedMps": 15.0
   },
   "forks": {
-    "perKm": 2.0,
-    "skipM": [220.0, 800.0],
-    "gainS": [-0.5, 3.0],
+    "perKm": 5.0,
+    "skipM": [160.0, 800.0],
+    "gainS": [-1.0, 3.0],
     "topSpeedMps": 26.0,
     "gripG": 0.35,
     "accelMps2": 3.5,
@@ -461,9 +461,9 @@
     "tension": [0.45, 0.7],
     "shoulderM": 3.0,
     "fadeM": 8.0,
-    "packClearM": 350.0,
+    "packClearM": 250.0,
     "maxGainShare": 0.08,
-    "cut": { "perKm": 2.0, "bendDeg": 90, "leadM": [5, 40], "splitDeg": [55, 80], "mergeDeg": [55, 80], "tension": [0.4, 0.7], "widthM": [9, 10], "gainS": [0.5, 3], "branchPace": 0.62 }
+    "cut": { "perKm": 4.0, "bendDeg": 90, "leadM": [5, 40], "splitDeg": [55, 80], "mergeDeg": [55, 80], "tension": [0.4, 0.7], "widthM": [9, 10], "gainS": [0.5, 3], "branchPace": 0.62 }
   },
   "loopsPerLap": 1,
   "crashables": {

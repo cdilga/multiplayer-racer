@@ -179,7 +179,7 @@ const WIGGLE_RADIUS_SPARE_M: f64 = 8.0;
 const DETOUR_CLEAR_M: f64 = 10.0;
 
 /// Room the small features keep from a fork's span, m.
-pub const CLEAR_M: f64 = 30.0;
+pub const CLEAR_M: f64 = 15.0;
 /// Candidate split and merge points are tried every this many route points.
 const STRIDE: usize = 4;
 /// Forks keep this much road between them, m.
@@ -361,6 +361,20 @@ pub fn place<T: Copy>(
                 (path, gain)
             };
             let (mut path, mut gain) = gain_of(&d);
+            // The cheap refusal first (br-cxqk, br-pz5a.5): a branch that already runs into another part of the road is
+            // refused before winding it to its saving (twelve more paths); winding only bends it further out.
+            if !clear_of_road(
+                &grid,
+                &path,
+                fork::length_m(&path),
+                half,
+                width,
+                (a, b, n),
+                fork::limits::END_M,
+            ) {
+                bump(&mut rejects, "clear");
+                continue;
+            }
             // The band's top, and at most `maxGainShare` of the road's own time (a short fork saving the band's top
             // dominated: Rocks seed 1, a 2.1 s saving over 10.5 s of road).
             let top = if data.max_gain_share > 0.0 {
@@ -663,22 +677,15 @@ fn commit(
     let before = (map.terrain.heights.clone(), map.terrain.surfaces.clone());
     stamp(map, xz, &d, path, data);
     // The new fork, every one before it and every set piece (whose ground this stamp may have touched) hold their
-    // contracts, and the branch keeps clear of the set pieces' detours.
-    let probe = Map {
-        features: map
-            .features
-            .iter()
-            .filter(|f| matches!(f.kind, FeatureKind::Fork | FeatureKind::SetPiece))
-            .chain([&feature])
-            .cloned()
-            .collect(),
-        ..map.clone()
-    };
-    let detours: Vec<[f64; 2]> = probe
+    // contracts, and the branch keeps clear of the set pieces' detours. Judged on the map itself, the fork added: a
+    // probe of only the forks and set pieces left a lap's loop out of its set-piece count, so on a lap whose loop is
+    // one of its set pieces every fork was refused (and each refusal cloned the whole map; Town seed 3, br-pz5a.5).
+    map.features.push(feature);
+    let detours: Vec<[f64; 2]> = map
         .features
         .iter()
         .filter(|f| f.kind == FeatureKind::SetPiece)
-        .flat_map(|f| jj_map::setpiece::detour_path(&probe, f))
+        .flat_map(|f| jj_map::setpiece::detour_path(map, f))
         .collect();
     let crosses_detour = path.iter().any(|p| {
         detours
@@ -686,17 +693,18 @@ fn commit(
             .any(|q| libm::hypot(p[0] - q[0], p[1] - q[1]) < width / 2.0 + DETOUR_CLEAR_M)
     });
     if crosses_detour
-        || sighted && !crate::setpieces::check_minimum(&probe).is_empty()
-        || probe.features.iter().any(|f| match f.kind {
-            FeatureKind::Fork => !fork::problems(&probe, f).is_empty(),
-            _ => !jj_map::setpiece::problems(&probe, f).is_empty(),
+        || sighted && !crate::setpieces::check_minimum(map).is_empty()
+        || map.features.iter().any(|f| match f.kind {
+            FeatureKind::Fork => !fork::problems(map, f).is_empty(),
+            FeatureKind::SetPiece => !jj_map::setpiece::problems(map, f).is_empty(),
+            _ => false,
         })
     {
+        map.features.pop();
         (map.terrain.heights, map.terrain.surfaces) = before;
         bump(rejects, "ground");
         return false;
     }
-    map.features.push(feature);
     true
 }
 
@@ -847,11 +855,54 @@ fn on_grid(map: &Map, path: &[[f64; 2]], d: &Fork, data: &ForkData) -> bool {
         .all(|p| p[0] - reach > x0 && p[0] + reach < x1 && p[1] - reach > z0 && p[1] + reach < z1)
 }
 
-/// Stamps the branch into the ground: a bed at [`fork::heights`] along it, level across, flat for the shoulder, blended
-/// into the land over the fade; its surface painted on the cells within its half-width that were off-road. Cells of the
-/// road's own bed are left alone.
+/// `ys` (the branch's heights) blended into the road's height where the branch runs beside it near its split and merge:
+/// the road's own height where their beds meet, the branch's own beyond a shoulder and fade more. The road's bed keeps
+/// its heights, so a branch running straight under a crest in the road met it with a 1.7 m step squeezed into the
+/// strip between the beds, a kicker that threw a car across the road at the merge (bank seed 19, br-pz5a.5).
+fn beside_the_road(
+    map: &Map,
+    xz: &[[f64; 2]],
+    d: &Fork,
+    path: &[[f64; 2]],
+    data: &ForkData,
+    mut ys: Vec<f64>,
+) -> Vec<f64> {
+    let n = xz.len();
+    let pts = &map.route.points;
+    let skipped = (d.to as usize + n - d.from as usize) % n;
+    // The skipped span and a margin either side: the road the branch leaves and rejoins.
+    let near: Vec<usize> = (0..=skipped + 2 * END_MARGIN_PTS)
+        .map(|k| (d.from as usize + n * 2 + k - END_MARGIN_PTS) % n)
+        .collect();
+    let lat_lo = fork::road_bed_m(map) + d.width_m / 2.0;
+    let lat_hi = lat_lo + data.shoulder_m + data.fade_m;
+    for (p, y) in path.iter().zip(ys.iter_mut()) {
+        let Some((dist, i)) = near
+            .iter()
+            .map(|&i| (libm::hypot(xz[i][0] - p[0], xz[i][1] - p[1]), i))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+        else {
+            continue;
+        };
+        if dist >= lat_hi {
+            continue;
+        }
+        let v = ((lat_hi - dist) / (lat_hi - lat_lo)).clamp(0.0, 1.0);
+        let w = v * v * (3.0 - 2.0 * v);
+        let road = f64::from(pts[i].y) / 1000.0;
+        *y += (road - *y) * w;
+    }
+    ys
+}
+
+/// Route points either side of a fork's span searched for the road beside its branch.
+const END_MARGIN_PTS: usize = 24;
+
+/// Stamps the branch into the ground: a bed at [`fork::heights`] along it (met to the road beside it,
+/// [`beside_the_road`]), level across, flat for the shoulder, blended into the land over the fade; its surface painted on
+/// the cells within its half-width that were off-road. Cells of the road's own bed are left alone.
 fn stamp(map: &mut Map, xz: &[[f64; 2]], d: &Fork, path: &[[f64; 2]], data: &ForkData) {
-    let ys = fork::heights(map, d, path);
+    let ys = beside_the_road(map, xz, d, path, data, fork::heights(map, d, path));
     let t = &map.terrain;
     let (cols, rows) = (t.cols as usize, t.rows as usize);
     let sp = f64::from(t.spacing) / 1000.0;

@@ -53,6 +53,9 @@ fn two_biome_recipes_in_wasm_match_the_native_hashes() {
 const TARGET_MS: f64 = 1500.0;
 const GUARD_WORST_DRAWS: usize = 9;
 const GUARD_MEAN_DRAWS: f64 = 3.5;
+/// The seeds timed: a sample, not a limit; the draw guards are on the first `GUARD_SEEDS`.
+const SEEDS: u64 = 48;
+const GUARD_SEEDS: u64 = 24;
 
 #[wasm_bindgen_test]
 fn generate_and_validate_in_wasm_stays_inside_the_laptop_budget() {
@@ -63,21 +66,38 @@ fn generate_and_validate_in_wasm_stays_inside_the_laptop_budget() {
     }
     let (mut worst, mut total) = (0.0f64, 0.0f64);
     let (mut worst_draws, mut draws) = (0usize, 0usize);
-    for seed in 0..24u64 {
+    let mut times = Vec::new();
+    let mut slowest = (0u64, 0.0f64);
+    let mut slowest_how = String::new();
+    for seed in 0..SEEDS {
         let t = date_now();
         let p = jj_procgen::playtest::prepare(seed);
         let ms = date_now() - t;
         assert!(p.valid, "seed {seed}");
+        if ms > slowest.1 {
+            slowest = (seed, ms);
+            slowest_how = format!("{:?}, {} attempts", p.plan, p.attempts.len());
+        }
         worst = worst.max(ms);
         total += ms;
-        worst_draws = worst_draws.max(p.attempts.len());
-        draws += p.attempts.len();
+        times.push(ms);
+        // The draw guards hold on the first 24 seeds (their measured sample); the times are over all of them.
+        if seed < GUARD_SEEDS {
+            worst_draws = worst_draws.max(p.attempts.len());
+            draws += p.attempts.len();
+        }
     }
-    let mean_draws = draws as f64 / 24.0;
+    times.sort_by(f64::total_cmp);
+    let at = |q: f64| times[((times.len() - 1) as f64 * q) as usize];
+    let mean_draws = draws as f64 / GUARD_SEEDS as f64;
     let line = format!(
-        "wasm prepare(): worst {worst:.0} ms, mean {:.0} ms over 24 seeds (target {TARGET_MS} ms, br-cxqk); draws worst \
-         {worst_draws}, mean {mean_draws:.2} (guard {GUARD_WORST_DRAWS} / {GUARD_MEAN_DRAWS})",
-        total / 24.0
+        "wasm prepare(): p50 {:.0} ms, p95 {:.0} ms, worst {worst:.0} ms (seed {}: {slowest_how}), mean {:.0} ms over {SEEDS} seeds \
+         (target {TARGET_MS} ms, br-cxqk); draws worst {worst_draws}, mean {mean_draws:.2} (guard {GUARD_WORST_DRAWS} / \
+         {GUARD_MEAN_DRAWS})",
+        at(0.5),
+        at(0.95),
+        slowest.0,
+        total / SEEDS as f64
     );
     wasm_bindgen_test::console_log!("{line}");
     assert!(

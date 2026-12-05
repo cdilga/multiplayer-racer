@@ -416,6 +416,10 @@ pub struct GeneratorData {
     /// × the set pieces' extra density (`perKm` in `assets/profiles/set-pieces.json`; a personality's knob, 1 as shipped).
     #[serde(default = "unit")]
     pub set_piece_density: f64,
+    /// The biomes' terrain before a personality skewed it: a lap that crosses itself keeps it (br-pz5a.5: a steeper
+    /// landscape asked a longer take-off than a figure eight's straight has, and its overpass leap fell back to a bridge).
+    #[serde(skip)]
+    pub crossing_biomes: Option<Box<Biomes>>,
 }
 
 fn set_pieces_on() -> bool {
@@ -762,7 +766,19 @@ impl GeneratorData {
 
     /// The terrain numbers the generator uses for `biome`.
     pub fn terrain(&self, biome: Biome) -> TerrainParams {
-        let t = self.biomes.get(biome).terrain;
+        self.terrain_of(&self.biomes, biome)
+    }
+
+    /// The terrain a lap that crosses itself is built on: the unskewed biomes when a personality set them aside.
+    pub fn crossing_terrain(&self, biome: Biome) -> TerrainParams {
+        self.terrain_of(
+            self.crossing_biomes.as_deref().unwrap_or(&self.biomes),
+            biome,
+        )
+    }
+
+    fn terrain_of(&self, biomes: &Biomes, biome: Biome) -> TerrainParams {
+        let t = biomes.get(biome).terrain;
         TerrainParams {
             relief_m: t.relief_m,
             ground_relief_m: t.ground_relief_m,
