@@ -50,9 +50,11 @@ close by part, the repair), `crates/jj-sim/src/damage/mod.rs` (`CarDamage::is_no
 ## Bot derby, before and after
 
 Six Cruz Missiles on the autopilot (paces 800, 800, 900, 1000, 900, 1000), 3-minute derby, seeds 1-3, sim only (no host
-item boxes handed out). `cargo test -p jj-procgen --release --test derby_probe -- --ignored --nocapture` on eris
-(RCH), 2026-12-05. "Before" is clean HEAD 79327ff6; "after" is HEAD plus this bead's files only (the shared tree carried
-other helpers' in-flight edits that didn't compile at the time).
+item boxes handed out). `cargo test -p jj-procgen --release --test derby_probe -- --ignored --nocapture`, 2026-12-05.
+"Before" is clean HEAD 79327ff6; "after" is HEAD plus this bead's files only (the shared tree carried other helpers'
+in-flight edits that didn't compile at the time). **Correction:** these two columns ran natively on the Apple Silicon Mac,
+not eris: RCH doesn't intercept a build outside the project's tree, and the snapshot lived in a scratch directory. The
+integrated tree's numbers on eris (x86, RCH) are in "After integration" below.
 
 | | 2026-11-17 baseline | Before (HEAD) | After |
 |---|---|---|---|
@@ -90,7 +92,7 @@ first against 4-11 with a door.
   tenth of the most raw HP, and that self-inflicted wrecks are at most a quarter of the 28-a-round baseline.
 - `scenarios/derby/derby-ram.json`: the rear-ended car now scores 0 (was "both are credited what they dealt").
 
-## Tests run (2026-12-05, eris via RCH, on clean HEAD 79327ff6 plus this bead's files)
+## Tests run (2026-12-05, Apple Silicon Mac natively, on clean HEAD 79327ff6 plus this bead's files)
 
 - `cargo test -p jj-sim --lib` (41, incl. 13 derby ledger tests), `--test derby_hits` (6), `--test damage`,
   `--test damage_attribution`, `--test wreck`, `--test items_weapons` (6), `--test items_arena`,
@@ -102,6 +104,30 @@ first against 4-11 with a door.
   the derby files (the shared tree's `web/host/src/render/map/map.ts` had another helper's errors at the time).
 - Not run: the rest of jj-sim's integration tests (assist and handling suites; untouched paths), the whole of
   jj-wasm-host, the Playwright journeys (`g06-derby` asserts the renamed strip title and "pts").
+
+## After integration (f48a7bbb + br-pz5a.4 follow-up, eris via RCH, 2026-12-05)
+
+Two jj-procgen arena tests were red on the integrated tree. Bisected on eris (`git archive` of each commit into
+`~/Work/runs/pz5a4-bisect`, nothing edited in the clone): both pass at 577633c4 and both fail from 5bc1ccf9 (br-pz5a.1's
+steering and the bikes), before this bead's rules. f48a7bbb then dropped the score events a minute (140 at 577633c4 to 89).
+
+- `derby_bots_fly_the_jumps_and_land` ("no crash landings", 1): traced, the crash was car 3 beached on a table-top's
+  edge at 1-2 m/s on two wheels, rear-ended by car 4 at 7.5 m/s, thrown 3 m off the side and down at 46 degrees. A derby
+  hit, not a bot flying a jump. The test now counts a flight as the bot's own only when no rival hit the car within a
+  quarter second of its takeoff, and prints the thrown ones apart. Now: 23 landings by 9 of 13 bots (10 crossover),
+  tiers [4, 15, 4, 0], 1 more thrown by a rival.
+- `derby_bots_keep_off_the_rim_and_never_park`:
+  - "everyone smashes" measured score events, which this bead's rules intentionally cut (a rammer's own damage scores
+    nobody; before, the rammed car scored off the rammer's bumper too). Car-on-car hits (damaging contact episodes) rose
+    from 113 a minute at 577633c4 to 118 at f48a7bbb while score events fell 140 to 89. The test now counts hits, at
+    least 100 a minute.
+  - The worst car spent 35 % of its minute slow, split by cause: slow next to a rival 1953 samples (1599 at 577633c4),
+    wedged on the island or a table-top's edge for a second at a time before backing off. Bots now back off after 0.6 s
+    of no way (`assets/profiles/assist.json` `bots.derby.stallS`, was 1.0; 0.75 measured 29 % worst, 0.5 22 % with the
+    field 25.5 % on the bank). Now: worst 25 %, field 4.3 % rim-parked, 2.4 % tilted, 20 % on the bank, 110 hits a minute.
+- The bot derby on eris with the integrated tree and stallS 0.6: wrecks 7, 8, 9; nobody scored 1, 0, 2; junk and walls
+  22, 14, 17 %; the winner dealt the most rival damage as paid in all three (seed 1 car 4 831 points, seed 2 car 3 787,
+  seed 3 car 1 936).
 
 ## Not measured / open
 

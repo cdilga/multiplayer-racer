@@ -1067,6 +1067,12 @@ fn nothing_in_the_field_traps_a_stopped_car() {
 /// br-bhkz.4: with the 12 degree hops the bots' lines skirted, this measured 5 landings by 3 bots a minute (and asked
 /// for 3 by 2). With 20 degree launches and the crossover on the bots' line through the island's gate it measures 18
 /// landings by 10 of the 13 bots, 8 of them off the crossover, none a crash; the floors below are about half of that.
+///
+/// br-pz5a.4: a flight counts as the bot's own only when no rival hit the car around its takeoff. Traced on 2026-12-05
+/// (seed `BANK_SEED`, after br-pz5a.1's steering and br-pz5a.4's ramming rules): the one "crash landing" was car 3
+/// beached on a table-top's edge at 1-2 m/s on two wheels, rear-ended by car 4 at 7.5 m/s and thrown 3 m off the side,
+/// tilted 46 degrees: a derby hit, not a jump flown badly. Those are counted and printed apart (a crash there is righted
+/// like any other); the jump landings and their tiers are the bots' own flights.
 #[test]
 fn derby_bots_fly_the_jumps_and_land() {
     let (cars, seed) = (13, BANK_SEED);
@@ -1080,7 +1086,8 @@ fn derby_bots_fly_the_jumps_and_land() {
         sim.set_autopilot(id, true);
     }
     let profile = sim.air_profile().clone();
-    let mut flying = vec![None::<(f64, f64)>; cars];
+    let mut flying = vec![None::<(f64, f64, u64)>; cars];
+    let mut knocked = 0u32;
     let mut last = vec![None; cars];
     let mut tiers = [0u32; 4];
     let (mut jump_landings, mut fliers) = (0u32, std::collections::BTreeSet::new());
@@ -1113,15 +1120,25 @@ fn derby_bots_fly_the_jumps_and_land() {
             let (x, z) = (f64::from(st.position[0]), f64::from(st.position[2]));
             max_r = max_r.max(x.hypot(z));
             match (flying[k], now) {
-                (None, true) => flying[k] = Some((x, z)),
-                (Some((x0, z0)), false) => {
+                (None, true) => flying[k] = Some((x, z, sim.tick())),
+                (Some((x0, z0, took_off)), false) => {
                     flying[k] = None;
+                    // A rival's hit within a quarter second either side of the takeoff threw it: not the bot's flight.
+                    let hit = sim.damage_events().iter().any(|(_, e)| {
+                        matches!(e, jj_sim::damage::DamageEvent::Episode(r)
+                            if r.car == k as u32
+                                && matches!(r.other, jj_sim::damage::OtherBody::Car { .. })
+                                && r.start_tick + S / 4 >= took_off
+                                && r.start_tick <= took_off + S / 4)
+                    });
                     // Took off on a jump (or within a car's length past its end), and the judge saw a new landing.
                     let off = f
                         .relief
                         .iter()
                         .any(|p| p.kind.is_jump() && p.covers(x0, z0, 4.0));
-                    if let Some(l) = air.last
+                    if hit && off && air.last.is_some() && air.last != last[k] {
+                        knocked += 1;
+                    } else if let Some(l) = air.last
                         && off
                         && air.last != last[k]
                     {
@@ -1157,7 +1174,7 @@ fn derby_bots_fly_the_jumps_and_land() {
     let least = upright.iter().copied().min().unwrap_or(0) as f64 / (60 * S / 6) as f64;
     airtime.sort_by(f32::total_cmp);
     eprintln!(
-        "jump landings {jump_landings} by {} of {cars} cars ({by_kind:?}); tiers clean/ok/bad/crash {tiers:?}; airtime median {:.2} s, longest {:.2} s; least upright {least:.2}; max r {max_r:.1} of wall {:.1}",
+        "jump landings {jump_landings} by {} of {cars} cars ({by_kind:?}); tiers clean/ok/bad/crash {tiers:?}; airtime median {:.2} s, longest {:.2} s; least upright {least:.2}; max r {max_r:.1} of wall {:.1}; {knocked} more thrown off a jump by a rival's hit",
         fliers.len(),
         airtime.get(airtime.len() / 2).copied().unwrap_or(0.0),
         airtime.last().copied().unwrap_or(0.0),
@@ -1362,8 +1379,9 @@ struct Minute {
 
 /// A 60 s derby as the host runs one: six cars on a 6-car bowl, a player's idle seat (the autopilot at the idle pace, in
 /// a roster car that changes with the seed) and Easy, Normal, Hard, Normal and Hard bots (the host's bots drive roster
-/// car 0), all hunting. Per car its minute, and the derby's score events.
-fn derby_minute(seed: u64) -> (Vec<Minute>, usize) {
+/// car 0), all hunting. Per car its minute, the derby's score events, and its car-on-car hits (damaging contact
+/// episodes, whoever scores them).
+fn derby_minute(seed: u64) -> (Vec<Minute>, usize, usize) {
     let cars = 6;
     let map = arena(seed, cars);
     let d = design(&map);
@@ -1412,8 +1430,16 @@ fn derby_minute(seed: u64) -> (Vec<Minute>, usize) {
             rim_parked: m.rim_parked / samples,
         };
     }
-    let hits = sim.derby().expect("the derby is on").events().len();
-    (out, hits)
+    let events = sim.derby().expect("the derby is on").events().len();
+    let hits = sim
+        .damage_events()
+        .iter()
+        .filter(|(_, e)| {
+            matches!(e, jj_sim::damage::DamageEvent::Episode(r)
+                if matches!(r.other, jj_sim::damage::OtherBody::Car { .. }) && r.damage > 0.0)
+        })
+        .count();
+    (out, events, hits)
 }
 
 /// Council review 2026-11-16 (#5): in a 60 s derby an idle player's autopilot and the Easy bot sat under 3 m/s for most
@@ -1422,11 +1448,19 @@ fn derby_minute(seed: u64) -> (Vec<Minute>, usize) {
 /// measured before the fix, the field spent 21 % of the minute parked on the rim, 19 % tilted and 53 % on the bank, with
 /// 113 score events a minute; after it, 8 %, 4 % and 25 %, with 126. No car spends a third of the minute slow (the worst
 /// is a car rammed and pinned: 28 % before, 30 % after, where a back-off or a ram is a slow moment on the floor).
+///
+/// br-pz5a.4 (2026-12-05, eris): "everyone smashes" counts car-on-car hits, not score events. The derby's rules now score
+/// a hit for the car that drove it only (a rammer's own damage scores nobody, where before the rammed car scored off the
+/// rammer's bumper too), so score events fell from 140 a minute (577633c4) to 89 while the hits rose from 113 to 118 a
+/// minute. With br-pz5a.1's steering and the derby's ramming the worst car spent 35 % of its minute slow, wedged on the
+/// island, a table-top's edge or a rival for a second at a time before backing off; bots now back off after 0.6 s
+/// (assist.json `bots.derby.stallS`, was 1.0): worst 25 %, field 4.3 % rim-parked, 2.4 % tilted, 20 % on the bank,
+/// 110 hits a minute.
 #[test]
 fn derby_bots_keep_off_the_rim_and_never_park() {
-    let (mut all, mut hits) = (Vec::new(), 0);
+    let (mut all, mut hits, mut events) = (Vec::new(), 0, 0);
     for seed in 1u64..=6 {
-        let (cars, h) = derby_minute(seed);
+        let (cars, e, h) = derby_minute(seed);
         let pct = |v: f64| (v * 100.0).round();
         let row: Vec<String> = cars
             .iter()
@@ -1441,19 +1475,21 @@ fn derby_bots_keep_off_the_rim_and_never_park() {
             })
             .collect();
         eprintln!(
-            "seed {seed}: slow/bank/tilted/rim-parked % (idle seat, then bots) {row:?}; {h} score events"
+            "seed {seed}: slow/bank/tilted/rim-parked % (idle seat, then bots) {row:?}; {e} score events, {h} car-on-car hits"
         );
         all.extend(cars);
         hits += h;
+        events += e;
     }
     let mean = |f: fn(&Minute) -> f64| all.iter().map(f).sum::<f64>() / all.len() as f64;
     let (rim_parked, tilted, bank) = (mean(|m| m.rim_parked), mean(|m| m.tilted), mean(|m| m.bank));
     let per_minute = hits as f64 / 6.0;
     eprintln!(
-        "field: rim-parked {:.1} %, tilted {:.1} %, on the bank {:.1} %; {per_minute:.0} score events a minute",
+        "field: rim-parked {:.1} %, tilted {:.1} %, on the bank {:.1} %; {per_minute:.0} car-on-car hits and {:.0} score events a minute",
         rim_parked * 100.0,
         tilted * 100.0,
-        bank * 100.0
+        bank * 100.0,
+        events as f64 / 6.0
     );
     assert!(
         rim_parked < 0.12,
@@ -1473,8 +1509,8 @@ fn derby_bots_keep_off_the_rim_and_never_park() {
         "a car spent {worst:.2} of the derby slow"
     );
     assert!(
-        per_minute >= 110.0,
-        "everyone smashes: {per_minute:.0} score events a minute"
+        per_minute >= 100.0,
+        "everyone smashes: {per_minute:.0} car-on-car hits a minute"
     );
 }
 
