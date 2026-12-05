@@ -19,6 +19,7 @@ pub mod arena;
 pub mod assemble;
 pub mod biome;
 pub mod course;
+pub mod crashables;
 pub mod crossings;
 pub mod features;
 pub mod forks;
@@ -26,6 +27,7 @@ pub mod lab;
 pub mod lineside;
 pub mod loops;
 pub mod overpass;
+pub mod personality;
 pub mod playtest;
 pub mod rhythm;
 pub mod roofs;
@@ -51,7 +53,7 @@ use crate::seed::Streams;
 
 pub const GENERATOR_ID: &str = "jj.procgen.course";
 /// Bump when generated output changes on purpose (and re-bless `tests/goldens/seeds.txt`).
-pub const GENERATOR_VERSION: &str = "36";
+pub const GENERATOR_VERSION: &str = "37";
 const STEP_M: f64 = 2.5;
 /// Rooftop lots keep this far (m along the road) from a set piece's span.
 const ROOF_PIECE_MARGIN_M: f64 = 10.0;
@@ -79,6 +81,10 @@ pub struct Report {
     /// The loops placed on the lap (br-xlvx.6.4), and why candidate beats were turned down (R90).
     pub loops: u32,
     pub loop_rejects: BTreeMap<String, u32>,
+    /// The seed's personality (br-pz5a.5, [`personality`]), set by the prepare ladder; None when the data has none.
+    pub personality: Option<String>,
+    /// The crashable props placed (br-pz5a.5, [`crashables`]).
+    pub crashables: u32,
 }
 
 /// The map for `seed`.
@@ -176,7 +182,13 @@ pub fn generate_gated(
         c.presets.set_weight(tuning::PresetName::Twisty, 1.0);
     }
     let course = course::design_with(&mut st.structure, &c);
-    generate_course_gated(st, course, recipe, data, setpieces::shipped(), gate)
+    if data.set_piece_density == 1.0 {
+        generate_course_gated(st, course, recipe, data, setpieces::shipped(), gate)
+    } else {
+        let mut pieces = setpieces::shipped().clone();
+        pieces.per_km *= data.set_piece_density;
+        generate_course_gated(st, course, recipe, data, &pieces, gate)
+    }
 }
 
 /// The generator from a designed course on: biomes, terrain, crossings, set pieces (from `pieces`), features, dressing.
@@ -452,6 +464,18 @@ fn generate_course_gated(
             &|seg| sel.weight(b, seg),
         );
     }
+    // Crashables (br-pz5a.5) after everything else stands beside the road, so they keep off it; the corridor passes below
+    // clear their footprints like any prop's. Their own stream, so nothing else moves.
+    let crashed = crashables::place(
+        &mut map,
+        &mut seed::Rng::stream(st.seed ^ 0xC4A5_4AB1, "crashables"),
+        &data.crashables,
+        &|i| {
+            let (a, b, t) = blend[i.min(n - 1)];
+            if t < 0.5 { a } else { b }
+        },
+        &registry,
+    );
     map.route.segments = sel.route_segments();
     // Last: check the complete street/scatter before adding stunt lots. Canonicalisation rebases
     // their dressing references; no earlier placement pass may fill the approach afterwards.
@@ -498,6 +522,7 @@ fn generate_course_gated(
     rep.loops = loop_spans.len() as u32;
     rep.loop_rejects = loop_rejects;
     rep.beat_spans = beat_spans;
+    rep.crashables = u32::try_from(crashed).unwrap_or(u32::MAX);
     Ok(Ok((map, rep)))
 }
 
@@ -528,6 +553,8 @@ fn report(course: &Course) -> Report {
         beat_spans: course.beat_spans.clone(),
         loops: 0,
         loop_rejects: BTreeMap::new(),
+        personality: None,
+        crashables: 0,
     }
 }
 

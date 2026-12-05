@@ -406,6 +406,16 @@ pub struct GeneratorData {
     /// have it tunable"); 0 turns them off. The loop's own shape stays in `assets/profiles/loops.json`.
     #[serde(default = "one")]
     pub loops_per_lap: u32,
+    /// Loose dynamic props where cars crash into them (br-pz5a.5, [`crate::crashables`]); absent, none.
+    #[serde(default)]
+    pub crashables: crate::crashables::CrashData,
+    /// Each seed's personality (br-pz5a.5): drawn by weight, it skews the rest of this document for that seed
+    /// ([`crate::personality`]); absent, every seed generates from the document as it is.
+    #[serde(default)]
+    pub personalities: std::collections::BTreeMap<String, crate::personality::Personality>,
+    /// × the set pieces' extra density (`perKm` in `assets/profiles/set-pieces.json`; a personality's knob, 1 as shipped).
+    #[serde(default = "unit")]
+    pub set_piece_density: f64,
 }
 
 fn set_pieces_on() -> bool {
@@ -475,6 +485,13 @@ impl GeneratorData {
         let mut bad = Vec::new();
         bad.extend(self.roof_stunts.problems());
         bad.extend(self.forks.problems());
+        bad.extend(self.crashables.problems(&crate::biome::registry()));
+        if !(0.0..=10.0).contains(&self.set_piece_density) {
+            bad.push("setPieceDensity: 0..=10".into());
+        }
+        for (name, p) in &self.personalities {
+            bad.extend(p.problems(name));
+        }
         let jump = &self.jumps;
         if !jump.min_ramp_slope.is_finite()
             || !jump.max_ramp_slope.is_finite()

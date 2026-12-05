@@ -626,3 +626,184 @@ fn flat_speed(t: &jj_sim::profile::Tuning, v0: f32, dist_m: f32, drop_m: f32) ->
     }
     (v * v + 2.0 * 9.81 * drop_m).max(0.0).sqrt()
 }
+
+// ---- br-8h3u.3 / br-pz5a.5 (owner 2026-12-05: "the loops need to be made better"): the whole approach, not just the
+// deck. A bot of every roster vehicle starts on the road well before the step aside, drives it and the run-in on the
+// autopilot as a race would, and rides the loop: the speed it reaches the deck at (the step aside costs some) and
+// whether it got round (2026-12-05: 119 of 119 round, reaching the deck at 1.25-1.64x the posted speed: the road's width
+// lets a car straighten the step aside). The loop's assist (jj-sim looping.rs) is for a car that arrives slower.
+
+/// What one approach did.
+#[derive(Debug, Clone, Copy)]
+struct Approach {
+    /// Speed (m/s) on the tick the car started riding the deck, and the posted entry speed.
+    lock_mps: Option<f32>,
+    posted_mps: f32,
+    completed: bool,
+    respawned: bool,
+}
+
+fn approach(
+    m: &LoadedMap,
+    d: &jj_map::looping::LoopDesign,
+    profile: VehicleProfile,
+    seed: u64,
+) -> Approach {
+    let (s, _) = arc_lengths(
+        &m.map
+            .route
+            .points
+            .iter()
+            .map(|p| (f64::from(p.x) / 1000.0, f64::from(p.z) / 1000.0))
+            .collect::<Vec<_>>(),
+    );
+    let data = loops::shipped();
+    // Well before the step aside: the back, the run-in and 40 m more.
+    let from = s[d.entry] - data.back_m - data.run_in_m - 40.0;
+    let i = s.iter().position(|&v| v >= from).unwrap_or(0).max(1);
+    let p = route_point(m, i);
+    let f = heading_between(m, i - 1, i + 1);
+    let x = route_point(m, d.exit);
+    let g = heading_between(m, d.exit, d.exit + 1);
+    let mut sim = Sim::with_profiles(m, &jj_procgen::registry(), seed, vec![profile]);
+    let car = sim.spawn_grid(1)[0];
+    sim.start_race(1);
+    sim.set_autopilot(car, true);
+    let speed = 20.0;
+    sim.place_car(
+        car,
+        jj_sim::SpawnPose {
+            x: p.0,
+            y: p.1 + 0.4,
+            z: p.2,
+            heading: f.0.atan2(f.1),
+        },
+        0.0,
+        [speed * f.0, 0.0, speed * f.1],
+    );
+    let life = sim.car_life(car);
+    let posted = jj_map::looping::posted_entry_mps(d, 9.81) as f32;
+    let mut r = Approach {
+        lock_mps: None,
+        posted_mps: posted,
+        completed: false,
+        respawned: false,
+    };
+    let mut last_speed = 0.0;
+    for _ in 0..25 * u64::from(TICK_HZ) {
+        sim.step();
+        let st = sim.car_state(car).unwrap();
+        if sim.car_life(car) != life {
+            r.respawned = true;
+            break;
+        }
+        if r.lock_mps.is_none() && sim.riding_loop(car) {
+            r.lock_mps = Some(last_speed);
+        }
+        last_speed = st.forward_speed;
+        let q = st.position;
+        let past = (q[0] - x.0) * g.0 + (q[2] - x.2) * g.1;
+        let off = ((q[0] - x.0) * g.1 - (q[2] - x.2) * g.0).abs();
+        if r.lock_mps.is_some()
+            && !sim.riding_loop(car)
+            && past > 25.0
+            && off < 6.0
+            && st.up_y > 0.9
+        {
+            r.completed = true;
+            break;
+        }
+    }
+    r
+}
+
+#[test]
+fn every_roster_bot_drives_the_step_aside_and_completes_every_generated_loop() {
+    let roster =
+        VehicleProfile::roster(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+            .unwrap();
+    let (mut bad, mut rows, mut ridden, mut assisted) = (Vec::new(), Vec::new(), 0, 0);
+    for biome in BIOMES {
+        let mut found = 0;
+        for seed in 0..BANK_SEEDS {
+            if cfg!(debug_assertions) && found >= 1 {
+                break;
+            }
+            let (m, _) = prepared(seed, biome);
+            let designs: Vec<_> = m
+                .map
+                .features
+                .iter()
+                .filter_map(jj_map::looping::LoopDesign::of)
+                .collect();
+            found += designs.len();
+            for d in &designs {
+                for (name, profile) in &roster {
+                    let r = approach(&m, d, profile.clone(), seed);
+                    ridden += 1;
+                    if r.lock_mps.is_some_and(|v| v < r.posted_mps) {
+                        assisted += 1;
+                    }
+                    rows.push(format!(
+                        "{biome:?} seed {seed} R {:.1} {name}: reached the deck at {:?} m/s (posted {:.1}), completed {}",
+                        d.radius_m,
+                        r.lock_mps.map(|v| (v * 10.0).round() / 10.0),
+                        r.posted_mps,
+                        r.completed
+                    ));
+                    if !r.completed || r.respawned {
+                        bad.push(format!(
+                            "{biome:?} seed {seed} R {:.1} {name}: {r:?}",
+                            d.radius_m
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    eprintln!(
+        "{}\n{ridden} approaches, {assisted} reached the deck under the posted speed",
+        rows.join("\n")
+    );
+    assert!(ridden > 0, "no generated loop to approach");
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// The loop's assist (jj-sim looping.rs, br-8h3u.3): on the generated loops, a Cruz on the throttle reaching the deck at
+/// 80 % of the posted speed is carried round, and the same car coasting in at that speed still falls off (AC2's "too
+/// slow falls").
+#[test]
+fn a_committed_car_at_four_fifths_of_the_posted_speed_is_carried_round_and_a_coasting_one_falls() {
+    let mut bad = Vec::new();
+    let mut checked = 0;
+    for biome in BIOMES {
+        for seed in 0..BANK_SEEDS {
+            let (m, _) = prepared(seed, biome);
+            let Some(d) = m
+                .map
+                .features
+                .iter()
+                .find_map(jj_map::looping::LoopDesign::of)
+            else {
+                continue;
+            };
+            let v = 0.8 * jj_map::looping::posted_entry_mps(&d, 9.81) as f32;
+            let on = ride(&m, &d, VehicleProfile::cruz(), seed, v, true);
+            let off = ride(&m, &d, VehicleProfile::cruz(), seed, v, false);
+            checked += 1;
+            if !(on.completed && !on.respawned) {
+                bad.push(format!(
+                    "{biome:?} seed {seed}: on the throttle at {v:.1} m/s {on:?}"
+                ));
+            }
+            if !(off.respawned && !off.completed) {
+                bad.push(format!(
+                    "{biome:?} seed {seed}: coasting at {v:.1} m/s {off:?}"
+                ));
+            }
+            break;
+        }
+    }
+    assert!(checked > 0, "no generated loop");
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}

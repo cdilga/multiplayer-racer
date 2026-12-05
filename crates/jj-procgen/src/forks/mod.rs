@@ -49,6 +49,16 @@ pub struct ForkData {
     /// Flat ground beside the branch's bed, and the distance over which its bed blends into the landscape, m.
     pub shoulder_m: f64,
     pub fade_m: f64,
+    /// A meander fork splits at least this far past the finish line, m (br-pz5a.5): the grid's pack is still bunched
+    /// over the lap's first few hundred metres, and a split there is decided by shoving, not by a choice (Town seed 1:
+    /// the two bots that took a branch 260 m in lost 7 s to the pack before it, a lone bot drove it 0.4 s faster than
+    /// the road). 0 (absent) puts no limit on it.
+    #[serde(default)]
+    pub pack_clear_m: f64,
+    /// A meander fork saves at most this share of the road's own time (estimated as `gainS` is), as well as `gainS`'s
+    /// top (br-pz5a.5: line parity, R6). 0 (absent) leaves the band alone.
+    #[serde(default)]
+    pub max_gain_share: f64,
     /// Cuts across tight bends (P1-FL10); off unless asked for.
     #[serde(default, skip_serializing_if = "CutData::is_off")]
     pub cut: CutData,
@@ -115,6 +125,12 @@ impl ForkData {
             &mut bad,
         );
         range("tension", self.tension, 0.05, 2.0, &mut bad);
+        if !(0.0..=1.0).contains(&self.max_gain_share) {
+            bad.push("forks.maxGainShare: 0..1".into());
+        }
+        if !(self.pack_clear_m >= 0.0 && self.pack_clear_m.is_finite()) {
+            bad.push("forks.packClearM: must not be negative".into());
+        }
         for (n, v) in [("shoulderM", self.shoulder_m), ("fadeM", self.fade_m)] {
             if !(v > 0.0 && v.is_finite()) {
                 bad.push(format!("forks.{n}: must be positive"));
@@ -234,7 +250,13 @@ pub fn place<T: Copy>(
         .iter()
         .map(|p| [f64::from(p.x) / 1000.0, f64::from(p.z) / 1000.0])
         .collect();
-    let (s, _) = arc_lengths(&xz.iter().map(|p| (p[0], p[1])).collect::<Vec<_>>());
+    let (s, total) = arc_lengths(&xz.iter().map(|p| (p[0], p[1])).collect::<Vec<_>>());
+    let finish_s = map
+        .route
+        .gates
+        .iter()
+        .find(|g| g.finish)
+        .map_or(0.0, |g| s[(g.at as usize).min(n - 1)]);
     let eligible: f64 = ranges.iter().map(|(a, b, _)| (b - a).max(0.0)).sum();
     let wanted = libm::round(data.per_km * eligible / 1000.0) as usize;
     if wanted == 0 && data.cut.per_km <= 0.0 {
@@ -300,6 +322,10 @@ pub fn place<T: Copy>(
                 bump(&mut rejects, "finish");
                 continue;
             }
+            if (s_from - finish_s).rem_euclid(total) < data.pack_clear_m {
+                bump(&mut rejects, "pack");
+                continue;
+            }
             let (pa, pb) = (xz[a], xz[b]);
             let chord = [pb[0] - pa[0], pb[1] - pa[1]];
             let chord_len = libm::hypot(chord[0], chord[1]);
@@ -335,8 +361,17 @@ pub fn place<T: Copy>(
                 (path, gain)
             };
             let (mut path, mut gain) = gain_of(&d);
-            let mid = (data.gain_s[0] + data.gain_s[1]) / 2.0;
-            if gain > data.gain_s[1] {
+            // The band's top, and at most `maxGainShare` of the road's own time (a short fork saving the band's top
+            // dominated: Rocks seed 1, a 2.1 s saving over 10.5 s of road).
+            let top = if data.max_gain_share > 0.0 {
+                data.gain_s[1]
+                    .min(data.max_gain_share * road_s)
+                    .max(data.gain_s[0])
+            } else {
+                data.gain_s[1]
+            };
+            let mid = (data.gain_s[0] + top) / 2.0;
+            if gain > top {
                 // Too big a cut: wind the branch until it saves the middle of the band, no tighter than its bends allow.
                 let most = wave * wave
                     / (4.0 * PI * PI * (fork::limits::MIN_RADIUS_M + WIGGLE_RADIUS_SPARE_M));
@@ -345,7 +380,7 @@ pub fn place<T: Copy>(
                     wiggle_m: most,
                     ..d
                 })
-                .1 > data.gain_s[1]
+                .1 > top
                 {
                     bump(&mut rejects, "gain>hi");
                     continue;
@@ -365,7 +400,7 @@ pub fn place<T: Copy>(
             let len = fork::length_m(&path);
             let why = if !(fork::limits::BRANCH_M.0..=fork::limits::BRANCH_M.1).contains(&len) {
                 Some("len")
-            } else if !(data.gain_s[0]..=data.gain_s[1]).contains(&gain) {
+            } else if !(data.gain_s[0]..=top).contains(&gain) {
                 Some("gain<lo")
             } else if !holds_radius(&path, fork::limits::MIN_RADIUS_M) {
                 Some("radius")

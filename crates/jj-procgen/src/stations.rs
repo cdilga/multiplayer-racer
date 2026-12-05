@@ -75,15 +75,26 @@ pub fn place(map: &mut Map, data: &StationData, registry: &jj_map::Registry) {
             for &lat in &data.lateral_m {
                 // Left of the direction of travel is (-tz, tx).
                 let (x, z) = (a.0 - tz * lat, a.1 + tx * lat);
-                // Grounded the way the terrain pass grounds all dressing, so re-shaping the terrain is idempotent.
-                let y = libm::round(crate::terrain::ground_height_m(&map.terrain, x, z) * 1000.0)
-                    as i32;
+                // Grounded the way the terrain pass grounds all dressing (at the millimetre pose, not the unrounded
+                // point), so re-shaping the terrain is idempotent: grounding the unrounded point left a station 1 mm off
+                // its re-grounded height (terrain.rs, seed 42, once stations came every 80 m, br-pz5a.3).
+                let (xm, zm) = (
+                    libm::round(x * 1000.0) as i32,
+                    libm::round(z * 1000.0) as i32,
+                );
+                let y = libm::round(
+                    crate::terrain::ground_height_m(
+                        &map.terrain,
+                        f64::from(xm) / 1000.0,
+                        f64::from(zm) / 1000.0,
+                    ) * 1000.0,
+                ) as i32;
                 map.dressing.push(jj_map::Dressing {
                     kit_piece: ITEM_STATION.to_owned(),
                     pose: Pose {
-                        x: libm::round(x * 1000.0) as i32,
+                        x: xm,
                         y,
-                        z: libm::round(z * 1000.0) as i32,
+                        z: zm,
                         yaw,
                     },
                     params: Default::default(),

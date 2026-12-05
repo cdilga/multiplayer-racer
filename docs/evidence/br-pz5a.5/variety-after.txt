@@ -1,0 +1,307 @@
+after: generator 37 — 100 seeds (playtest::prepare_data)
+
+seed class    preset       len  relief  climb grade  loops brg forks cuts branches          pieces                         small                       props                                    dk  ms   plan   personality biomes
+   0 epic     Speedway     1890   34.2     71  0.97     0   0     0    0                   mesa-drop,canyon-leap,overpass-leap crest2                      bin4 cone13 delineator6                   10  262 req    classic     outback-bitumen
+   1 standard Flowing      1130   40.3     48  0.15     0   0     0    0                   creek-washout,creek-washout    whoops1                     bin20 cone6 delineator2 bin-red10         17  276 draw3  spaghetti   town+outback-dirt
+   2 epic     Twisty       1965   56.7     77  0.17     0   0     0    0                   canyon-leap,creek-washout      creek1 whoops1              bin28 cone51 delineator28 reflector-post13 bin-red9 mailbox9  25  454 draw4  demolition  town+rocks+outback-dirt+outback-bitumen
+   3 epic     FigureEight  2184   34.6     53  0.20     0   1     0    0                   creek-washout,creek-washout    crest1                      bin50 cone4 bin-red41                     15  299 draw1  spaghetti   town
+   4 standard Twisty       1419   79.0     85  0.25     0   0     0    0                   creek-washout,canyon-leap      creek1                      bin11 cone15 reflector-post7              13  668 draw7  mountain    rocks+outback-bitumen
+   5 standard Flowing      1547   85.6     89  0.25     0   1     0    0                   creek-washout                  crest2                      bin4 cone14 reflector-post4               14  667 draw5  mountain    rocks+outback-bitumen
+   6 epic     Twisty       2357   79.3    103  0.36     0   0     0    0                   creek-washout,creek-washout,mesa-drop crest3                      bin9 cone16 delineator9 reflector-post5 bin-red9 mailbox4  18  449 draw2  mountain    town+outback-bitumen
+   7 standard Twisty       1479   32.8     54  0.20     0   0     0    0                   canyon-leap,creek-washout      creek1 crest2               bin16 cone19 reflector-post5 bin-red14 mailbox5  18  212 draw1  spaghetti   town+outback-bitumen
+   8 standard Speedway     1461   39.4     46  0.15     1   0     0    0                   creek-washout                  crest1                      bin21 cone6 delineator1 reflector-post1 bin-red14  26  252 draw3  jumpFest    town+rocks+outback-dirt+outback-bitumen
+   9 sprint   Twisty        862   36.9     46  0.33     0   0     0    0                   mesa-drop                      crest2                      bin4 cone18 reflector-post11              11  359 draw7  mountain    rocks+outback-dirt
+  10 standard Twisty       1435   44.4     57  0.17     0   0     0    0                   canyon-leap,creek-washout      crest1                      cone27 reflector-post5                    10  349 draw4  demolition  outback-bitumen
+  11 epic     Speedway     2293   75.3     87  0.18     0   2     0    0                   canyon-leap                    crest2                      bin7 cone7 delineator9 reflector-post1    10  282 req    mountain    outback-bitumen
+  12 epic     FigureEight  2413   39.3     56  0.17     0   1     0    0                   creek-washout,canyon-leap                                  bin20 cone4 bin-red17 mailbox4            19  430 draw1  spaghetti   town+outback-bitumen
+  13 standard Flowing      1464   44.1     49  0.19     1   0     0    0                   creek-washout                                              bin15 cone8 delineator7 reflector-post4 bin-red7  25  613 draw4  -           town+rocks+outback-dirt+outback-bitumen
+  14 sprint   Flowing       774   26.3     26  0.14     1   0     0    0                                                                              bin2 cone5 delineator7 reflector-post3     9   33 req    flatOut     outback-bitumen
+  15 epic     Flowing      2385   44.3     73  0.24     1   0     0    0                   canyon-leap,canyon-leap        creek1 crest2 jump1         bin5 cone34 delineator9 reflector-post5   16  605 draw1  classic     rocks+outback-dirt+outback-bitumen
+  16 standard Speedway     1191   43.4     49  0.21     1   0     0    0                   creek-washout                  crest1 jump1                bin8 cone15 reflector-post1 bin-red4      17   95 req    flatOut     town+rocks
+  17 epic     FigureEight  2228   48.1     64  0.19     0   1     0    0                   creek-washout,canyon-leap                                  bin16 cone4 bin-red20                     17  538 draw3  spaghetti   town+rocks
+  18 epic     FigureEight  1979   37.4     51  0.15     0   1     0    0                   creek-washout,creek-washout                                bin62 cone4 bin-red37                     14  276 draw1  jumpFest    town
+  19 epic     Speedway     2405   44.9     90  0.97     0   0     1    0 181               mesa-drop,canyon-leap,canyon-leap,overpass-leap crest2 whoops1              bin7 cone19 reflector-post1               12  681 draw1  jumpFest    rocks+outback-dirt
+  20 epic     Twisty       2150   45.5     85  0.37     0   0     0    0                   mesa-drop,creek-washout,canyon-leap crest1 whoops1              cone11 delineator7                        13  256 req    technical   rocks+outback-bitumen
+  21 epic     Speedway     2249   44.6     85  0.78     0   0     1    0 191               creek-washout,overpass-leap,canyon-leap crest2                      bin4 cone22 reflector-post7                8  374 req    spaghetti   rocks
+  22 epic     Twisty       2314   57.5     70  0.25     1   0     0    0                   canyon-leap                    jump2 whoops1               bin18 cone64 delineator6 reflector-post9 bin-red7 mailbox7  26  551 draw7  demolition  town+rocks+outback-dirt+outback-bitumen
+  23 epic     FigureEight  2163   35.3     52  0.16     0   1     0    0                   creek-washout,creek-washout                                bin59 cone9 bin-red33                     14  264 req    classic     town
+  24 epic     Twisty       2244   57.2     87  0.20     0   0     0    0                   canyon-leap,canyon-leap        crest2 whoops1              bin11 cone57 delineator30 reflector-post32  14  644 draw2  demolition  rocks+outback-dirt+outback-bitumen
+  25 standard Speedway     1569   36.2     48  0.16     1   0     0    0                   canyon-leap                    creek2 crest1               bin2 cone25 delineator9 reflector-post11  10  488 draw3  technical   outback-bitumen
+  26 epic     Flowing      2483   46.1     72  0.18     0   0     1    0 223               canyon-leap,creek-washout      creek1 crest1               bin4 cone15 delineator16 reflector-post7  16  512 draw1  classic     rocks+outback-dirt+outback-bitumen
+  27 epic     Speedway     2259   49.1     85  0.78     0   0     1    0 213               creek-washout,canyon-leap,overpass-leap                             cone21 delineator8                        11 1100 draw2  classic     outback-dirt+outback-bitumen
+  28 epic     Speedway     2238   41.7     61  0.28     2   0     0    0                                                  creek1 crest3 jump3 whoops2 cone10 delineator11                       13  408 draw1  flatOut     outback-dirt+outback-bitumen
+  29 epic     FigureEight  2305   38.2     53  0.18     0   1     0    0                   creek-washout,creek-washout    jump1                       bin67 cone4 bin-red39                     14  593 draw3  spaghetti   town
+  30 standard Twisty       1459   87.0     90  0.20     1   0     0    0                   creek-washout                  crest1                      bin13 cone8 delineator9 reflector-post3    8  361 draw4  mountain    rocks
+  31 standard Speedway     1501   36.0     39  0.27     2   0     0    0                                                  crest3 jump1                bin12 cone6 delineator19 bin-red6 mailbox2  21  164 draw1  flatOut     town+outback-bitumen
+  32 epic     Flowing      2231   49.7     85  0.78     0   0     0    1 55                creek-washout,overpass-leap    crest1 jump1                bin5 cone23 reflector-post13               9  557 draw1  classic     rocks
+  33 standard Twisty       1496   45.2     56  0.17     0   0     0    0                   canyon-leap,creek-washout      crest1 whoops1              bin8 cone8 reflector-post16 bin-red5 mailbox3  23  436 draw18 jumpFest    town+rocks+outback-dirt+outback-bitumen
+  34 epic     Speedway     2060   56.0     78  0.16     0   1     0    0                   canyon-leap,creek-washout                                  cone30 delineator8 reflector-post7        15  597 draw4  demolition  rocks+outback-dirt+outback-bitumen
+  35 epic     Twisty       2429   90.9    113  0.20     1   0     0    1 68                creek-washout,canyon-leap      crest1                      bin33 cone18 reflector-post9 bin-red19 mailbox5  19 1050 draw7  mountain    town+rocks
+  36 epic     Twisty       2436  102.0    117  0.40     1   0     1    0 415               mesa-drop,canyon-leap          crest2                      bin2 cone11 delineator1 reflector-post12  14  753 draw6  mountain    rocks+outback-bitumen
+  37 epic     Speedway     2128   93.8    106  0.25     0   1     1    0 196               creek-washout,canyon-leap                                  bin23 cone13 bin-red23                    23  281 req    mountain    town+rocks+outback-bitumen
+  38 epic     Twisty       2288   33.8     74  0.19     0   0     0    0                   creek-washout,creek-washout,creek-washout,canyon-leap,creek-washout crest2 jump1                bin26 cone7 delineator9 bin-red28 mailbox7  20  419 req    jumpFest    town+outback-bitumen
+  39 standard Twisty       1569   47.1     65  0.33     0   0     1    0 265               mesa-drop,canyon-leap          crest1                      cone10 delineator6                        11  228 req    jumpFest    rocks+outback-dirt
+  40 standard Flowing      1479   42.5     52  0.30     0   0     0    0                   mesa-drop,creek-washout        crest1                      bin9 cone28 delineator5 reflector-post14  10  163 req    technical   outback-bitumen
+  41 standard Flowing      1285   42.0     49  0.16     0   0     0    0                   canyon-leap,canyon-leap        crest1                      bin3 cone7 delineator4 reflector-post7    12  202 req    classic     outback-dirt+outback-bitumen
+  42 standard Twisty       1575   47.1     61  0.19     0   0     0    0                   creek-washout,creek-washout    crest1                      bin9 cone22 reflector-post9               15  236 draw1  spaghetti   rocks+outback-dirt+outback-bitumen
+  43 epic     Twisty       2111   57.9     73  0.25     1   0     0    0                   creek-washout                  crest2 jump2                bin19 cone53 delineator12 reflector-post14 bin-red5 mailbox8  23  451 draw3  demolition  town+rocks+outback-dirt+outback-bitumen
+  44 standard Speedway     1408   48.3     59  0.17     0   0     1    0 195               creek-washout,canyon-leap                                  bin8 cone21 delineator8 reflector-post3 bin-red7  25  816 draw23 technical   town+rocks+outback-dirt+outback-bitumen
+  45 standard Flowing      1238   54.9     59  0.45     0   0     0    0                   mesa-drop,creek-washout                                    bin4 cone7 delineator8 reflector-post6    11  130 req    demolition  outback-dirt+outback-bitumen
+  46 standard Flowing      1273   57.1     61  0.16     1   0     0    0                                                  jump1                       bin3 cone34 delineator4 reflector-post19  11 2403 draw6  demolition  rocks+outback-dirt
+  47 epic     Twisty       2484   41.4     70  0.18     0   0     1    0 418               canyon-leap,creek-washout                                  bin24 cone61 delineator30 reflector-post15  11  744 draw3  technical   outback-dirt+outback-bitumen
+  48 epic     Twisty       2278   67.3     79  0.18     1   0     1    0 222               creek-washout,creek-washout    crest2                      bin50 cone23 bin-red39 mailbox4           15  248 req    mountain    town
+  49 standard Speedway     1309   64.3     69  0.35     1   0     0    0                   mesa-drop                                                  bin1 cone29 delineator5 reflector-post7   12  448 draw7  demolition  rocks+outback-bitumen
+  50 standard Flowing      1495   78.5     86  0.17     0   0     1    0 202               canyon-leap,creek-washout      crest1                      bin4 cone4 reflector-post6                10  210 draw3  mountain    outback-bitumen
+  51 standard Twisty       1578   45.4     61  0.39     0   0     0    0                   canyon-leap,mesa-drop          crest1 jump1                bin2 cone5 delineator12                   15  393 draw3  spaghetti   rocks+outback-bitumen
+  52 standard Twisty       1300   44.1     52  0.18     0   0     0    0                   canyon-leap,creek-washout      creek1 crest1               cone14 delineator5                        12  142 draw1  technical   outback-dirt+outback-bitumen
+  53 epic     Speedway     2010   34.8     57  0.16     0   1     0    0                   creek-washout,canyon-leap,creek-washout crest1                      bin30 cone4 bin-red20 mailbox3            20  261 draw2  jumpFest    town+outback-bitumen
+  54 epic     Twisty       2251   46.8     61  0.16     0   0     0    1 55                creek-washout,canyon-leap      creek2 crest1 jump1         bin24 cone50 delineator4 reflector-post21 bin-red23 mailbox2  20  230 req    demolition  town+outback-bitumen
+  55 standard Flowing      1258   31.9     33  0.12     1   0     0    0                                                  crest2 jump1                bin26 cone17 bin-red13 mailbox1           15  120 draw1  spaghetti   town
+  56 epic     Twisty       2253   55.6     71  0.20     0   0     1    1 52,209            creek-washout,creek-washout    jump1                       bin30 cone56 reflector-post8 bin-red21 mailbox6  21  477 draw3  demolition  town+outback-dirt+outback-bitumen
+  57 standard Flowing      1556   45.0     64  0.20     0   0     0    1 45                creek-washout,creek-washout    crest2                      bin32 cone26 bin-red25 mailbox7           15  172 req    demolition  town
+  58 epic     Speedway     2291   57.2     90  0.98     0   0     1    0 207               mesa-drop,canyon-leap,overpass-leap crest2                      bin2 cone9 delineator7                    16  775 draw4  jumpFest    rocks+outback-dirt+outback-bitumen
+  59 epic     Flowing      2315   42.1     54  0.22     2   0     0    0                   creek-washout                  crest2 jump3                bin29 cone12 reflector-post9 bin-red30 mailbox2  18  349 req    flatOut     town+outback-dirt
+  60 epic     FigureEight  2127   60.4     79  0.43     0   1     0    0                   mesa-drop,creek-washout                                    bin27 cone6 bin-red23                     25  624 draw7  demolition  town+rocks+outback-dirt+outback-bitumen
+  61 standard Speedway     1360   68.5     81  0.25     0   0     1    0 206               canyon-leap,canyon-leap                                    cone3                                      7  535 draw1  mountain    outback-dirt
+  62 standard Twisty       1559   40.1     55  0.20     0   0     0    0                   canyon-leap,creek-washout      crest2 whoops1              bin3 cone23 delineator10 reflector-post5  12  669 draw17 classic     rocks+outback-bitumen
+  63 epic     FigureEight  2474   45.6     64  0.16     0   1     0    0                   creek-washout,canyon-leap      creek1                      bin22 cone4 delineator6 bin-red6          23  900 draw3  spaghetti   town+rocks+outback-dirt+outback-bitumen
+  64 standard Speedway     1513   44.9     59  0.17     0   0     0    0                   creek-washout,canyon-leap      creek1 crest2 whoops1       bin3 cone4 delineator5 reflector-post9     8  357 draw1  classic     outback-dirt
+  65 standard Twisty       1563   36.0     38  0.13     2   0     0    0                                                  crest3                      bin20 cone13 reflector-post5 bin-red7     20  646 draw18 flatOut     town+outback-bitumen
+  66 epic     FigureEight  2009   55.0     72  0.41     0   1     0    0                   mesa-drop,mesa-drop                                        cone4                                     11  488 draw1  spaghetti   rocks+outback-dirt
+  67 epic     FigureEight  1908   45.6     69  0.37     0   1     0    0                   mesa-drop,canyon-leap                                      cone4                                      7  450 req    technical   outback-dirt
+  68 standard Speedway     1525   50.4     58  0.37     0   0     0    0                   mesa-drop,canyon-leap          crest2 jump1                cone8 delineator8                         15  195 draw2  classic     rocks+outback-bitumen
+  69 epic     Twisty       2439   51.8     78  0.78     0   0     1    1 54,340            creek-washout,overpass-leap                                bin35 cone27 bin-red23 mailbox7           18  528 draw1  jumpFest    town+rocks
+  70 standard Twisty       1498   84.4     93  0.36     1   0     0    0                   mesa-drop                      crest1                      bin4 cone30 reflector-post2               13  148 draw1  mountain    rocks+outback-bitumen
+  71 standard Twisty       1547   85.0     88  0.20     1   0     0    0                   canyon-leap                                                bin7 cone12 delineator12 reflector-post2 bin-red4  21  505 draw4  mountain    town+rocks+outback-dirt+outback-bitumen
+  72 standard Flowing      1492   36.3     42  0.15     1   0     0    0                   creek-washout                  crest2                      bin3 cone20 delineator10 reflector-post3  10  218 req    spaghetti   outback-bitumen
+  73 standard Flowing      1387   49.7     66  0.17     0   0     0    0                   creek-washout,creek-washout                                bin16 cone16 bin-red18 mailbox3           18  164 draw1  demolition  town+rocks
+  74 standard Flowing      1093   44.0     49  0.16     1   0     0    0                   creek-washout                                              bin23 cone17 bin-red12                    18   64 req    spaghetti   town+rocks
+  75 standard Flowing      1285   41.1     51  0.20     0   0     0    0                   canyon-leap,canyon-leap        creek1 whoops1              bin2 cone10 delineator7 reflector-post3   11  435 draw1  spaghetti   outback-dirt+outback-bitumen
+  76 sprint   Twisty        795   39.8     49  0.18     0   0     0    0                   creek-washout                                              bin4 cone6 delineator4 reflector-post6 bin-red5 mailbox4  18  319 draw4  mountain    town+outback-dirt+outback-bitumen
+  77 epic     Flowing      2486   52.0     95  0.78     0   0     2    0 209,232           mesa-drop,overpass-leap                                    bin16 cone11 delineator1 reflector-post17  11  609 req    spaghetti   rocks+outback-dirt
+  78 epic     Speedway     2476   36.0     45  0.19     2   0     0    0                                                  crest2 jump4                bin44 cone14 delineator8 bin-red42 mailbox9  21  563 req    flatOut     town+outback-bitumen
+  79 standard Twisty       1481   89.2     93  0.20     1   0     0    0                   creek-washout                                              bin15 cone13 delineator7 reflector-post1 bin-red16 mailbox6  22  448 draw6  mountain    town+rocks+outback-bitumen
+  80 epic     FigureEight  2487   57.4     82  0.17     0   1     0    0                   canyon-leap,creek-washout                                  cone4 delineator1                          8  639 draw7  demolition  rocks
+  81 standard Twisty       1579   74.8     85  0.42     0   0     0    0                   mesa-drop,mesa-drop            creek1 crest1               bin1 cone21 reflector-post10              10  198 draw2  mountain    outback-bitumen
+  82 epic     Twisty       2476   57.9     99  0.78     0   0     1    1 44,237            creek-washout,overpass-leap    crest1                      bin4 cone52 delineator4 reflector-post15   8  735 draw4  demolition  rocks
+  83 epic     FigureEight  1875   50.4     58  0.33     0   1     0    0                   creek-washout,mesa-drop                                    cone4                                     11  281 req    spaghetti   outback-dirt+outback-bitumen
+  84 epic     Twisty       2053   42.5     52  0.19     0   0     1    0 308               creek-washout,canyon-leap      creek1 crest1               bin12 cone37 delineator18 reflector-post32  10  235 req    technical   outback-bitumen
+  85 epic     FigureEight  2014   51.1     59  0.16     0   1     0    0                   canyon-leap,creek-washout                                  bin19 cone4 bin-red16                     25  370 draw4  spaghetti   town+rocks+outback-dirt+outback-bitumen
+  86 epic     Flowing      2354   68.9     76  0.15     1   0     1    0 220               creek-washout,creek-washout    crest2 jump2                bin18 cone18 bin-red31 mailbox2           15  265 draw1  mountain    town
+  87 standard Twisty       1593   38.6     56  0.20     0   0     0    0                   creek-washout,creek-washout    crest1                      bin37 cone23 bin-red23 mailbox15          15  170 draw2  demolition  town
+  88 epic     FigureEight  2076   41.2     59  0.16     0   1     0    0                   creek-washout,canyon-leap                                  cone4                                      9  372 draw1  spaghetti   outback-bitumen
+  89 standard Twisty       1526   37.0     57  0.26     0   0     1    0 215               canyon-leap,creek-washout      crest1 jump1                cone15 delineator5                         9  572 draw4  classic     rocks
+  90 epic     Twisty       2494   53.5     85  0.20     0   0     0    0                   creek-washout,creek-washout,canyon-leap crest2 whoops2              bin14 cone26 delineator11 reflector-post8 bin-red13 mailbox4  18  741 draw1  classic     town+outback-dirt
+  91 standard Flowing      1581   75.6     88  0.20     0   0     0    0                   canyon-leap,creek-washout      crest1                      bin10 cone17 reflector-post1 bin-red6     20  654 draw20 mountain    town+outback-bitumen
+  92 standard Twisty       1581   57.2     67  0.17     0   0     0    0                   creek-washout,creek-washout    crest1                      bin40 cone46 delineator8 reflector-post2 bin-red25 mailbox4  18  828 draw20 demolition  town+rocks
+  93 standard Flowing      1317   47.8     62  0.20     1   0     0    0                   canyon-leap                    jump1                       cone11 delineator7                        11  146 req    flatOut     rocks+outback-dirt
+  94 standard Flowing      1411   79.9     96  0.21     0   0     0    0                   canyon-leap,creek-washout                                  bin17 cone12 bin-red4 mailbox1            18  776 draw6  mountain    town+rocks
+  95 epic     Twisty       2279   68.0     86  0.16     0   0     0    0                   creek-washout,canyon-leap      crest2 whoops2              bin15 cone26 delineator20 reflector-post9 bin-red8 mailbox1  24  986 draw3  demolition  town+rocks+outback-dirt+outback-bitumen
+  96 epic     Flowing      2374   54.6     76  0.29     0   0     1    0 302               canyon-leap,creek-washout,mesa-drop creek1 crest1               bin5 cone35 delineator31                  10  446 draw4  demolition  outback-bitumen
+  97 standard Flowing      1562   45.7     57  0.38     0   0     0    0                   mesa-drop,creek-washout        crest1 jump2                bin22 cone7 bin-red31 mailbox3            20  311 draw6  spaghetti   town+outback-bitumen
+  98 standard Speedway     1334   44.8     47  0.19     2   0     0    0                                                  jump1                       bin4 cone14 bin-red6                      18   85 req    flatOut     town+rocks
+  99 standard Twisty       1443   44.0     48  0.15     1   0     0    0                   creek-washout                  whoops1                     bin9 cone34 delineator8 bin-red8          15  216 req    jumpFest    town+rocks+outback-dirt
+
+== spread over the bank ==
+length m               min    774.4 p10   1284.6 med   1593.0 p90   2429.5 max   2494.1  mean  1826.06 cv  0.25
+relief m               min     26.3 p10     36.0 med     46.1 p90     79.0 max    102.0  mean    52.10 cv  0.31
+climb m                min     26.3 p10     47.7 med     64.2 p90     89.9 max    117.4  mean    67.73 cv  0.27
+climb m per km         min     18.2 p10     25.9 med     37.4 p90     55.5 max     67.8  mean    38.37 cv  0.27
+max grade %            min     12.4 p10     16.0 med     20.0 p90     42.6 max     97.5  mean    27.95 cv  0.70
+gap-leaps              min      0.0 p10      1.0 med      2.0 p90      3.0 max      5.0  mean     1.78 cv  0.47
+loops                  min      0.0 p10      0.0 med      0.0 p90      1.0 max      2.0  mean     0.35 cv  1.68
+bridges                min      0.0 p10      0.0 med      0.0 p90      1.0 max      2.0  mean     0.20 cv  2.12
+forks                  min      0.0 p10      0.0 med      0.0 p90      1.0 max      2.0  mean     0.22 cv  1.99
+cuts                   min      0.0 p10      0.0 med      0.0 p90      0.0 max      1.0  mean     0.07 cv  3.64
+forks+cuts per km      min      0.0 p10      0.0 med      0.0 p90      0.5 max      0.9  mean     0.14 cv  1.82
+set pieces all         min      1.0 p10      2.0 med      2.0 p90      3.0 max      5.0  mean     2.33 cv  0.28
+small features         min      0.0 p10      0.0 med      1.0 p90      4.0 max      9.0  mean     1.59 cv  0.98
+props                  min      3.0 p10     17.0 med     41.0 p90    110.0 max    138.0  mean    51.36 cv  0.66
+props per km           min      1.9 p10      9.4 med     25.4 p90     50.9 max     79.1  mean    28.14 cv  0.57
+prop kinds             min      1.0 p10      2.0 med      4.0 p90      5.0 max      6.0  mean     3.72 cv  0.33
+dressing kinds         min      7.0 p10      9.0 med     15.0 p90     23.0 max     26.0  mean    15.26 cv  0.33
+prepare ms             min     33.0 p10    163.0 med    408.0 p90    744.0 max   2403.0  mean   446.97 cv  0.68
+branch m               min     43.7 p10     52.3 med    208.8 p90    308.3 max    418.2  mean   199.34 cv  0.51
+
+class                  (100) epic 50%, sprint 3%, standard 47%
+preset                 (100) FigureEight 14%, Flowing 26%, Speedway 21%, Twisty 39%
+biomes                 (100) outback-bitumen 12%, outback-dirt 3%, outback-dirt+outback-bitumen 8%, rocks 6%, rocks+outback-bitumen 9%, rocks+outback-dirt 7%, rocks+outback-dirt+outback-bitumen 6%, town 9%, town+outback-bitumen 11%, town+outback-dirt 3%, town+outback-dirt+outback-bitumen 2%, town+rocks 9%, town+rocks+outback-bitumen 2%, town+rocks+outback-dirt 1%, town+rocks+outback-dirt+outback-bitumen 12%
+plan                   (100) draw1 23%, draw17 1%, draw18 2%, draw2 7%, draw20 2%, draw23 1%, draw3 12%, draw4 12%, draw5 1%, draw6 5%, draw7 7%, req 27%
+personality            (100) - 1%, classic 12%, demolition 20%, flatOut 9%, jumpFest 10%, mountain 20%, spaghetti 20%, technical 8%
+fork rejects (accepted draws) {"chord": 83, "clear": 3399, "cut:gain<lo": 9, "cut:gain>hi": 79, "cut:len": 1, "cut:radius": 1, "cut:range": 408, "cut:seam": 10, "finish": 2761, "gain<lo": 776, "gain>hi": 1005, "ground": 57, "len": 33, "pack": 9267, "radius": 622, "side": 1628}
+loop rejects (accepted draws) {"course crosses itself": 28, "short": 89}
+  -           n   1  relief  44.1  climb/km  33.5  leaps 1.00  loops 1.00  bridges 0.00  forks 0.00  cuts 0.00  small 0.00  props/km  28.0  prop kinds 5.0  ms   613
+  classic     n  12  relief  43.9  climb/km  35.0  leaps 2.25  loops 0.08  bridges 0.08  forks 0.25  cuts 0.08  small 2.25  props/km  20.0  prop kinds 3.4  ms   503
+  demolition  n  20  relief  54.9  climb/km  38.7  leaps 1.80  loops 0.20  bridges 0.15  forks 0.15  cuts 0.20  small 1.50  props/km  42.0  prop kinds 4.3  ms   575
+  flatOut     n   9  relief  39.3  climb/km  30.6  leaps 0.33  loops 1.67  bridges 0.00  forks 0.00  cuts 0.00  small 3.44  props/km  25.3  prop kinds 3.8  ms   277
+  jumpFest    n  10  relief  43.6  climb/km  33.9  leaps 2.50  loops 0.20  bridges 0.20  forks 0.40  cuts 0.10  small 1.40  props/km  27.8  prop kinds 3.8  ms   407
+  mountain    n  20  relief  77.1  climb/km  53.1  leaps 1.65  loops 0.40  bridges 0.20  forks 0.30  cuts 0.05  small 1.25  props/km  24.3  prop kinds 3.9  ms   459
+  spaghetti   n  20  relief  43.2  climb/km  32.8  leaps 1.85  loops 0.15  bridges 0.45  forks 0.15  cuts 0.00  small 1.10  props/km  24.3  prop kinds 3.2  ms   376
+  technical   n   8  relief  43.3  climb/km  34.7  leaps 2.00  loops 0.12  bridges 0.12  forks 0.38  cuts 0.00  small 1.25  props/km  28.4  prop kinds 3.2  ms   412
+gap-leap kinds         (178) canyon-leap 33%, creek-washout 49%, mesa-drop 13%, overpass-leap 5%
+small feature kinds    (159) creek 11%, crest 58%, jump 21%, whoops 11%
+prop kinds             (5136) generic/bin 27%, generic/cone 35%, outback_bitumen/delineator 10%, outback_bitumen/reflector-post 9%, town/bin-red 17%, town/mailbox 3%
+
+pair similarity        min      0.4 p10      0.5 med      0.6 p90      0.7 max      1.0  mean     0.62 cv  0.13
+
+ok
+
+seed class    preset       len  relief  climb grade  loops brg forks cuts branches          pieces                         small                       props                                    dk  ms   plan   personality biomes
+   0 epic     Speedway     1890   34.2     71  0.97     0   0     0    0                   mesa-drop,canyon-leap,overpass-leap crest2                      cone4                                     10  238 req    -           outback-bitumen
+   1 epic     Twisty       2455   41.8     89  0.25     0   0     0    0                   creek-washout,creek-washout,creek-washout creek1 crest2 jump3         bin64 cone4 bin-red25                     18  450 req    -           town+outback-dirt
+   2 epic     Twisty       1965   44.3     73  0.51     0   0     0    0                   canyon-leap,mesa-drop          creek1                      bin2 cone4 bin-red7                       25  422 draw4  -           town+rocks+outback-dirt+outback-bitumen
+   3 epic     Flowing      2194   32.2     52  0.15     0   1     0    0                   creek-washout,creek-washout    crest1                      bin35 cone4 bin-red33                     15  270 draw1  -           town
+   4 standard Speedway     1523   44.0     53  0.24     1   0     0    0                   canyon-leap                    jump1                       cone4                                     14  106 req    -           rocks+outback-bitumen
+   5 standard Flowing      1463   42.5     52  0.18     1   0     0    0                   canyon-leap                    crest2                      cone3                                     14  135 draw1  -           rocks+outback-bitumen
+   6 epic     Twisty       2307   38.1     48  0.16     1   0     0    0                   creek-washout                  creek1 crest3               bin11 cone4 bin-red8                      20  382 draw2  -           town+outback-bitumen
+   7 epic     Speedway     2118   50.6     75  0.97     0   0     1    0 193               mesa-drop,creek-washout,overpass-leap creek1 crest1               bin14 cone3 bin-red14                     20  253 req    -           town+outback-bitumen
+   8 standard Speedway     1436   42.4     53  0.43     0   0     0    0                   creek-washout,mesa-drop        jump1                       bin13 cone4 bin-red16                     25  213 draw3  -           town+rocks+outback-dirt+outback-bitumen
+   9 sprint   Twisty        862   31.1     40  0.33     0   0     0    0                   mesa-drop                      crest1                      cone4                                     11  517 draw7  -           rocks+outback-dirt
+  10 standard Flowing      1051   42.9     44  0.33     1   0     0    0                   mesa-drop                      crest1                      cone4                                     10   71 req    -           outback-bitumen
+  11 epic     Speedway     2293   36.2     61  0.19     0   2     0    0                   canyon-leap,canyon-leap        crest1                      cone4                                     10  277 req    -           outback-bitumen
+  12 epic     Speedway     2412   45.7     65  0.20     0   1     2    0 285,192           creek-washout,canyon-leap      crest1 jump1                bin25 cone4 bin-red19                     20  302 draw1  -           town+outback-bitumen
+  13 standard Flowing      1464   44.1     49  0.19     1   0     0    0                   creek-washout                                              bin11 cone4 bin-red7                      25  162 draw4  -           town+rocks+outback-dirt+outback-bitumen
+  14 sprint   Twisty        894   31.8     36  0.16     0   0     0    0                   canyon-leap                    crest1                      cone4                                     10   53 req    -           outback-bitumen
+  15 epic     Flowing      2385   44.3     73  0.24     1   0     0    0                   canyon-leap,canyon-leap        creek1 crest2 jump1         cone4                                     16  576 draw1  -           rocks+outback-dirt+outback-bitumen
+  16 standard Flowing      1418   41.3     51  0.19     0   0     0    0                   creek-washout,canyon-leap      crest1                      bin15 cone4 bin-red8                      18  134 req    -           town+rocks
+  17 epic     FigureEight  2228   48.1     64  0.19     0   1     0    0                   creek-washout,canyon-leap                                  bin14 cone4 bin-red20                     17  596 draw3  -           town+rocks
+  18 epic     FigureEight  1979   37.4     51  0.15     0   1     0    0                   creek-washout,creek-washout                                bin62 cone4 bin-red37                     14  255 draw1  -           town
+  19 standard Speedway     1229   38.4     53  0.25     0   0     0    0                   creek-washout,canyon-leap                                  cone4                                     11  151 req    -           rocks+outback-dirt
+  20 standard Flowing      1544   44.5     55  0.16     0   1     0    0                   canyon-leap                                                cone4                                     13  632 draw5  -           rocks+outback-bitumen
+  21 standard Twisty       1310   40.9     49  0.25     1   0     0    0                   canyon-leap                    crest2 jump1                cone4                                      9  429 draw3  -           rocks
+  22 epic     Twisty       2314   44.8     57  0.24     1   0     0    0                   canyon-leap                    jump3                       bin5 cone3 bin-red1                       26  539 draw7  -           town+rocks+outback-dirt+outback-bitumen
+  23 epic     FigureEight  2163   35.3     52  0.16     0   1     0    0                   creek-washout,creek-washout                                bin59 cone4 bin-red33                     14  271 req    -           town
+  24 epic     Flowing      2202   43.3     65  0.25     1   0     0    0                   canyon-leap                    creek1 crest1 jump2         cone3                                     15  374 draw2  -           rocks+outback-dirt+outback-bitumen
+  25 standard Speedway     1051   36.0     48  0.16     0   0     0    0                   canyon-leap,creek-washout      crest1                      cone4                                     10   94 draw1  -           outback-bitumen
+  26 epic     Flowing      2483   46.1     72  0.18     0   0     1    0 223               canyon-leap,creek-washout      creek1 crest1               cone4                                     16  408 draw1  -           rocks+outback-dirt+outback-bitumen
+  27 epic     Speedway     2259   49.1     85  0.78     0   0     1    0 213               creek-washout,canyon-leap,overpass-leap                             cone4                                     11  949 draw2  -           outback-dirt+outback-bitumen
+  28 standard Flowing      1434   49.4     58  0.39     0   0     0    0                   creek-washout,mesa-drop        creek1 crest2               cone4                                     12  354 draw2  -           outback-dirt+outback-bitumen
+  29 sprint   Flowing       751   32.4     37  0.15     0   0     0    0                   creek-washout                                              bin13 cone4 bin-red16                     14   42 req    -           town
+  30 standard Flowing      1267   48.4     53  0.39     1   0     0    0                   mesa-drop                      crest1 jump1                cone4                                      9  156 draw1  -           rocks
+  31 epic     Flowing      2418   38.7     62  0.16     0   1     1    0 201               canyon-leap,creek-washout      crest1                      bin21 cone4 bin-red24                     20  863 draw5  -           town+outback-bitumen
+  32 epic     Flowing      2231   49.7     85  0.78     0   0     0    0                   creek-washout,overpass-leap    jump1                       cone4                                      9  578 draw1  -           rocks
+  33 standard Speedway     1280   38.1     47  0.16     0   1     0    0                   canyon-leap                                                bin7 cone3 bin-red5                       24  663 draw7  -           town+rocks+outback-dirt+outback-bitumen
+  34 standard Twisty       1562   33.3     54  0.16     0   0     0    0                   creek-washout,canyon-leap      crest1                      cone4                                     16  553 draw6  -           rocks+outback-dirt+outback-bitumen
+  35 epic     Twisty       2334   45.3     68  0.17     0   0     1    0 244               creek-washout,canyon-leap      crest2 jump2                bin26 cone4 bin-red24                     19  335 req    -           town+rocks
+  36 standard Twisty       1459   37.6     62  0.17     0   0     0    0                   canyon-leap,canyon-leap        whoops1                     cone4                                     13  378 draw5  -           rocks+outback-bitumen
+  37 epic     Speedway     2128   46.8     58  0.24     0   1     1    0 196               creek-washout,creek-washout    jump2                       bin23 cone4 bin-red23                     24  276 req    -           town+rocks+outback-bitumen
+  38 epic     Twisty       2293   44.2     66  0.31     0   0     1    0 218               creek-washout,mesa-drop,canyon-leap                             bin27 cone4 bin-red34                     19  331 req    -           town+outback-bitumen
+  39 standard Speedway     1032   45.3     54  0.17     0   0     0    0                   canyon-leap,canyon-leap                                    cone4                                     11  161 draw1  -           rocks+outback-dirt
+  40 epic     Speedway     2378   46.5     65  0.34     1   0     0    0                   mesa-drop,canyon-leap          crest3                      cone3                                     10  402 draw2  -           outback-bitumen
+  41 standard Flowing      1285   42.0     49  0.16     0   0     0    0                   canyon-leap,canyon-leap        crest1                      cone3                                     12  191 req    -           outback-dirt+outback-bitumen
+  42 standard Twisty       1491   41.5     60  0.37     0   0     0    0                   mesa-drop,creek-washout        crest1                      cone4                                     16  177 req    -           rocks+outback-dirt+outback-bitumen
+  43 epic     Twisty       2111   45.4     63  0.27     1   0     0    0                   creek-washout                  crest2 jump2                bin6 cone4 bin-red2                       23  469 draw3  -           town+rocks+outback-dirt+outback-bitumen
+  44 standard Flowing      1585   47.6     68  0.33     0   0     0    0                   mesa-drop,canyon-leap          crest2 whoops1              bin4 cone4 bin-red4                       24  755 draw19 -           town+rocks+outback-dirt+outback-bitumen
+  45 standard Flowing      1238   43.9     50  0.18     0   0     0    0                   canyon-leap,creek-washout                                  cone4                                     11  120 req    -           outback-dirt+outback-bitumen
+  46 standard Speedway     1191   43.6     45  0.17     0   1     0    0                                                  crest1                      cone4                                     12  626 draw6  -           rocks+outback-dirt
+  47 standard Flowing      1582   40.8     55  0.16     0   0     0    0                   creek-washout,canyon-leap      crest2 whoops1              cone4                                     12  253 draw2  -           outback-dirt+outback-bitumen
+  48 epic     Twisty       2278   33.6     47  0.16     1   0     1    0 222               creek-washout,creek-washout    crest1 jump2                bin47 cone4 bin-red36                     15  269 req    -           town
+  49 standard Speedway     1309   51.2     59  0.35     1   0     0    0                   mesa-drop                      whoops1                     cone4                                     12  507 draw7  -           rocks+outback-bitumen
+  50 sprint   Twisty        837   30.2     35  0.25     0   0     0    0                   creek-washout                  crest1                      cone4                                     10   94 draw1  -           outback-bitumen
+  51 standard Speedway     1428   50.1     64  0.19     0   0     0    0                   canyon-leap,canyon-leap        crest1                      cone4                                     13  152 req    -           rocks+outback-bitumen
+  52 standard Flowing      1549   40.6     54  0.16     0   0     0    0                   canyon-leap,creek-washout      creek1 crest1               cone4                                     12  184 draw1  -           outback-dirt+outback-bitumen
+  53 epic     Speedway     2324   38.7     63  0.35     0   1     1    0 185               creek-washout,mesa-drop        crest2                      bin29 cone2 bin-red24                     20  245 draw2  -           town+outback-bitumen
+  54 epic     Twisty       2251   36.0     51  0.16     0   0     0    0                   creek-washout,canyon-leap      creek1 crest2 jump1         bin19 cone4 bin-red23                     20  218 req    -           town+outback-bitumen
+  55 standard Twisty       1285   32.1     33  0.11     1   0     0    0                                                  crest2                      bin35 cone4 bin-red32                     15  169 draw1  -           town
+  56 epic     Twisty       2253   43.4     60  0.16     0   0     1    0 209               canyon-leap,creek-washout      crest2 whoops1              bin18 cone4 bin-red14                     22  458 draw3  -           town+outback-dirt+outback-bitumen
+  57 standard Flowing      1556   42.2     59  0.20     0   0     0    0                   creek-washout,creek-washout    crest1 jump1                bin27 cone4 bin-red19                     14  149 req    -           town
+  58 epic     Speedway     2271   52.8     84  0.97     0   0     1    0 224               creek-washout,canyon-leap,overpass-leap crest2                      cone4                                     16  767 draw4  -           rocks+outback-dirt+outback-bitumen
+  59 standard Flowing      1510   35.7     50  0.17     0   0     0    0                   creek-washout,canyon-leap      creek1                      bin19 cone4 bin-red26                     17  275 draw3  -           town+outback-dirt
+  60 standard Flowing      1444   36.7     53  0.15     0   0     0    0                   creek-washout,creek-washout                                bin30 cone4 bin-red13                     24  236 draw4  -           town+rocks+outback-dirt+outback-bitumen
+  61 standard Speedway     1360   41.3     57  0.42     0   0     1    0 170               mesa-drop,canyon-leap                                      cone4                                      7  278 draw1  -           outback-dirt
+  62 standard Twisty       1559   40.1     55  0.20     0   0     0    0                   canyon-leap,creek-washout      crest2 whoops1              cone3                                     12  730 draw17 -           rocks+outback-bitumen
+  63 standard Twisty       1419   45.3     57  0.16     0   0     0    0                   creek-washout,creek-washout                                bin3 cone4 bin-red8                       25  169 req    -           town+rocks+outback-dirt+outback-bitumen
+  64 standard Speedway     1513   44.9     59  0.17     0   0     0    0                   creek-washout,canyon-leap      creek1 crest2 whoops1       cone4                                      8  336 draw1  -           outback-dirt
+  65 sprint   Flowing       863   31.3     41  0.15     0   0     0    0                   creek-washout                                              bin4 cone3                                17  199 draw1  -           town+outback-bitumen
+  66 standard Speedway     1507   44.0     51  0.17     1   0     0    0                   creek-washout                  crest2 jump1                cone3                                     12  506 draw5  -           rocks+outback-dirt
+  67 epic     FigureEight  1908   45.6     69  0.37     0   1     0    0                   mesa-drop,canyon-leap                                      cone4                                      7  482 req    -           outback-dirt
+  68 standard Speedway     1525   50.4     58  0.37     0   0     0    0                   mesa-drop,canyon-leap          crest2 jump1                cone4                                     15  194 draw2  -           rocks+outback-bitumen
+  69 epic     Twisty       2439   51.5     79  0.78     0   0     1    0 340               creek-washout,overpass-leap                                bin24 cone4 bin-red17                     18  469 draw1  -           town+rocks
+  70 standard Twisty       1291   41.1     49  0.16     0   0     0    0                   canyon-leap,creek-washout      crest1                      cone3                                     14  134 draw1  -           rocks+outback-bitumen
+  71 standard Twisty       1371   45.1     50  0.16     0   1     0    0                   canyon-leap                                                cone3 bin-red3                            22  200 req    -           town+rocks+outback-dirt+outback-bitumen
+  72 standard Flowing      1495   36.1     54  0.16     0   0     1    0 206               canyon-leap,creek-washout      crest1                      cone4                                     10  139 req    -           outback-bitumen
+  73 standard Twisty       1478   44.5     59  0.19     0   0     0    0                   creek-washout,canyon-leap      crest1                      bin12 cone4 bin-red10                     18  289 draw2  -           town+rocks
+  74 sprint   Flowing       887   33.2     36  0.16     0   0     0    0                   canyon-leap                                                bin13 cone3 bin-red10                     18  258 draw6  -           town+rocks
+  75 epic     Speedway     2106   41.4     63  0.19     0   1     0    0                   canyon-leap,creek-washout      creek1 crest1               cone4                                     12  683 draw4  -           outback-dirt+outback-bitumen
+  76 standard Twisty       1542   39.3     53  0.16     1   0     0    0                   canyon-leap                    creek1 crest2               bin5 cone4 bin-red6                       21  214 draw1  -           town+outback-dirt+outback-bitumen
+  77 epic     Twisty       2140   44.1     67  0.16     0   0     1    0 250               creek-washout,creek-washout    crest2                      cone3                                     12  597 req    -           rocks+outback-dirt
+  78 epic     Flowing      1994   41.0     53  0.15     0   1     0    0                   creek-washout                  crest1 jump1                bin17 cone4 bin-red27                     20  253 req    -           town+outback-bitumen
+  79 standard Twisty       1446   47.2     63  0.41     0   0     0    0                   canyon-leap,mesa-drop                                      bin14 cone4 bin-red15                     23  290 draw1  -           town+rocks+outback-bitumen
+  80 standard Flowing      1563   50.9     68  0.33     0   0     0    0                   mesa-drop,creek-washout        crest1                      cone4                                      8  183 req    -           rocks
+  81 standard Flowing      1320   36.9     56  0.20     0   0     0    0                   creek-washout,canyon-leap      crest1                      cone4                                     10  111 req    -           outback-bitumen
+  82 sprint   Flowing       879   39.9     43  0.17     0   0     0    0                   creek-washout                  crest1                      cone4                                      8   95 req    -           rocks
+  83 epic     Speedway     2431   46.4     93  0.78     0   0     1    0 221               canyon-leap,canyon-leap,canyon-leap,overpass-leap crest1                      cone3                                     12  576 req    -           outback-dirt+outback-bitumen
+  84 epic     Flowing      2455   42.9     78  0.78     0   0     0    0                   canyon-leap,creek-washout,overpass-leap creek1 crest2               cone4                                     10  343 req    -           outback-bitumen
+  85 epic     FigureEight  2195   47.9     59  0.19     0   1     0    0                   canyon-leap,creek-washout                                  bin32 cone4 bin-red22                     25 1132 draw6  -           town+rocks+outback-dirt+outback-bitumen
+  86 epic     Flowing      2354   35.3     46  0.15     1   0     1    0 261               creek-washout,creek-washout    jump2                       bin16 cone4 bin-red26                     14  322 draw1  -           town
+  87 standard Twisty       1429   32.3     36  0.12     1   0     0    0                                                  crest2                      bin29 cone4 bin-red26                     15  398 draw3  -           town
+  88 standard Speedway     1481   36.2     46  0.16     1   0     0    0                   canyon-leap                    creek2 crest2               cone3                                     10   90 req    -           outback-bitumen
+  89 standard Twisty       1526   37.0     57  0.26     0   0     1    0 215               canyon-leap,creek-washout      crest1 jump1                cone4                                      9  635 draw4  -           rocks
+  90 epic     Twisty       2494   53.5     85  0.20     0   0     0    0                   creek-washout,creek-washout,canyon-leap crest2 whoops2              bin10 cone4 bin-red12                     18  761 draw1  -           town+outback-dirt
+  91 standard Twisty       1534   37.7     47  0.16     0   0     0    0                   creek-washout,creek-washout    creek1 crest1               bin8 cone4 bin-red10                      19  120 req    -           town+outback-bitumen
+  92 standard Twisty       1527   46.3     71  0.25     0   0     0    0                   creek-washout,canyon-leap                                  bin22 cone3 bin-red22                     18  459 draw4  -           town+rocks
+  93 epic     FigureEight  2268   41.2     66  0.17     0   1     0    0                   creek-washout,creek-washout                                cone4                                     11  931 draw5  -           rocks+outback-dirt
+  94 epic     Flowing      2317   44.1     68  0.21     0   0     1    0 214               creek-washout,creek-washout    crest1 jump1                bin20 cone4 bin-red17                     19  513 draw3  -           town+rocks
+  95 standard Speedway     1274   45.9     51  0.17     1   0     0    0                   creek-washout                                              cone4                                     18  139 req    -           town+rocks+outback-dirt+outback-bitumen
+  96 sprint   Speedway      766   35.5     39  0.20     0   0     0    0                   canyon-leap                                                cone4                                      9  168 draw2  -           outback-bitumen
+  97 sprint   Twisty        807   29.2     32  0.18     0   0     0    0                   creek-washout                  jump1                       bin9 cone4 bin-red16                      19  140 draw4  -           town+outback-bitumen
+  98 epic     Twisty       2361   44.2     72  0.35     0   1     0    0                   mesa-drop                      crest1                      bin3 cone4 bin-red2                       18  833 draw5  -           town+rocks
+  99 standard Twisty       1536   46.9     59  0.15     0   0     0    0                   creek-washout,creek-washout                                bin4 cone4 bin-red4                       18  800 draw6  -           town+rocks+outback-dirt
+
+== spread over the bank ==
+length m               min    751.5 p10   1032.1 med   1536.2 p90   2361.1 max   2494.1  mean  1706.02 cv  0.29
+relief m               min     29.2 p10     33.2 med     42.4 p90     49.1 max     53.5  mean    41.73 cv  0.14
+climb m                min     32.2 p10     41.0 med     56.0 p90     72.9 max     93.5  mean    57.54 cv  0.22
+climb m per km         min     19.3 p10     25.7 med     35.9 p90     43.5 max     51.9  mean    35.30 cv  0.20
+max grade %            min     11.0 p10     15.4 med     18.8 p90     42.0 max     97.4  mean    26.95 cv  0.71
+gap-leaps              min      0.0 p10      1.0 med      2.0 p90      2.0 max      4.0  mean     1.75 cv  0.39
+loops                  min      0.0 p10      0.0 med      0.0 p90      1.0 max      1.0  mean     0.21 cv  1.94
+bridges                min      0.0 p10      0.0 med      0.0 p90      1.0 max      2.0  mean     0.20 cv  2.12
+forks                  min      0.0 p10      0.0 med      0.0 p90      1.0 max      2.0  mean     0.21 cv  2.05
+cuts                   min      0.0 p10      0.0 med      0.0 p90      0.0 max      0.0  mean     0.00 cv  0.00
+forks+cuts per km      min      0.0 p10      0.0 med      0.0 p90      0.4 max      0.8  mean     0.10 cv  2.07
+set pieces all         min      1.0 p10      1.0 med      2.0 p90      3.0 max      4.0  mean     2.16 cv  0.30
+small features         min      0.0 p10      0.0 med      1.0 p90      3.0 max      6.0  mean     1.51 cv  0.89
+props                  min      3.0 p10      3.0 med      4.0 p90     54.0 max    103.0  mean    21.07 cv  1.16
+props per km           min      1.2 p10      1.8 med      4.4 p90     32.4 max     55.3  mean    12.02 cv  1.09
+prop kinds             min      1.0 p10      1.0 med      1.0 p90      3.0 max      3.0  mean     1.94 cv  0.51
+dressing kinds         min      7.0 p10      9.0 med     15.0 p90     23.0 max     26.0  mean    15.36 cv  0.33
+prepare ms             min     42.0 p10    120.0 med    277.0 p90    683.0 max   1132.0  mean   358.34 cv  0.65
+branch m               min    170.0 p10    192.3 med    215.1 p90    260.8 max    340.3  mean   222.96 cv  0.16
+
+class                  (100) epic 41%, sprint 9%, standard 50%
+preset                 (100) FigureEight 6%, Flowing 32%, Speedway 27%, Twisty 35%
+biomes                 (100) outback-bitumen 12%, outback-dirt 3%, outback-dirt+outback-bitumen 8%, rocks 6%, rocks+outback-bitumen 9%, rocks+outback-dirt 7%, rocks+outback-dirt+outback-bitumen 6%, town 9%, town+outback-bitumen 11%, town+outback-dirt 3%, town+outback-dirt+outback-bitumen 2%, town+rocks 9%, town+rocks+outback-bitumen 2%, town+rocks+outback-dirt 1%, town+rocks+outback-dirt+outback-bitumen 12%
+plan                   (100) draw1 22%, draw17 1%, draw19 1%, draw2 10%, draw3 8%, draw4 8%, draw5 6%, draw6 5%, draw7 4%, req 35%
+personality            (100) - 100%
+fork rejects (accepted draws) {"chord": 217, "clear": 2591, "finish": 2871, "gain<lo": 671, "gain>hi": 997, "ground": 48, "len": 2, "pack": 9691, "radius": 698, "side": 1788}
+loop rejects (accepted draws) {"course crosses itself": 27, "short": 102}
+  -           n 100  relief  41.7  climb/km  35.3  leaps 1.75  loops 0.21  bridges 0.20  forks 0.21  cuts 0.00  small 1.51  props/km  12.0  prop kinds 1.9  ms   358
+gap-leap kinds         (175) canyon-leap 38%, creek-washout 46%, mesa-drop 11%, overpass-leap 5%
+small feature kinds    (151) creek 12%, crest 60%, jump 22%, whoops 6%
+prop kinds             (2107) generic/bin 44%, generic/cone 18%, town/bin-red 38%
+
+pair similarity        min      0.4 p10      0.5 med      0.6 p90      0.7 max      0.9  mean     0.64 cv  0.13
+
+ok
+
+
+  [2m2026-12-05T01:20:21.811845Z[0m [32m INFO[0m [1;32mrch::hook::transfer_orchestration[0m[32m: [32mRemote command finished: exit=0 in 336783ms[0m
+    [2;3mat[0m rch/src/hook/transfer_orchestration.rs:1904 [2;3mon[0m ThreadId(1)
+
+  [2m2026-12-05T01:20:21.946092Z[0m [32m INFO[0m [1;32mrch::hook::transfer_orchestration[0m[32m: [32mRetrieving build artifacts...[0m
+    [2;3mat[0m rch/src/hook/transfer_orchestration.rs:2000 [2;3mon[0m ThreadId(1)
+
+  [2m2026-12-05T01:20:21.946462Z[0m [32m INFO[0m [1;32mrch::transfer[0m[32m: [32mRetrieving artifacts from /Users/cdilga/Documents/dev/multiplayer-racer on eris[0m
+    [2;3mat[0m rch/src/transfer.rs:5733 [2;3mon[0m ThreadId(1)
+
+  [2m2026-12-05T01:20:22.820096Z[0m [32m INFO[0m [1;32mrch::transfer[0m[32m: [32mArtifact retrieval budget from selected remote files, [1;32mselected_bytes[0m[32m: 0, [1;32mtotal_timeout_ms[0m[32m: 30000[0m
+    [2;3mat[0m rch/src/transfer.rs:2632 [2;3mon[0m ThreadId(1)
+
+  [2m2026-12-05T01:20:23.654100Z[0m [32m INFO[0m [1;32mrch::transfer[0m[32m: [32mArtifacts retrieved in 1707ms (0 files, 43 bytes)[0m
+    [2;3mat[0m rch/src/transfer.rs:5794 [2;3mon[0m ThreadId(1)
+
+  [2m2026-12-05T01:20:23.675547Z[0m [32m INFO[0m [1;32mrch::hook::transfer_orchestration[0m[32m: [32mArtifacts retrieved: 0 files, 43 bytes in 1707ms[0m
+    [2;3mat[0m rch/src/hook/transfer_orchestration.rs:2046 [2;3mon[0m ThreadId(1)
+
+exit 0 after 1 tries

@@ -165,6 +165,11 @@ pub fn build(id: &str, map_path: &str) -> Result<Built, Vec<String>> {
     pieces.fill_unseen = true;
     let course = course::lab_oval(scene.straight_m, scene.radius_m);
     let mut data = GeneratorData::shipped().clone();
+    // A scene is a feel test of its own pieces: no crashables beside its road and no loop (br-pz5a.5), and its own
+    // cuts or none.
+    data.crashables = Default::default();
+    data.forks.cut = Default::default();
+    data.loops_per_lap = 0;
     if let Some(cut) = scene.cuts {
         data.forks.per_km = 0.0;
         data.forks.cut = cut;

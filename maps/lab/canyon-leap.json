@@ -3,7 +3,7 @@
     "version": "jj.map.v1",
     "generator": {
       "id": "jj.procgen.course",
-      "version": "36"
+      "version": "37"
     },
     "seed": 1,
     "biomes": [
@@ -41841,6 +41841,39 @@
     {
       "kitPiece": "generic/item-station",
       "pose": {
+        "x": -212674,
+        "y": 8072,
+        "z": -8845,
+        "yaw": -7802
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": -209250,
+        "y": 7751,
+        "z": -8118,
+        "yaw": -7802
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": -205826,
+        "y": 7418,
+        "z": -7391,
+        "yaw": -7802
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
         "x": -163872,
         "y": 13857,
         "z": 48500,
@@ -41867,6 +41900,72 @@
         "y": 13570,
         "z": 41500,
         "yaw": -17917
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": -84982,
+        "y": 21243,
+        "z": -48500,
+        "yaw": 0
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": -84982,
+        "y": 21243,
+        "z": -45000,
+        "yaw": 0
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": -84982,
+        "y": 21243,
+        "z": -41500,
+        "yaw": 0
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": -83805,
+        "y": 18481,
+        "z": 45000,
+        "yaw": 18000
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": -83805,
+        "y": 18561,
+        "z": 41500,
+        "yaw": 18000
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": -83805,
+        "y": 18561,
+        "z": 48500,
+        "yaw": 18000
       },
       "params": {},
       "collides": false
@@ -41940,6 +42039,72 @@
     {
       "kitPiece": "generic/item-station",
       "pose": {
+        "x": 75053,
+        "y": 37606,
+        "z": -48500,
+        "yaw": 0
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": 75053,
+        "y": 37606,
+        "z": -45000,
+        "yaw": 0
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": 75053,
+        "y": 37606,
+        "z": -41500,
+        "yaw": 0
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": 76230,
+        "y": 27567,
+        "z": 45000,
+        "yaw": 18000
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": 76230,
+        "y": 27572,
+        "z": 41500,
+        "yaw": 18000
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": 76230,
+        "y": 27572,
+        "z": 48500,
+        "yaw": 18000
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
         "x": 155070,
         "y": 46443,
         "z": -41500,
@@ -41999,6 +42164,39 @@
         "y": 41043,
         "z": 48500,
         "yaw": 18000
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": 206483,
+        "y": 50775,
+        "z": -641,
+        "yaw": 9085
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": 209983,
+        "y": 51109,
+        "z": -589,
+        "yaw": 9085
+      },
+      "params": {},
+      "collides": false
+    },
+    {
+      "kitPiece": "generic/item-station",
+      "pose": {
+        "x": 213483,
+        "y": 51428,
+        "z": -537,
+        "yaw": 9085
       },
       "params": {},
       "collides": false

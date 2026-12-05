@@ -22,6 +22,8 @@ fn generate(seed: u64) -> Map {
     data.set_pieces = false;
     // So do route forks (P1-FL16a): their branch's bed and paint are stamped into the terrain, off the route's band.
     data.forks.per_km = 0.0;
+    // And the cuts across bends (P1-FL10; on in generated tracks since br-pz5a.5): the same stamped branch.
+    data.forks.cut = Default::default();
     jj_procgen::generate_tuned_from(
         jj_procgen::seed::Streams::new(seed),
         &[Biome::Greybox],

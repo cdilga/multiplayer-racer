@@ -89,6 +89,9 @@ fn streams(seed: u64, draw: u32) -> Streams {
 /// Draws tried for each shorter recipe while the ladder still asks for the set pieces.
 const SHORTER_DRAWS: u32 = 3;
 
+/// Course draws each of [`prepare_tuned`]'s second-chance ladders gets (without loops, without the personality).
+const RUNG_DRAWS: u32 = crate::playtest::PLAYTEST_DRAWS;
+
 /// The seed's track for `recipe`, validated, with the ladder's log. Deterministic native and WASM.
 pub fn prepare(seed: u64, recipe: &[Biome]) -> Prepared {
     prepare_with(seed, recipe, MAX_DRAWS)
@@ -100,8 +103,92 @@ pub fn prepare_with(seed: u64, recipe: &[Biome], draws: u32) -> Prepared {
     prepare_tuned(seed, recipe, draws, crate::tuning::GeneratorData::shipped())
 }
 
-/// [`prepare_with`] with explicit generator data (br-2sdu.3).
+/// [`prepare_with`] with explicit generator data (br-2sdu.3), skewed by the seed's personality (br-pz5a.5,
+/// [`crate::personality`]; its name is in `course.personality`).
 pub fn prepare_tuned(
+    seed: u64,
+    recipe: &[Biome],
+    draws: u32,
+    data: &crate::tuning::GeneratorData,
+) -> Prepared {
+    let (mut skewed, personality) = data.personalised(seed);
+    // A lap only of biomes whose own corners are its technical beat (`course.technicalSpacingIn`: Town's streets) keeps
+    // the document's corner spacing, chicanes and loop-overs: a personality's extra corners and crossings left a town
+    // sprint no straight long enough for a side street (Town seed 3, `spaghetti`).
+    let name = |b: &Biome| {
+        serde_json::to_value(b)
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_owned))
+            .unwrap_or_default()
+    };
+    if !recipe.is_empty()
+        && recipe
+            .iter()
+            .all(|b| data.course.technical_spacing_in.contains_key(&name(b)))
+    {
+        skewed.course.bend_spacing_m = data.course.bend_spacing_m;
+        skewed.course.presets.twisty.chicanes_per_km = data.course.presets.twisty.chicanes_per_km;
+        skewed.course.presets.flowing.chicanes_per_km = data.course.presets.flowing.chicanes_per_km;
+        skewed.course.presets.speedway.chicanes_per_km =
+            data.course.presets.speedway.chicanes_per_km;
+        skewed.course.crossover = data.course.crossover;
+    }
+    let mut p = prepare_personal(seed, recipe, draws, &skewed);
+    // A seed whose ladder ran out on a fallback short of its set pieces, its rhythm or (Town-only) a side street tries
+    // again without its loops (a loop takes a whole straight: Town seed 6 once loops grew to 13-16 m, br-8h3u.3), then
+    // without its personality (which never costs a lap those: Twisty seeds 4 and 5 on the 20-seed rhythm bank). Only
+    // short seeds pay for the extra ladders.
+    if data.set_pieces && short_of_its_beats(&p.map) {
+        let town_only = p.map.header.biomes.iter().all(|b| *b == Biome::Town);
+        let looped = p
+            .map
+            .features
+            .iter()
+            .any(|f| f.kind == jj_map::FeatureKind::Loop);
+        let without_loops = |d: &crate::tuning::GeneratorData| {
+            let mut d = d.clone();
+            d.loops_per_lap = 0;
+            d
+        };
+        let mut rungs: Vec<(crate::tuning::GeneratorData, bool)> = Vec::new();
+        if data.loops_per_lap > 0 && (looped || town_only) {
+            rungs.push((without_loops(&skewed), true));
+        }
+        if personality.is_some() {
+            rungs.push((data.clone(), false));
+            if data.loops_per_lap > 0 && town_only {
+                rungs.push((without_loops(data), false));
+            }
+        }
+        for (d, keeps_personality) in rungs {
+            // The Playtest-1 draw budget each (2 draws each left the rhythm bank and the eights' leaps short again).
+            let mut q = prepare_personal(seed, recipe, draws.max(RUNG_DRAWS), &d);
+            if !short_of_its_beats(&q.map) {
+                if keeps_personality {
+                    q.course.personality = personality.clone();
+                }
+                return q;
+            }
+        }
+    }
+    p.course.personality = personality;
+    p
+}
+
+/// The gates every draw but the last asks for (see the ladder's `need_pieces`): the lap's set-piece minimum, its rhythm,
+/// and a Town-only lap's side street.
+fn short_of_its_beats(map: &Map) -> bool {
+    !crate::setpieces::check_minimum(map).is_empty()
+        || !crate::rhythm::problems(&crate::rhythm::of(map), crate::rhythm::shipped()).is_empty()
+        || (map.header.biomes.iter().all(|b| *b == Biome::Town)
+            && !map
+                .dressing
+                .iter()
+                .any(|d| d.kit_piece == "town/side-street"))
+}
+
+/// The ladder on data already skewed by the seed's personality.
+fn prepare_personal(
     seed: u64,
     recipe: &[Biome],
     draws: u32,

@@ -51,6 +51,11 @@ const APPROACH_AIM_M: f32 = 15.0;
 const APPROACH_GAIN: f32 = 2.0;
 /// Lateral offset is kept inside the deck by this margin, m.
 const EDGE_MARGIN_M: f32 = 1.0;
+/// The loop's assist (br-8h3u.3; owner 2026-12-05: "the loops need to be made better"): a car on the throttle that
+/// reaches the deck at this share of the posted entry speed or more is carried up to it over the first part of the deck
+/// (`LOCK_T`), as a coaster's chain would. The step aside before the run-in costs a car some speed, and a car committed
+/// to the loop should ride it; one coasting, or much slower, still falls off (AC2).
+const ASSIST_FROM_SHARE: f32 = 0.75;
 
 fn v3(a: [f64; 3]) -> Vector {
     Vector::new(a[0] as f32, a[1] as f32, a[2] as f32)
@@ -196,6 +201,13 @@ impl LoopRail {
         let (_, tangent, _, _) = self.at(ride.t);
         let accel = gravity.dot(tangent) + drive_accel - brake_accel.min(ride.speed.max(0.0) / dt);
         ride.speed += accel * dt;
+        if ride.t <= LOCK_T && drive_accel > 0.0 && brake_accel <= 0.0 {
+            let posted =
+                looping::posted_entry_mps(&self.design, f64::from(gravity.length())) as f32;
+            if ride.speed < posted && ride.speed >= ASSIST_FROM_SHARE * posted {
+                ride.speed = posted;
+            }
+        }
         if f64::from(ride.speed) < self.design.min_speed_mps {
             return RideStep::TooSlow(ride);
         }

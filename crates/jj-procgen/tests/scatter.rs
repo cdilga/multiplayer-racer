@@ -27,6 +27,8 @@ fn generate(seed: u64) -> Map {
     data.set_pieces = false;
     // So are route forks (P1-FL16a): their branches are painted road the full pipeline clears around.
     data.forks.per_km = 0.0;
+    // And the cuts across bends (P1-FL10; on in generated tracks since br-pz5a.5): the same stamped branch.
+    data.forks.cut = Default::default();
     jj_procgen::generate_tuned_from(
         jj_procgen::seed::Streams::new(seed),
         &[Biome::Greybox],
@@ -69,9 +71,14 @@ fn map_with(seed: u64, biome: Biome, spec: &Spec) -> Map {
 
 /// The scatter's own pieces (not the road furniture the core places).
 fn scattered(map: &Map) -> Vec<jj_map::Dressing> {
+    // The scatter's own pieces: not the road furniture (wayfinding) nor the item stations, which stand on the road in a
+    // row every `itemStations.spacingM` (80 m since br-pz5a.3: counted here, their even row read as an uneven scatter,
+    // Greybox nnCv 0.49).
     map.dressing
         .iter()
-        .filter(|d| !d.kit_piece.starts_with("wayfinding/"))
+        .filter(|d| {
+            !d.kit_piece.starts_with("wayfinding/") && d.kit_piece != jj_map::kit::ITEM_STATION
+        })
         .cloned()
         .collect()
 }

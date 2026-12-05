@@ -31,6 +31,26 @@ fn drive(
     let registry = jj_procgen::registry();
     let p = jj_procgen::prepare(seed, &[biome]);
     let map = jj_map::load_canonical(&jj_map::canonical_bytes(&p.map), &registry).unwrap();
+    drive_map(
+        &map,
+        &format!("{biome:?} seed {seed}"),
+        sim_seed,
+        cars,
+        laps,
+        clean,
+    )
+}
+
+/// [`drive`] on a loaded map (`what` names it in failures).
+fn drive_map(
+    map: &jj_map::LoadedMap,
+    what: &str,
+    sim_seed: u64,
+    cars: usize,
+    laps: u32,
+    clean: bool,
+) -> (Vec<Vec<Pass>>, Vec<String>) {
+    let registry = jj_procgen::registry();
     let forks: Vec<(Fork, Vec<[f64; 2]>)> = map
         .map
         .features
@@ -45,7 +65,7 @@ fn drive(
             pts[i as usize].z as f32 / 1000.0,
         ]
     };
-    let mut sim = jj_sim::Sim::new(&map, &registry, sim_seed, jj_sim::VehicleProfile::cruz());
+    let mut sim = jj_sim::Sim::new(map, &registry, sim_seed, jj_sim::VehicleProfile::cruz());
     let ids = sim.spawn_grid(cars);
     sim.start_race(laps);
     for &c in &ids {
@@ -86,7 +106,7 @@ fn drive(
     for (tick, e) in sim.race().events() {
         if let jj_sim::race::Event::MissedGate { car, gate } = e {
             bad.push(format!(
-                "{biome:?} seed {seed} car {car}: told it missed gate {gate} (route point {}) at tick {tick}",
+                "{what} car {car}: told it missed gate {gate} (route point {}) at tick {tick}",
                 sim.race().course.gate_route_point(*gate as usize)
             ));
         }
@@ -95,7 +115,7 @@ fn drive(
         let r = sim.race().car(c.0).unwrap();
         if r.finished_at.is_none() || (clean && (r.recoveries > 0 || r.wrecks > 0)) {
             bad.push(format!(
-                "{biome:?} seed {seed} car {}: finished {} recoveries {} wrecks {}",
+                "{what} car {}: finished {} recoveries {} wrecks {}",
                 c.0,
                 r.finished_at.is_some(),
                 r.recoveries,
@@ -194,7 +214,20 @@ fn bots_split_between_branch_and_road_and_neither_dominates() {
         for seed in forked(biome, count) {
             let (passes, mut failed) = drive(seed, biome, seed, cars, laps, false);
             bad.append(&mut failed);
+            // Meander forks only (FL16): a cut across a hairpin (P1-FL10, on in generated tracks since br-pz5a.5) is a
+            // short loose chord whose trade is grip, not time, and whose pace the Feel Lab's hairpin-cut runs judge;
+            // its lap counting is `every_branch_on_the_prepared_tracks_counts_for_the_lap`'s and the lap audit's.
+            let cut: Vec<bool> = jj_procgen::prepare(seed, &[biome])
+                .map
+                .features
+                .iter()
+                .filter_map(Fork::of)
+                .map(|d| d.cut)
+                .collect();
             for (f, ps) in passes.iter().enumerate() {
+                if cut.get(f).copied().unwrap_or(false) {
+                    continue;
+                }
                 let (on, off): (Vec<&Pass>, Vec<&Pass>) = ps.iter().partition(|p| p.branch);
                 let best = |v: &[&Pass]| v.iter().map(|p| p.seconds).fold(f32::INFINITY, f32::min);
                 let (b, r) = (best(&on), best(&off));
@@ -218,5 +251,62 @@ fn bots_split_between_branch_and_road_and_neither_dominates() {
             }
         }
     }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// br-pz5a.5 AC2 (owner 2026-12-05: "we expect more forks and etc while still counting for track purposes"): on the
+/// race's own prepared tracks (each seed's biome mix and personality, `playtest::prepare`), every fork's and every cut's
+/// branch counts for the lap. The autopilot, its choices re-rolled by the sim seed, drives each branch and the road it
+/// skips, and finishes its lap every time without being told it missed a gate. A sample of tracks, not a limit.
+#[test]
+fn every_branch_on_the_prepared_tracks_counts_for_the_lap() {
+    let want = if cfg!(debug_assertions) { 2 } else { 8 };
+    let registry = jj_procgen::registry();
+    let (mut bad, mut tracks, mut branches, mut cuts) = (Vec::new(), 0, 0, 0);
+    for seed in 0..400u64 {
+        if tracks >= want && cuts >= 1 {
+            break;
+        }
+        let p = jj_procgen::playtest::prepare(seed);
+        let designs: Vec<Fork> = p.map.features.iter().filter_map(Fork::of).collect();
+        if designs.is_empty() {
+            continue;
+        }
+        tracks += 1;
+        branches += designs.len();
+        cuts += designs.iter().filter(|d| d.cut).count();
+        let map = jj_map::load_canonical(&jj_map::canonical_bytes(&p.map), &registry).unwrap();
+        let what = format!("seed {seed} ({:?})", p.course.personality);
+        let mut seen = vec![(false, false); designs.len()];
+        for sim_seed in 0..16 {
+            let (passes, mut failed) = drive_map(&map, &what, sim_seed, 1, 1, false);
+            bad.append(&mut failed);
+            for (f, ps) in passes.iter().enumerate() {
+                for q in ps {
+                    if q.branch {
+                        seen[f].0 = true;
+                    } else {
+                        seen[f].1 = true;
+                    }
+                }
+            }
+            if seen.iter().all(|&(a, b)| a && b) {
+                break;
+            }
+        }
+        for (f, &(on, off)) in seen.iter().enumerate() {
+            if !(on && off) {
+                bad.push(format!(
+                    "{what} fork {f} (cut {}): branch driven {on}, road driven {off}",
+                    designs[f].cut
+                ));
+            }
+        }
+    }
+    eprintln!(
+        "{tracks} prepared tracks, {branches} branches ({cuts} cuts), each driven both ways to the lap's end"
+    );
+    assert!(tracks >= want, "only {tracks} prepared tracks with a fork");
+    assert!(cuts >= 1, "no cut among the prepared tracks' branches");
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
