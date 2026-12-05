@@ -112,7 +112,7 @@
       "straightM": 200,
       "radiusM": 40,
       "setPieces": [],
-      "cuts": { "perKm": 20, "bendDeg": 150, "leadM": [5, 40], "splitDeg": [55, 80], "mergeDeg": [55, 80], "tension": [0.4, 0.7], "widthM": [9, 10], "gainS": [1, 9], "branchPace": 0.62 },
+      "cuts": { "perKm": 20, "bendDeg": 150, "leadM": [5, 40], "splitDeg": [55, 80], "mergeDeg": [55, 80], "tension": [0.4, 0.7], "widthM": [9, 10], "gainS": [1, 9], "branchPace": 0.62, "pace": { "topSpeedMps": 26.0, "gripG": 0.35, "accelMps2": 3.5, "brakeMps2": 6.0 } },
       "runs": [
         {
           "run": "hairpin-cut-lap",

@@ -89,9 +89,6 @@ fn streams(seed: u64, draw: u32) -> Streams {
 /// Draws tried for each shorter recipe while the ladder still asks for the set pieces.
 const SHORTER_DRAWS: u32 = 3;
 
-/// Course draws each of [`prepare_tuned`]'s second-chance ladders gets (without loops, without the personality).
-const RUNG_DRAWS: u32 = crate::playtest::PLAYTEST_DRAWS;
-
 /// The seed's track for `recipe`, validated, with the ladder's log. Deterministic native and WASM.
 pub fn prepare(seed: u64, recipe: &[Biome]) -> Prepared {
     prepare_with(seed, recipe, MAX_DRAWS)
@@ -133,66 +130,41 @@ pub fn prepare_tuned(
             data.course.presets.speedway.chicanes_per_km;
         skewed.course.crossover = data.course.crossover;
     }
-    let mut p = prepare_personal(seed, recipe, draws, &skewed);
-    // A seed whose ladder ran out on a fallback short of its set pieces, its rhythm or (Town-only) a side street tries
-    // again without its loops (a loop takes a whole straight: Town seed 6 once loops grew to 13-16 m, br-8h3u.3), then
-    // without its personality (which never costs a lap those: Twisty seeds 4 and 5 on the 20-seed rhythm bank). Only
-    // short seeds pay for the extra ladders.
-    if data.set_pieces && short_of_its_beats(&p.map) {
-        let town_only = p.map.header.biomes.iter().all(|b| *b == Biome::Town);
-        let looped = p
-            .map
-            .features
-            .iter()
-            .any(|f| f.kind == jj_map::FeatureKind::Loop);
-        let without_loops = |d: &crate::tuning::GeneratorData| {
-            let mut d = d.clone();
-            d.loops_per_lap = 0;
-            d
-        };
-        let mut rungs: Vec<(crate::tuning::GeneratorData, bool)> = Vec::new();
-        if data.loops_per_lap > 0 && (looped || town_only) {
-            rungs.push((without_loops(&skewed), true));
+    // Second chances, a course draw each after the seed's own draws, before the ladder's dearer passes (br-pz5a.5,
+    // br-cxqk): without its loops (a loop takes a whole straight: Town seed 6 once loops grew to 13-16 m, br-8h3u.3),
+    // then without its personality (which never costs a lap its set pieces or rhythm: Twisty seeds 4 and 5 on the
+    // 20-seed rhythm bank), twice. Whole extra ladders for these took the slowest seed to 2.6 s in WASM.
+    let without_loops = |d: &crate::tuning::GeneratorData| {
+        let mut d = d.clone();
+        d.loops_per_lap = 0;
+        d
+    };
+    let mut tail: Vec<(crate::tuning::GeneratorData, bool)> = Vec::new();
+    if data.set_pieces {
+        if data.loops_per_lap > 0 {
+            tail.push((without_loops(&skewed), true));
         }
         if personality.is_some() {
-            rungs.push((data.clone(), false));
-            if data.loops_per_lap > 0 && town_only {
-                rungs.push((without_loops(data), false));
-            }
-        }
-        for (d, keeps_personality) in rungs {
-            // The Playtest-1 draw budget each (2 draws each left the rhythm bank and the eights' leaps short again).
-            let mut q = prepare_personal(seed, recipe, draws.max(RUNG_DRAWS), &d);
-            if !short_of_its_beats(&q.map) {
-                if keeps_personality {
-                    q.course.personality = personality.clone();
-                }
-                return q;
-            }
+            tail.push((data.clone(), false));
+            tail.push((without_loops(data), false));
         }
     }
-    p.course.personality = personality;
+    let alts: Vec<crate::tuning::GeneratorData> = tail.iter().map(|(d, _)| d.clone()).collect();
+    let mut p = prepare_personal(seed, recipe, draws, &skewed, &alts);
+    // A map from a second chance without the personality carries none.
+    let plain = matches!(p.plan, Plan::Redrawn(d) if d >= draws
+        && tail.get((d - draws) as usize).is_some_and(|(_, keeps)| !keeps));
+    p.course.personality = if plain { None } else { personality };
     p
 }
 
-/// The gates every draw but the last asks for (see the ladder's `need_pieces`): the lap's set-piece minimum, its rhythm,
-/// and a Town-only lap's side street.
-fn short_of_its_beats(map: &Map) -> bool {
-    !crate::setpieces::check_minimum(map).is_empty()
-        || !crate::rhythm::problems(&crate::rhythm::of(map), crate::rhythm::shipped()).is_empty()
-        || (map.header.biomes.iter().all(|b| *b == Biome::Town)
-            && !map
-                .dressing
-                .iter()
-                .any(|d| d.kit_piece == "town/side-street"))
-}
-
-/// The ladder on data already skewed by the seed's personality.
+/// The ladder on data already skewed by the seed's personality, with `tail`'s second chances after its own draws.
 fn prepare_personal(
     seed: u64,
     recipe: &[Biome],
     draws: u32,
     data: &crate::tuning::GeneratorData,
+    tail: &[crate::tuning::GeneratorData],
 ) -> Prepared {
     let registry = biome::registry();
     let mut lap: Vec<Biome> = Vec::new();
@@ -355,13 +327,26 @@ fn prepare_personal(
         }
         // A single-biome recipe has no boundary to fail on: another draw only helps a rejected map.
     }
+    // 1a. The caller's second chances, one course draw each, numbered on after the full draws.
+    for (k, alt) in tail.iter().enumerate() {
+        let draw = draws + k as u32;
+        if let Some((map, course)) = try_one(&lap, draw, true, alt) {
+            return Prepared {
+                map,
+                course,
+                plan: Plan::Redrawn(draw),
+                attempts,
+                valid: true,
+            };
+        }
+    }
     // 1b. The same draws with fewer loop-overs (br-xlvx.10.2): on a short lap a loop-over's arc and straights can take the
     //     room both set pieces need, and a lap that crosses itself is a bonus while two set pieces are the rule (R132).
     //     Numbered on after the full draws.
     //     One loop-over first (a lap that can't hold two may hold one), then none.
     if data.course.crossover.share > 0.0 {
         let mut fewer = data.clone();
-        let mut next = draws;
+        let mut next = draws + tail.len() as u32;
         let full: std::collections::BTreeMap<u32, u32> = loop_overs.borrow().clone();
         for max in [1u32, 0] {
             if max > 0 && data.course.crossover.max <= max {
@@ -374,8 +359,9 @@ fn prepare_personal(
                 data.course.crossover.share
             };
             for draw in 0..draws {
-                // One loop-over at most: only the draws that took more. None: every draw (its course is drawn afresh).
-                if max > 0 && full.get(&draw).is_none_or(|&n| n <= max) {
+                // One loop-over at most: only the draws that took more. None: only the draws that took any (br-pz5a.5,
+                // br-cxqk: redrawing every draw afresh was most of the slowest seeds' attempts, seed 30 took 18).
+                if full.get(&draw).is_none_or(|&n| n <= max) {
                     continue;
                 }
                 if let Some((map, course)) = try_one(&lap, draw, true, &fewer) {

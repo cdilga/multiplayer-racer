@@ -449,11 +449,12 @@
     "perKm": 5.0,
     "skipM": [220.0, 800.0],
     "gainS": [-1.0, 3.0],
-    "topSpeedMps": 26.0,
-    "gripG": 0.35,
-    "accelMps2": 3.5,
-    "brakeMps2": 6.0,
+    "topSpeedMps": 38.0,
+    "gripG": 1.3,
+    "accelMps2": 4.5,
+    "brakeMps2": 9.5,
     "branchPace": 1.0,
+    "surfacePace": { "packedDirt": [0.98, 0.96], "gravel": [0.95, 0.86] },
     "waveM": [80.0, 140.0],
     "widthM": [10.0, 12.0],
     "splitDeg": [20.0, 30.0],
@@ -463,7 +464,7 @@
     "fadeM": 8.0,
     "packClearM": 250.0,
     "maxGainShare": 0.08,
-    "cut": { "perKm": 4.0, "bendDeg": 90, "leadM": [5, 40], "splitDeg": [55, 80], "mergeDeg": [55, 80], "tension": [0.4, 0.7], "widthM": [9, 10], "gainS": [0.5, 3], "branchPace": 0.62 }
+    "cut": { "perKm": 4.0, "bendDeg": 90, "leadM": [5, 40], "splitDeg": [55, 80], "mergeDeg": [55, 80], "tension": [0.4, 0.7], "widthM": [9, 10], "gainS": [0.5, 3], "branchPace": 0.62, "pace": { "topSpeedMps": 26.0, "gripG": 0.35, "accelMps2": 3.5, "brakeMps2": 6.0 } }
   },
   "loopsPerLap": 1,
   "crashables": {

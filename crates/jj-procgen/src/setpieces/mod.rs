@@ -265,6 +265,9 @@ struct Draw {
     /// The landing's downhill slope (the data's, or steeper where the terrain falls away).
     slope: f64,
     runout: f64,
+    /// The steepest grade the run-out may take back to the terrain: [`MAX_GRADE`], or [`STEEP_RUNOUT_GRADE`] where
+    /// only that keeps the span inside [`MAX_SPAN_M`].
+    runout_grade: f64,
     wall_h: f64,
     landmark_h: f64,
     side: f64,
@@ -302,6 +305,7 @@ impl Draw {
             landing: 0.0,
             slope: p.landing_slope,
             runout: p.runout_m,
+            runout_grade: MAX_GRADE,
             wall_h,
             landmark_h,
             side,
@@ -392,8 +396,16 @@ struct Profile {
 const PIT_EDGE_CELLS: f64 = 1.5;
 /// Longest run-out back to the terrain, m.
 const MAX_RUNOUT_M: f64 = 200.0;
+/// Longest span a piece may take, approach to run-out's end, m. No gate stands inside a span (a detour taker never misses
+/// one), so a car wrecked on the run-out respawns back at the span's start: a 337 m span sent a car that had cleared the
+/// gap 307 m back, before the jump (Twisty seed 13, br-pz5a.5). 250 m cost a mountainous lap its second piece (its run-
+/// outs, not its approaches, are long: Twisty seed 13's two came to 277 and 267 m), so a respawn stays within 300 m.
+const MAX_SPAN_M: f64 = 300.0;
 /// Steepest grade the approach and the run-out may have anywhere.
 const MAX_GRADE: f64 = 0.15;
+/// A run-out may come down this steeply where the gentler one would take the span past [`MAX_SPAN_M`] (a bridge ramp's
+/// limit, gentler than the steepest landings; the crest and dip limits still hold), so the cap costs few jumps.
+const STEEP_RUNOUT_GRADE: f64 = 0.20;
 /// Sharpest crest (1/m) on the approach and the run-out: a car at 25 m/s stays on its wheels over it (v²κ < g).
 const MAX_CREST: f64 = 0.0125;
 /// Sharpest dip (1/m): the suspension takes it at speed.
@@ -434,7 +446,7 @@ impl Profile {
             (
                 d.land_end_u(),
                 d.end_u(),
-                MAX_GRADE.max(d.slope).max(libm::fabs(g1)),
+                d.runout_grade.max(d.slope).max(libm::fabs(g1)),
             ),
         ];
         for (a, b, max_grade) in spans {
@@ -840,30 +852,34 @@ fn fit(
     _to: usize,
 ) -> Option<(usize, usize)> {
     let runout = d.runout;
-    // The shortest approach that fits: the commitment point sits as late as it can, with the most road before it
-    // from which the piece is seen.
-    let [a0, a1] = d.p.approach_m;
-    for approach in [a0, (a0 + a1) / 2.0, a1] {
-        d.approach = approach;
-        let from = line.offset(base, -d.approach);
-        let (h0, g0) = terrain_road(map, line, from);
-        // Where the terrain falls away, a steeper landing takes some of the drop (a downhill landing, R129).
-        for slope in [d.p.landing_slope, LANDING_SLOPES[0], LANDING_SLOPES[1]] {
-            if slope < d.p.landing_slope {
-                continue;
-            }
-            d.size_with(slope);
-            d.runout = runout;
-            while d.runout <= MAX_RUNOUT_M {
-                let to = line.offset(base, d.end_u());
-                let (h1, g1) = terrain_road(map, line, to);
-                // The climb that best meets the terrain at the end, inside the data's range.
-                let want = h1 - h0 + d.rim_drop + d.slope * d.landing;
-                d.climb = want.clamp(d.p.climb_m[0], d.p.climb_m[1]);
-                if Profile::new(d, h0, g0, h1, g1).is_some() {
-                    return Some((from, to));
+    // The gentle run-out first, on every approach; a steeper one only where none fits inside the span cap.
+    for runout_grade in [MAX_GRADE, STEEP_RUNOUT_GRADE] {
+        d.runout_grade = runout_grade;
+        // The shortest approach that fits: the commitment point sits as late as it can, with the most road before it
+        // from which the piece is seen.
+        let [a0, a1] = d.p.approach_m;
+        for approach in [a0, (a0 + a1) / 2.0, a1] {
+            d.approach = approach;
+            let from = line.offset(base, -d.approach);
+            let (h0, g0) = terrain_road(map, line, from);
+            // Where the terrain falls away, a steeper landing takes some of the drop (a downhill landing, R129).
+            for slope in [d.p.landing_slope, LANDING_SLOPES[0], LANDING_SLOPES[1]] {
+                if slope < d.p.landing_slope {
+                    continue;
                 }
-                d.runout += 15.0;
+                d.size_with(slope);
+                d.runout = runout;
+                while d.runout <= MAX_RUNOUT_M && d.approach + d.end_u() <= MAX_SPAN_M {
+                    let to = line.offset(base, d.end_u());
+                    let (h1, g1) = terrain_road(map, line, to);
+                    // The climb that best meets the terrain at the end, inside the data's range.
+                    let want = h1 - h0 + d.rim_drop + d.slope * d.landing;
+                    d.climb = want.clamp(d.p.climb_m[0], d.p.climb_m[1]);
+                    if Profile::new(d, h0, g0, h1, g1).is_some() {
+                        return Some((from, to));
+                    }
+                    d.runout += 15.0;
+                }
             }
         }
     }

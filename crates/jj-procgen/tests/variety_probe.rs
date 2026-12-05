@@ -229,6 +229,11 @@ fn row(seed: u64, data: &GeneratorData, sketches: bool) -> Row {
 }
 
 /// min / p10 / median / p90 / max / coefficient of variation.
+/// How many of the small feature `k` the row's lap carries.
+fn small(r: &Row, k: &str) -> f64 {
+    r.small.get(k).copied().unwrap_or(0) as f64
+}
+
 fn spread(name: &str, mut v: Vec<f64>, out: &mut String) {
     v.sort_by(f64::total_cmp);
     let n = v.len().max(1);
@@ -345,6 +350,13 @@ fn probe(label: &str, data: &GeneratorData, sketches: bool) {
     );
     spread("max grade %", f(|r| r.max_grade * 100.0), &mut out);
     spread("gap-leaps", f(|r| r.pieces.len() as f64), &mut out);
+    spread("jumps", f(|r| small(r, "jump")), &mut out);
+    spread("crests", f(|r| small(r, "crest")), &mut out);
+    spread(
+        "leaps+jumps+crests",
+        f(|r| r.pieces.len() as f64 + small(r, "jump") + small(r, "crest")),
+        &mut out,
+    );
     spread("loops", f(|r| r.loops as f64), &mut out);
     spread("bridges", f(|r| r.bridges as f64), &mut out);
     spread("forks", f(|r| r.forks as f64), &mut out);

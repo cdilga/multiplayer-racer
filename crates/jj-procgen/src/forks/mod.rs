@@ -30,15 +30,22 @@ pub struct ForkData {
     pub per_km: f64,
     /// The road a fork skips, m.
     pub skip_m: [f64; 2],
-    /// The time a clean run down the branch saves over the road it skips, s (R5: 1-3 s). Estimated by [`drive_s`]: at
-    /// `top_speed_mps` on straights, and round each bend as fast as `grip_g` holds it; the branch's loose surface keeps
-    /// `branch_pace` of both. The fork fixtures measure it with the autopilot.
+    /// The time a clean run down the branch saves over the road it skips, s (R5: 1-3 s). Estimated by [`drive_s`] as the
+    /// autopilot drives on tarmac: at `top_speed_mps` on straights, round each bend as fast as `grip_g` holds it,
+    /// accelerating and braking at `accel_mps2` and `brake_mps2`; a loose surface keeps `surface_pace` of the top speed
+    /// and the grip, and the branch `branch_pace` of both. Measured, not guessed (br-bbki.23.2): the cruz autopilot's
+    /// straight-line speed, cornering grip, acceleration and braking by surface over 48 generated laps, then fitted to its
+    /// own split-to-merge times on 18 forks (gain error 3 % of the road's time rms, was up to 20 % at the old 26 m/s,
+    /// 0.35 g bot); the fork fixtures hold the estimate to what the pack drives.
     pub gain_s: [f64; 2],
     pub top_speed_mps: f64,
     pub grip_g: f64,
     pub accel_mps2: f64,
     pub brake_mps2: f64,
     pub branch_pace: f64,
+    /// The top speed and the grip the autopilot keeps on each loose surface, as shares of tarmac's (absent: tarmac's).
+    #[serde(default)]
+    pub surface_pace: SurfacePace,
     /// A shortcut that would save more winds (a sideways sine of this wavelength, m) until it saves the middle of the band.
     pub wave_m: [f64; 2],
     pub width_m: [f64; 2],
@@ -80,11 +87,61 @@ pub struct CutData {
     pub width_m: [f64; 2],
     pub gain_s: [f64; 2],
     pub branch_pace: f64,
+    /// The pace the cut's gain is estimated at, when it isn't the forks' (`pace`): `branch_pace` was fitted against the
+    /// Feel Lab's hairpin runs at these numbers, and a cut's loose surface is in it, so no surface share applies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pace: Option<CutPace>,
+}
+
+/// A cut's own estimate pace (`forks.cut.pace`), as [`ForkData`]'s.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CutPace {
+    pub top_speed_mps: f64,
+    pub grip_g: f64,
+    pub accel_mps2: f64,
+    pub brake_mps2: f64,
 }
 
 impl CutData {
     fn is_off(&self) -> bool {
         *self == Self::default()
+    }
+}
+
+/// `[top speed, grip]` shares of tarmac's on the loose surfaces a road or a branch may have (`forks.surfacePace`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SurfacePace {
+    pub packed_dirt: [f64; 2],
+    pub gravel: [f64; 2],
+}
+
+impl Default for SurfacePace {
+    fn default() -> Self {
+        Self {
+            packed_dirt: [1.0, 1.0],
+            gravel: [1.0, 1.0],
+        }
+    }
+}
+
+impl SurfacePace {
+    /// `[top speed, grip]` shares on `surface` (tarmac's on tarmac; rock and verge as gravel).
+    pub fn of(&self, surface: Surface) -> [f64; 2] {
+        match surface {
+            Surface::Tarmac => [1.0, 1.0],
+            Surface::PackedDirt => self.packed_dirt,
+            _ => self.gravel,
+        }
+    }
+}
+
+/// The surface a branch is paved with off a road of `road`: packed dirt off tarmac, gravel off anything looser.
+pub fn branch_surface(road: Surface) -> Surface {
+    match road {
+        Surface::Tarmac => Surface::PackedDirt,
+        _ => Surface::Gravel,
     }
 }
 
@@ -101,6 +158,14 @@ impl ForkData {
         }
         range("skipM", self.skip_m, 100.0, 2_000.0, &mut bad);
         range("gainS", self.gain_s, -5.0, 30.0, &mut bad);
+        for (n, [top, grip]) in [
+            ("packedDirt", self.surface_pace.packed_dirt),
+            ("gravel", self.surface_pace.gravel),
+        ] {
+            if !(top > 0.0 && top <= 1.0 && grip > 0.0 && grip <= 1.0) {
+                bad.push(format!("forks.surfacePace.{n}: shares in (0, 1]"));
+            }
+        }
         if !(self.top_speed_mps > 0.0
             && self.grip_g > 0.0
             && self.accel_mps2 > 0.0
@@ -159,6 +224,14 @@ impl ForkData {
             range("cut.gainS", c.gain_s, -5.0, 30.0, &mut bad);
             if !(c.branch_pace > 0.0 && c.branch_pace <= 1.5) {
                 bad.push("forks.cut.branchPace: must be positive, at most 1.5".into());
+            }
+            if let Some(p) = c.pace
+                && !(p.top_speed_mps > 0.0
+                    && p.grip_g > 0.0
+                    && p.accel_mps2 > 0.0
+                    && p.brake_mps2 > 0.0)
+            {
+                bad.push("forks.cut.pace: must be positive".into());
             }
         }
         bad
@@ -354,10 +427,12 @@ pub fn place<T: Copy>(
                 cut: false,
             };
             let road: Vec<[f64; 2]> = xz[a..=b].to_vec();
-            let road_s = drive_s(&road, data, 1.0);
+            let road_surface = map.route.points[a].surface;
+            let road_s = drive_s(&road, data, 1.0, road_surface);
             let gain_of = |d: &Fork| {
                 let path = fork::path_of(map, d);
-                let gain = road_s - drive_s(&path, data, data.branch_pace);
+                let gain =
+                    road_s - drive_s(&path, data, data.branch_pace, branch_surface(road_surface));
                 (path, gain)
             };
             let (mut path, mut gain) = gain_of(&d);
@@ -492,6 +567,18 @@ fn place_cuts<T: Copy>(
     if c.per_km <= 0.0 || n < 16 {
         return;
     }
+    // The estimate's pace: the cut's own when it has one, the forks' otherwise.
+    let pace = match c.pace {
+        Some(p) => ForkData {
+            top_speed_mps: p.top_speed_mps,
+            grip_g: p.grip_g,
+            accel_mps2: p.accel_mps2,
+            brake_mps2: p.brake_mps2,
+            surface_pace: SurfacePace::default(),
+            ..*data
+        },
+        None => *data,
+    };
     let eligible: f64 = ranges.iter().map(|(a, b, _)| (b - a).max(0.0)).sum();
     let wanted = libm::round(c.per_km * eligible / 1000.0) as usize;
     if wanted == 0 {
@@ -600,7 +687,9 @@ fn place_cuts<T: Copy>(
             };
             let path = fork::path_of(map, &d);
             let len = fork::length_m(&path);
-            let gain = drive_s(&xz[a..=b], data, 1.0) - drive_s(&path, data, c.branch_pace);
+            let road_surface = map.route.points[a].surface;
+            let gain = drive_s(&xz[a..=b], &pace, 1.0, road_surface)
+                - drive_s(&path, &pace, c.branch_pace, branch_surface(road_surface));
             let why =
                 if !(fork::cut_limits::BRANCH_M.0..=fork::cut_limits::BRANCH_M.1).contains(&len) {
                     Some("cut:len")
@@ -663,10 +752,7 @@ fn commit(
     rejects: &mut BTreeMap<String, u32>,
 ) -> bool {
     let a = d.from as usize;
-    d.surface = match map.route.points[a].surface {
-        Surface::Tarmac => Surface::PackedDirt,
-        _ => Surface::Gravel,
-    };
+    d.surface = branch_surface(map.route.points[a].surface);
     if !on_grid(map, path, &d, data) {
         return false;
     }
@@ -741,8 +827,10 @@ fn feature_of(map: &Map, d: &Fork) -> Feature {
 
 /// Roughly how long a line takes to drive, s, as the autopilot drives it: each point's speed limit is the top speed
 /// or the bend's grip-limited speed (radius over the points ~5 m either side), whichever is lower; a forward pass
-/// accelerates out of bends at `accel_mps2` and a backward pass brakes into them at `brake_mps2`; all of it times `pace`.
-pub fn drive_s(line: &[[f64; 2]], data: &ForkData, pace: f64) -> f64 {
+/// accelerates out of bends at `accel_mps2` and a backward pass brakes into them at `brake_mps2`; on `surface` the top
+/// speed and the grip take that surface's shares ([`SurfacePace`]); all of it times `pace`.
+pub fn drive_s(line: &[[f64; 2]], data: &ForkData, pace: f64, surface: Surface) -> f64 {
+    let [top_share, grip_share] = data.surface_pace.of(surface);
     const G: f64 = 9.81;
     let n = line.len();
     if n < 2 {
@@ -766,11 +854,11 @@ pub fn drive_s(line: &[[f64; 2]], data: &ForkData, pace: f64) -> f64 {
                         * libm::hypot(p[0] - a[0], p[1] - a[1])
                         * libm::hypot(b[0] - p[0], b[1] - p[1])
                         / (2.0 * cross.abs()).max(1e-12);
-                    libm::sqrt(data.grip_g * G * r)
+                    libm::sqrt(data.grip_g * grip_share * G * r)
                 }
                 _ => f64::INFINITY,
             };
-            data.top_speed_mps.min(bend) * pace
+            (data.top_speed_mps * top_share).min(bend) * pace
         })
         .collect();
     for k in 1..n {
@@ -969,14 +1057,87 @@ fn within(n: usize, a: usize, b: usize, i: usize) -> bool {
     }
 }
 
-/// Every gate strictly inside a fork's skipped span leaves; gates stand at each span's ends, where both lines meet.
+/// A fork's mouth is at most this long, m: the map's gate spacing allows a span with no gate inside it to run 80 m past
+/// a fork's own (jj-map `validate`), which two mouths and the route's point spacing must fit inside.
+const MOUTH_MAX_M: f64 = 30.0;
+
+/// Every gate inside a fork's mouths and skipped span leaves; gates stand at the mouths' outer ends, on the road both
+/// lines share. A mouth is the fork's own end length (`limits().end_m`, at most [`MOUTH_MAX_M`]) before the split and
+/// past the merge: a car may cut the island there, leaving the road up to that far before the split for the branch (or
+/// the branch for the road up to that far past the merge), so a gate at the split itself, narrowed by other road
+/// nearby, let a cutting car by it 16 m off centre and never counted its lap (Twisty seed 1, br-pz5a.5). Where a mouth
+/// would reach into another fork, a set piece, a loop or past the finish, its gate stays at the span's end.
 fn move_gates(map: &mut Map) {
     let n = map.route.points.len();
-    let spans: Vec<(usize, usize)> = map
+    let xz: Vec<[f64; 2]> = map
+        .route
+        .points
+        .iter()
+        .map(|q| [f64::from(q.x) / 1000.0, f64::from(q.z) / 1000.0])
+        .collect();
+    // From route point `i`, the first point at least `m` metres on along the route (back for negative `m`).
+    let along = |i: usize, m: f64| {
+        let (mut j, mut d) = (i, 0.0);
+        while d < m.abs() {
+            let k = if m < 0.0 {
+                (j + n - 1) % n
+            } else {
+                (j + 1) % n
+            };
+            d += libm::hypot(xz[k][0] - xz[j][0], xz[k][1] - xz[j][1]);
+            j = k;
+            if j == i {
+                break;
+            }
+        }
+        j
+    };
+    let forks: Vec<Fork> = map.features.iter().filter_map(Fork::of).collect();
+    let others: Vec<(usize, usize)> = map
         .features
         .iter()
-        .filter_map(Fork::of)
+        .filter_map(jj_map::setpiece::GapLeap::of)
         .map(|d| (d.from as usize, d.to as usize))
+        .chain(
+            map.features
+                .iter()
+                .filter_map(jj_map::looping::LoopDesign::of)
+                .map(|l| (l.entry, l.exit)),
+        )
+        .collect();
+    let finish = map
+        .route
+        .gates
+        .iter()
+        .find(|g| g.finish)
+        .map(|g| g.at as usize);
+    let spans: Vec<(usize, usize)> = forks
+        .iter()
+        .enumerate()
+        .map(|(k, d)| {
+            let (a, b) = (d.from as usize, d.to as usize);
+            let end = d.limits().end_m.min(MOUTH_MAX_M);
+            let clear = |from: usize, to: usize| {
+                finish.is_none_or(|f| !within(n, from, to, f))
+                    && others.iter().all(|&(p, q)| {
+                        !within(n, p, q, from) && !within(n, p, q, to) && !within(n, from, to, p)
+                    })
+                    && forks.iter().enumerate().all(|(j, e)| {
+                        j == k || {
+                            let (p, q) = (e.from as usize, e.to as usize);
+                            !within(n, p, q, from)
+                                && !within(n, p, q, to)
+                                && !within(n, from, to, p)
+                        }
+                    })
+            };
+            let ma = along(a, -end);
+            let mb = along(b, end);
+            (
+                if clear(ma, a) { ma } else { a },
+                if clear(b, mb) { mb } else { b },
+            )
+        })
         .collect();
     let mut gates: Vec<Gate> = map
         .route
