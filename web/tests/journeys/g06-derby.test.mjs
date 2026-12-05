@@ -34,13 +34,19 @@ const frames = (host, list) => host.evaluate(async (list) => {
 }, list);
 const shot = async (page, name) => page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 80 });
 
-/** One car rams another: placed 12 m back along the line between them, at 20 m/s into it. */
+/** One car rams another: placed 12 m back along the line between them, at 20 m/s into it. When that spot is further from
+ *  the bowl's centre than the target (the rammer sits outboard of it, as when both are on the rim), it comes in from the
+ *  centre side along the target's radius instead: 12 m back the other way is over the wall (CI run 26145: car 4 placed at
+ *  r 48 m, outside the 42 m wall, and left there), and the journey is checking that the sim keeps cars in, not that a
+ *  teleport outside the bowl comes back. */
 const ram = (host, by, into) => host.evaluate(async ({ by, into }) => {
   const s = window.__jjTest;
   const o = await s.observe();
   const a = o.cars.find((c) => c.car === by), b = o.cars.find((c) => c.car === into);
-  const [dx, dz] = [b.position[0] - a.position[0], b.position[2] - a.position[2]];
-  const d = Math.hypot(dx, dz) || 1;
+  let [dx, dz] = [b.position[0] - a.position[0], b.position[2] - a.position[2]];
+  let d = Math.hypot(dx, dz) || 1;
+  const rb = Math.hypot(b.position[0], b.position[2]);
+  if (rb > 1 && Math.hypot(b.position[0] - (dx / d) * 12, b.position[2] - (dz / d) * 12) > rb) [dx, dz, d] = [b.position[0], b.position[2], rb];
   await s.command({ cmd: 'place', car: by, pose: { x: b.position[0] - (dx / d) * 12, y: b.position[1] + 0.3, z: b.position[2] - (dz / d) * 12, headingDeg: (Math.atan2(dx, dz) * 180) / Math.PI }, linvel: [(dx / d) * 20, 0, (dz / d) * 20] });
   await s.step(120);
 }, { by, into });
