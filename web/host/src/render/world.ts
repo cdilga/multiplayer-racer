@@ -496,7 +496,10 @@ export class World {
       const frame = decodeSnapshot(s.view);
       this.interp.push(frame);
       this.onSnapshotFrame(frame);
-      this.invalidate();
+      // Under the opaque Lobby a snapshot is not a visible change: the sim publishes one every step there too, and
+      // waking on each kept the covered world drawing every frame (CI run 26145: a SwiftShader host's main thread ran
+      // back-to-back 0.4-0.9 s frames in the Lobby and a Tracks-page click timed out after 30 s; br-15gd's cover).
+      if (!this.covered) this.invalidate();
       next(s);
     };
   }
