@@ -1,0 +1,337 @@
+{
+ "what": "live-room-capture.mjs, one race each, TV 1920x1080, 9 bots + 3 phones on autopilot; ticks at 120 Hz",
+ "tracks": [
+  {
+   "trackSeed": 37,
+   "commit": "c8cb67da",
+   "renderer": "ANGLE (NVIDIA, Vulkan 1.4.341 (NVIDIA NVIDIA GeForce RTX 2080 SUPER (0x00001E81)), NVIDIA)",
+   "liveSeconds": 103,
+   "load": {
+    "start": [
+     11.85,
+     20.7,
+     22.07
+    ],
+    "end": [
+     21.97,
+     21.66,
+     22.27
+    ]
+   },
+   "forks": [
+    {
+     "feature": 3,
+     "from": 612,
+     "to": 708,
+     "side": 1,
+     "onRight": true,
+     "cut": false,
+     "surface": "packed-dirt",
+     "branchM": 208.5,
+     "roadM": 240.1,
+     "shorter": "branch",
+     "goreM": 22.5
+    }
+   ],
+   "signs": 11,
+   "approaches": [
+    {
+     "car": 0,
+     "leadS": 4.66,
+     "cueWentUpAtM": 193,
+     "mpsThen": 38.6
+    },
+    {
+     "car": 2,
+     "leadS": 7.62,
+     "cueWentUpAtM": 203,
+     "mpsThen": 40.9
+    },
+    {
+     "car": 1,
+     "leadS": 5.16,
+     "cueWentUpAtM": 205,
+     "mpsThen": 41.1
+    }
+   ],
+   "wayOnShownS": [
+    0.576,
+    0.605,
+    0.528,
+    0.606,
+    0.645,
+    0.544,
+    0.509,
+    0.128,
+    0.416
+   ]
+  },
+  {
+   "trackSeed": 28,
+   "commit": "c8cb67da",
+   "renderer": "ANGLE (NVIDIA, Vulkan 1.4.341 (NVIDIA NVIDIA GeForce RTX 2080 SUPER (0x00001E81)), NVIDIA)",
+   "liveSeconds": 107,
+   "load": {
+    "start": [
+     21.97,
+     21.66,
+     22.27
+    ],
+    "end": [
+     27.57,
+     22.61,
+     22.45
+    ]
+   },
+   "forks": [
+    {
+     "feature": 8,
+     "from": 680,
+     "to": 707,
+     "side": 1,
+     "onRight": true,
+     "cut": true,
+     "surface": "gravel",
+     "branchM": 53.6,
+     "roadM": 67.5,
+     "shorter": "branch",
+     "goreM": 10.0
+    }
+   ],
+   "signs": 10,
+   "approaches": [
+    {
+     "car": 2,
+     "leadS": 5.69,
+     "cueWentUpAtM": 160,
+     "mpsThen": 32.1
+    },
+    {
+     "car": 0,
+     "leadS": 5.85,
+     "cueWentUpAtM": 160,
+     "mpsThen": 32.3
+    },
+    {
+     "car": 1,
+     "leadS": 6.43,
+     "cueWentUpAtM": 150,
+     "mpsThen": 15.4
+    }
+   ],
+   "wayOnShownS": [
+    0.447,
+    0.554,
+    0.448
+   ]
+  },
+  {
+   "trackSeed": 32,
+   "commit": "c8cb67da",
+   "renderer": "ANGLE (NVIDIA, Vulkan 1.4.341 (NVIDIA NVIDIA GeForce RTX 2080 SUPER (0x00001E81)), NVIDIA)",
+   "liveSeconds": 124,
+   "load": {
+    "start": [
+     27.57,
+     22.61,
+     22.45
+    ],
+    "end": [
+     16.91,
+     20.69,
+     21.78
+    ]
+   },
+   "forks": [
+    {
+     "feature": 0,
+     "from": 67,
+     "to": 95,
+     "side": -1,
+     "onRight": false,
+     "cut": true,
+     "surface": "gravel",
+     "branchM": 55.0,
+     "roadM": 70.0,
+     "shorter": "branch",
+     "goreM": 7.5
+    }
+   ],
+   "signs": 11,
+   "approaches": [
+    {
+     "car": 0,
+     "leadS": 9.01,
+     "cueWentUpAtM": 110,
+     "mpsThen": 0
+    },
+    {
+     "car": 1,
+     "leadS": 9.55,
+     "cueWentUpAtM": 117,
+     "mpsThen": 0
+    },
+    {
+     "car": 2,
+     "leadS": 9.82,
+     "cueWentUpAtM": 125,
+     "mpsThen": 0
+    },
+    {
+     "car": 2,
+     "leadS": 2.87,
+     "cueWentUpAtM": 27,
+     "mpsThen": 0
+    },
+    {
+     "car": 0,
+     "leadS": 8.34,
+     "cueWentUpAtM": 187,
+     "mpsThen": 37.9
+    },
+    {
+     "car": 2,
+     "leadS": 11.63,
+     "cueWentUpAtM": 170,
+     "mpsThen": 34.2
+    },
+    {
+     "car": 1,
+     "leadS": 7.92,
+     "cueWentUpAtM": 187,
+     "mpsThen": 37.6
+    }
+   ],
+   "wayOnShownS": [
+    0.558,
+    0.461,
+    0.672,
+    0.608,
+    0.527
+   ]
+  },
+  {
+   "trackSeed": 4,
+   "commit": "c8cb67da",
+   "renderer": "ANGLE (NVIDIA, Vulkan 1.4.341 (NVIDIA NVIDIA GeForce RTX 2080 SUPER (0x00001E81)), NVIDIA)",
+   "liveSeconds": 122,
+   "load": {
+    "start": [
+     16.91,
+     20.69,
+     21.78
+    ],
+    "end": [
+     20.77,
+     20.74,
+     21.61
+    ]
+   },
+   "forks": [
+    {
+     "feature": 3,
+     "from": 472,
+     "to": 564,
+     "side": 1,
+     "onRight": true,
+     "cut": false,
+     "surface": "packed-dirt",
+     "branchM": 186.1,
+     "roadM": 229.9,
+     "shorter": "branch",
+     "goreM": 22.5
+    }
+   ],
+   "signs": 11,
+   "approaches": [
+    {
+     "car": 0,
+     "leadS": 4.61,
+     "cueWentUpAtM": 180,
+     "mpsThen": 44
+    },
+    {
+     "car": 2,
+     "leadS": 4.42,
+     "cueWentUpAtM": 150,
+     "mpsThen": 24.5
+    },
+    {
+     "car": 1,
+     "leadS": 4.37,
+     "cueWentUpAtM": 177,
+     "mpsThen": 43.4
+    }
+   ],
+   "wayOnShownS": [
+    0.548,
+    0.591,
+    0.675,
+    0.12,
+    0.545,
+    0.528,
+    0.417,
+    0.64
+   ]
+  },
+  {
+   "trackSeed": 39,
+   "commit": "c8cb67da",
+   "renderer": "ANGLE (NVIDIA, Vulkan 1.4.341 (NVIDIA NVIDIA GeForce RTX 2080 SUPER (0x00001E81)), NVIDIA)",
+   "liveSeconds": 108,
+   "load": {
+    "start": [
+     20.77,
+     20.74,
+     21.61
+    ],
+    "end": [
+     17.51,
+     20.1,
+     21.28
+    ]
+   },
+   "forks": [
+    {
+     "feature": 1,
+     "from": 244,
+     "to": 356,
+     "side": -1,
+     "onRight": false,
+     "cut": false,
+     "surface": "gravel",
+     "branchM": 248.8,
+     "roadM": 279.9,
+     "shorter": "branch",
+     "goreM": 30.0
+    }
+   ],
+   "signs": 11,
+   "approaches": [
+    {
+     "car": 1,
+     "leadS": 8.07,
+     "cueWentUpAtM": 150,
+     "mpsThen": 22.3
+    },
+    {
+     "car": 2,
+     "leadS": 8.17,
+     "cueWentUpAtM": 150,
+     "mpsThen": 22.7
+    },
+    {
+     "car": 0,
+     "leadS": 8.33,
+     "cueWentUpAtM": 150,
+     "mpsThen": 21.6
+    }
+   ],
+   "wayOnShownS": [
+    0.531,
+    0.545,
+    0.516
+   ]
+  }
+ ]
+}

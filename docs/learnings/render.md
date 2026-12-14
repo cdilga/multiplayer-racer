@@ -40,3 +40,16 @@
 - Fix: optional `live-check.mjs --ready <CSS selector>`. The scratch adapter sets its marker only
   after the fixture reaches tick 960 and the renderer paints that tick. Judge every resulting image;
   a nonblank canvas alone does not prove the intended state. Do not raise arbitrary capture sleeps.
+
+## 2026-12-15 · Which side a fork leaves by, and what the aim does in a swing (br-654o.2.3)
+
+- jj-map's fork `side` (+1 "left of travel") is the generator's lateral sign, not the screen's: in the renderer's
+  right-handed, y-up world a driver heading `yaw` (atan2(dx, dz)) has their right at (-cos yaw, sin yaw), and a `side: 1`
+  branch is drawn on the right. Anything a player reads (signs, HUD arrows) takes the side from geometry
+  (`Wayfinder.forks[].onRight`); `web/host/tests/wayfinding.test.mjs` checks it against a three.js camera.
+- The chase's aim leads its heading spring (`lookYaw = want`). For a turn of half a circle (a spun car's chase turning to
+  the way on) that lead looks past the car and it leaves the tile until the spring catches up. While `wayOn` blends in
+  the aim rides the spring heading instead. Seen in lap-lines' missed-gate stills at c1063bc6 (the car at the tile's edge).
+- A per-frame "is the car spun" test flickers for cars tumbling over jumps and loops (runs of one-frame triggers in the
+  rig's log on tracks 28 and 4). It is debounced (`wayOn.afterS`) and left to the air camera while the body is steep.
+- The sim runs 120 ticks a second (`TICK_HZ`): tick spans from `forkApproaches()` divide by 120, not 60.

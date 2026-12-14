@@ -269,7 +269,7 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-guide { position: absolute; inset: 0; z-index: 3; pointer-events: none; font-size: var(--hud); }
 .hud-guide[hidden] { display: none; }
 .hud-guide svg { display: block; width: 1.9em; height: 1.9em; flex: none; fill: currentColor; stroke: var(--c-ink); stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke; }
-.hud-guide .g-way { position: absolute; top: 22%; font-size: .84em; display: flex; align-items: center; gap: .4em; max-width: 42%; box-sizing: border-box; padding: .25em .6em .3em .45em; background: var(--c-ink); color: var(--c-paper); border: .12em solid var(--c-ink); border-radius: .3em; box-shadow: 0 .18em 0 var(--c-ink); line-height: 1; }
+.hud-guide .g-way { position: absolute; top: 24.5%; font-size: .84em; display: flex; align-items: center; gap: .4em; max-width: 42%; box-sizing: border-box; padding: .25em .6em .3em .45em; background: var(--c-ink); color: var(--c-paper); border: .12em solid var(--c-ink); border-radius: .3em; box-shadow: 0 .18em 0 var(--c-ink); line-height: 1; }
 .hud-guide .g-way[data-shorter] { background: #ff7a1a; color: var(--c-ink); }
 .hud-guide .g-way[data-shorter] svg { fill: var(--c-paper); }
 .hud-guide .g-left { left: 2.2%; transform: rotate(-2deg); }
