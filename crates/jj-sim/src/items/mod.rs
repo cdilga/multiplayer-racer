@@ -174,6 +174,10 @@ pub struct Items {
     events: Vec<Event>,
     #[serde(default)]
     hits: Vec<Hit>,
+    /// br-654o.1.2.1: weapons that reached a car inside its hit shield and did nothing, once per effect and car. A
+    /// record like `hits`: not hashed, nothing in the sim reads it back.
+    #[serde(default)]
+    shielded: Vec<Hit>,
 }
 
 impl Default for Items {
@@ -184,6 +188,7 @@ impl Default for Items {
             next_effect: 1,
             events: Vec::new(),
             hits: Vec::new(),
+            shielded: Vec::new(),
         }
     }
 }
@@ -220,23 +225,45 @@ impl Items {
     /// Effect `effect` (a use already committed by car `by`) hit car `victim`: recorded with the use's owner and item, so
     /// the TV and the phones can say who hit whom with what. An effect that was never used here records nothing.
     pub fn note_hit(&mut self, tick: u64, effect: u64, by: u32, victim: u32) {
-        let Some(used) = self
+        if let Some(hit) = self.hit_record(tick, effect, by, victim) {
+            self.hits.push(hit);
+        }
+    }
+
+    /// Every weapon the hit shield refused this round, oldest first (br-654o.1.2.1).
+    pub fn shielded(&self) -> &[Hit] {
+        &self.shielded
+    }
+
+    /// Effect `effect` reached car `victim` inside its hit shield and did nothing: recorded once per effect and car (a
+    /// puddle or a flight overlaps a car for many ticks), so the TV can say the hit was refused.
+    pub fn note_shielded(&mut self, tick: u64, effect: u64, by: u32, victim: u32) {
+        if self
+            .shielded
+            .iter()
+            .any(|h| h.effect == effect && h.victim == victim)
+        {
+            return;
+        }
+        if let Some(hit) = self.hit_record(tick, effect, by, victim) {
+            self.shielded.push(hit);
+        }
+    }
+
+    fn hit_record(&self, tick: u64, effect: u64, by: u32, victim: u32) -> Option<Hit> {
+        let used = self
             .events
             .iter()
             .rev()
-            .find(|e| e.effect == effect && matches!(e.kind, EventKind::Used { .. }))
-            .copied()
-        else {
-            return;
-        };
-        self.hits.push(Hit {
+            .find(|e| e.effect == effect && matches!(e.kind, EventKind::Used { .. }))?;
+        Some(Hit {
             tick,
             owner: used.owner,
             by,
             effect,
             item: used.item,
             victim,
-        });
+        })
     }
 
     /// Only success consumes the caller's pickup. A full queue or protection leaves it available.

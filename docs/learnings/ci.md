@@ -350,3 +350,16 @@ Both batches were read failure by failure. 30112 (973cfeda, before the item chan
   `scripts/ci/durations.json`. A slot at three times its learned seconds is a starved host; read assertions only for the
   slots that ran at their usual speed. eris's sshd refuses a burst of connections (about six in half a minute): send
   files and run in one `ssh`.
+
+## 30173 (fd910701), the first batch with the slot gate, read at 05:24Z on 14 Dec (MistyHill, br-654o.1.2.1)
+
+- **No image, so no preview after `v02-b87cb9a2`:** `image` (jammers-docker-truenas) died at 10 min with
+  `rustc interrupted by SIGSEGV` compiling asupersync in the release build. Infrastructure, not code; the runs for
+  2bbbb49a and 6b712260 were cancelled by later pushes, so nothing carrying br-654o.1.2's fixes had been published.
+- **rust-lint, real:** cargo deny `error[yanked]` on pin-project-lite 0.2.17 and serde, serde_core, serde_derive
+  1.0.229. Fixed forward: `cargo update -p` of those four (0.2.19, 1.0.230).
+- **browser (9) on truenas-ci:** checkout failed in a minute, `packed object … is corrupt` in the runner's clone (the
+  other jobs on the same runner cloned cleanly). If it repeats, the Gitea repair recipe above applies.
+- **The gate works and triton is still slow:** `slot-gate: slot 4 has turn 3 of 4, waited 0 s`, then
+  fl03-1-scenes took 252 s; browser 3, 4 and 11 failed on triton-ci after 31 to 47 min and 5 to 8 were still running
+  at 60 min. Not read further: no repair was claimed here (`pickup.py --claim` said `running`).

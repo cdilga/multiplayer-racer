@@ -5997,4 +5997,48 @@ fn a_weapon_use_and_its_hit_reach_the_tv_and_both_phones() {
         !h.sim.hit_shielded(b) && !shielded(&h, b),
         "the mark ends with the shield"
     );
+    // br-654o.1.2.1: a second thong flung at the car while its shield is up flies through it, and the TV hears that
+    // refusal once (who threw what at whom), so a weapon that does nothing is explained.
+    let tv_events = |h: &mut Host, ticks: u32, stop_at_hit: bool| {
+        let mut events = Vec::new();
+        for _ in 0..ticks {
+            h.step_one();
+            while let Some(m) = h.next_message() {
+                if let SimToMain::Events { batch } = m {
+                    events.extend(batch);
+                }
+            }
+            if stop_at_hit && events.iter().any(|e| matches!(e, SimEvent::ItemHit { .. })) {
+                break;
+            }
+        }
+        events
+    };
+    let fling = |h: &mut Host| {
+        h.sim.place_car(a, at(0.0), 0.0, [0.0; 3]);
+        h.sim.place_car(b, at(18.0), 0.0, [0.0; 3]);
+        h.sim.pickup_item(a, thrower, ItemId::Thong).unwrap();
+        assert!(h.sim.utility(a, jj_sim::UtilityKind::Forward));
+    };
+    fling(&mut h);
+    let first = tv_events(&mut h, 240, true);
+    assert!(
+        first.iter().any(|e| matches!(e, SimEvent::ItemHit { .. })),
+        "the first thong lands: {first:?}"
+    );
+    fling(&mut h);
+    let second = tv_events(&mut h, 120, false);
+    let refused: Vec<_> = second
+        .iter()
+        .filter(|e| matches!(e, SimEvent::ItemShielded { .. } | SimEvent::ItemHit { .. }))
+        .collect();
+    assert_eq!(
+        refused,
+        [&SimEvent::ItemShielded {
+            by: a.0,
+            victim: b.0,
+            item: ItemId::Thong,
+        }],
+        "the shield refuses the second thong, once, and nothing lands: {second:?}"
+    );
 }

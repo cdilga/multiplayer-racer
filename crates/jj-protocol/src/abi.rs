@@ -394,6 +394,13 @@ pub enum SimEvent {
         victim: u32,
         item: crate::items::ItemId,
     },
+    /// br-654o.1.2.1: car `by`'s `item` reached car `victim` inside its 3 s hit shield and did nothing: the TV says so
+    /// over both cars, so a weapon that does nothing is explained. Once per use and car.
+    ItemShielded {
+        by: u32,
+        victim: u32,
+        item: crate::items::ItemId,
+    },
 }
 
 /// How a landing went (R129, R16): clean boosts, OK costs nothing, bad loses speed, a crash is righted.

@@ -50,6 +50,11 @@ export function hitText(item: ItemId, by: string, victim: string): { shooter: st
   return { shooter: `${verb} ${victim}!`, victim: `${verb} BY ${by}` };
 }
 
+/** br-654o.1.2.1: the TV's callouts for a weapon the hit shield refused: over the thrower and over the shielded car. */
+export function shieldedText(by: string, victim: string): { shooter: string; victim: string } {
+  return { shooter: `NO HIT · ${victim} SHIELDED`, victim: `SHIELD HELD · ${by}` };
+}
+
 /** br-pz5a.3: the one action that fires the held item, in the player's own controls: a flick of the right stick, or the
  *  Buttons layout's Fire (Drop for an item that goes behind). */
 export function fireHint(item: ItemId, buttons: boolean): string {

@@ -126,6 +126,18 @@ impl Sim {
         }
     }
 
+    /// A weapon (item effect `effect`, car `by`'s) reached car `j` and did nothing because `j` is inside its hit shield:
+    /// the item ledger notes it (br-654o.1.2.1), so a weapon that does nothing can be explained. Protection and a finished
+    /// car are not the shield and note nothing.
+    pub(super) fn note_shielded(&mut self, effect: u64, by: u32, j: usize) {
+        if self.tick < self.cars[j].hit_shield_until
+            && self.cars[j].protected_since.is_none()
+            && !self.race.is_finished(j as u32)
+        {
+            self.items.note_shielded(self.tick, effect, by, j as u32);
+        }
+    }
+
     /// Whether a weapon may hit car `j` now: never a protected or finished car, nor one a weapon hit in the last
     /// `HIT_SHIELD_TICKS` (br-654o.1), and a sanga'd one at `sanga` of it.
     fn weapon_scale(&self, j: usize, sanga: f32) -> Option<f32> {
@@ -150,6 +162,7 @@ impl Sim {
     pub(super) fn spring_esky(&mut self, effect: u64, by: u32, j: usize) {
         use crate::items::esky;
         let Some(scale) = self.weapon_scale(j, esky::SANGA_SCALE) else {
+            self.note_shielded(effect, by, j);
             return;
         };
         let (q, mass, v, w) = {
@@ -297,6 +310,13 @@ impl Sim {
                 continue;
             }
             let Some(scale) = self.weapon_scale(j, bunger::SANGA_SCALE) else {
+                let q = self.world.bodies[self.cars[j].body].position().translation;
+                if libm::hypotf(q.x - p.x, q.z - p.z) < bunger::BLAST_RADIUS_M
+                    && (q.y - p.y).abs() <= bunger::BLAST_REACH_Y_M
+                {
+                    let effect = self.bungers[k].effect;
+                    self.note_shielded(effect, by, j);
+                }
                 continue;
             };
             let (q, mass) = {
@@ -663,6 +683,16 @@ impl Sim {
             if tick < t.armed_at {
                 continue;
             }
+            // A car inside its hit shield is flown through: the ledger notes the refusal.
+            for j in 0..self.cars.len() {
+                let q = self.world.bodies[self.cars[j].body].position().translation;
+                if j as u32 != t.car
+                    && libm::hypotf(q.x - next.x, q.z - next.z) <= thong::HIT_RADIUS_M
+                    && (q.y - next.y).abs() <= thong::HIT_REACH_Y_M
+                {
+                    self.note_shielded(t.effect, t.car, j);
+                }
+            }
             // The first rival it reaches (its target or one in the way), lowest car index first on a tie.
             let Some(j) = (0..self.cars.len()).find(|&j| {
                 if j as u32 == t.car || self.weapon_scale(j, 1.0).is_none() {
@@ -809,6 +839,12 @@ impl Sim {
                     continue;
                 }
                 let Some(scale) = self.weapon_scale(j, pie::SANGA_SCALE) else {
+                    let q = self.world.bodies[self.cars[j].body].position().translation;
+                    if libm::hypotf(q.x - p.x, q.z - p.z) <= pie::RADIUS_M
+                        && (q.y - p.y).abs() <= pie::REACH_Y_M
+                    {
+                        self.note_shielded(effect, by, j);
+                    }
                     continue;
                 };
                 let (q, mass, v, w, rot) = {

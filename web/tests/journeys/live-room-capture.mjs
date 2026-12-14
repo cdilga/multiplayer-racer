@@ -1,23 +1,28 @@
 // br-654o.1.2.1: stills of a real room playing in real time, taken when things happen instead of on a timer. A TV
 // (1920x1080), bots added from the Host menu (they use items on their own), and three phones through the real Join page
-// (915x412, 412x915, 375x667). The clock is never held: a held clock makes phone input stale and the host takes the cars.
-// A watcher on the host page reads the room's own surfaces (__jjRoom.view(), __jjRoom.events(), __jjTest.observe(),
-// __jjPrepare.mapInfo()) and reports each fact: a phase change, an item drawn, used (`used:<item>`), landing
-// (`hit:<item>`), a hit refused by the 3 s shield (`refused`), a place won or lost, a lap, the final lap, a missed gate
-// and the way back, a finish, the results, and a phone's car nearing a fork, bridge, jump or loop. Each kind is stilled a
-// few times (JJ_LIVE_PER) and then left alone: the TV, the tile of each of our phones' seats it involves at the TV's own
-// pixels, and those phones. `captures.jsonl` says what each still shows (the tile's and the phone's own words),
-// `events.jsonl` every fact with its time, `summary.json` the counts (which items were used, which landed).
+// (915x412, 412x915, 375x667). The room runs live: nothing is staged or stepped. A watcher on the host page reads the
+// room's own surfaces (__jjRoom.view(), __jjRoom.events(), __jjTest.observe(), __jjPrepare.mapInfo()) and reports each
+// fact: a phase change, an item drawn, used (`used:<item>`), landing (`hit:<item>`), a hit refused by the 3 s shield
+// (`refused`), a place won or lost, a lap, the final lap, a missed gate and the way back, a finish, the results, a derby
+// hit, and a phone's car nearing a fork, bridge, jump or loop. Each kind is stilled a few times (JJ_LIVE_PER) and then
+// left alone: the phones of ours it involves, their seats' TV tiles at the TV's own pixels, or the whole TV.
+//
+// The watcher pauses the sim's clock the moment a fact it will still arrives and the script lets it go once the stills
+// are taken (software WebGL takes seconds to draw a 1080p frame of twelve cars, so an unpaused still shows the room
+// seconds after the fact). Between facts the room runs in real time; follow-up stills ("the flight 0.7 s later", "the
+// shield 1.3 s after the hit") are counted in sim ticks. `captures.jsonl` says what each still shows (the tile's and the
+// phone's own words), `events.jsonl` every fact with its time, `summary.json` the counts (which items were used, which
+// landed) and the machine's load.
 //
 // The phones' cars are driven by the sim's autopilot (the test surface's command, at full pace) and fire what they hold
-// through the test surface's `utility` command 1.4 s after it arrives, so the phone's own toasts and chip are real while
-// nobody has to steer. The phones nudge their throttle every few seconds so the host never calls them idle.
+// through the test surface's `utility` command about 1.4 s after it arrives, so the phones' own toasts and chips are
+// real while nobody has to steer. The phones nudge their throttle every few seconds so the host never calls them idle.
 //
 //   JJ_CAPTURE_DIR=<dir> node web/tests/journeys/live-room-capture.mjs
 //   JJ_BASE_URL=https://jammers-preview.dilger.dev/p/<id>/   a published preview instead of a local build
-//   JJ_LIVE_ROUNDS=race:5,race:20,race:17,derby:3            mode:session seed (a track's seed is that plus its preparation id)
-//   JJ_LIVE_BOTS=9 JJ_LIVE_LAPS=2 JJ_LIVE_PER=2 JJ_LIVE_MAX_S=300 JJ_LIVE_DERBY_MS=75000
-//   JJ_CHROMIUM_GPU=1                                        eris's GPU instead of SwiftShader (web/tests/journeys/lib/chromium.mjs)
+//   JJ_LIVE_ROUNDS=race:3,race:28,race:27,derby:3            mode:session seed (a track's seed is that plus its
+//                                                            preparation id; `jj procgen --seed N --mix` names its features)
+//   JJ_LIVE_BOTS=9 JJ_LIVE_LAPS=2 JJ_LIVE_PER=2 JJ_LIVE_MAX_S=420 JJ_LIVE_DERBY_MS=75000
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { join } from 'node:path';
@@ -32,17 +37,20 @@ const BASE = '/p/live-room/';
 const remote = process.env.JJ_BASE_URL ? `${process.env.JJ_BASE_URL.replace(/\/$/, '')}/` : null;
 const server = remote ? null : await serve(process.env.JJ_DIST ?? build('./', 'live-room'), BASE, { JJ_STUN_URLS: '' });
 const base = remote ?? `${server.origin}${BASE}`;
-const ROUNDS = (process.env.JJ_LIVE_ROUNDS ?? 'race:5,race:20,race:17,derby:3').split(',').map((r) => r.split(':'));
+const ROUNDS = (process.env.JJ_LIVE_ROUNDS ?? 'race:3,race:28,race:27,derby:3').split(',').map((r) => r.split(':'));
 const BOTS = Number(process.env.JJ_LIVE_BOTS ?? 9);
 const LAPS = Number(process.env.JJ_LIVE_LAPS ?? 2);
 const PER = Number(process.env.JJ_LIVE_PER ?? 2);
-const MAX_S = Number(process.env.JJ_LIVE_MAX_S ?? 300);
+const MAX_S = Number(process.env.JJ_LIVE_MAX_S ?? 420);
 const DERBY_MS = Number(process.env.JJ_LIVE_DERBY_MS ?? 75_000);
 const PHONES = [['Davo', 915, 412], ['Shazza', 412, 915], ['Kev', 375, 667]];
 /** Which way each item is fired (web/shared/src/items.ts `aim`): these two drop behind, the rest go forward. */
 const DROPPED = new Set(['esky', 'pie']);
 /** Track features a first-timer has to read: stilled as one of our cars comes up to each. */
 const FEATURES = ['fork', 'bridge', 'jump', 'loop', 'creek-dip', 'whoops'];
+/** Facts the watcher pauses the clock for (the script lets it go after its stills, or at once if it takes none). */
+const PAUSE_FOR = '^(used:|hit:|refused|inventory|overtake|passed|lap|final-lap|finished|missed-gate|back-on-course|takedown|wrecked|landed:Crash|derby-hit|near:|results|later:|phase:(Countdown|Running|Intermission))';
+const TICKS_PER_S = 60;
 
 const browser = await chromium.launch({ args: chromiumArgs, channel: process.env.JJ_CHROMIUM_CHANNEL || undefined });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -53,17 +61,26 @@ const errors = [];
 const itemQuota = new Map();
 const summary = { base, load: { start: loadavg() }, rounds: [] };
 
-/** Runs on the host page: reports each fact once through `window.__jjLive(json)`. */
-function watchRoom({ features: kinds }) {
-  const fire = (kind, d = {}) => window.__jjLive(JSON.stringify({ kind, ...d }));
+/** Runs on the host page: reports each fact once through `window.__jjLive(json)`, pausing the clock for the ones to still. */
+function watchRoom({ features: kinds, pauseFor }) {
+  const pause = new RegExp(pauseFor);
+  const fire = (kind, d = {}) => {
+    if (pause.test(kind)) void window.__jjTest.hold(true);
+    window.__jjLive(JSON.stringify({ kind, ...d }));
+  };
   const seen = new WeakSet();
   const seats = new Map();
   const near = new Set();
+  const due = [];
   let phase = null;
   let results = false;
-  let refused = 0;
   let busy = false;
   let described = false;
+  /** A follow-up fact `ticks` of sim time from now (the clock may pause in between). */
+  window.__jjLiveAfter = async (ticks, kind, detail) => {
+    const { tick } = await window.__jjTest.observe();
+    due.push({ tick: tick + ticks, kind, detail });
+  };
   const NAMES = { MissedGate: 'missed-gate', BackOnCourse: 'back-on-course', Takedown: 'takedown', Wrecked: 'wrecked', IdleCue: 'idle-cue' };
   setInterval(() => {
     const v = window.__jjRoom?.view();
@@ -79,13 +96,14 @@ function watchRoom({ features: kinds }) {
       const d = e.event[name];
       if (name === 'ItemUsed') fire(`used:${d.item}`, { car: d.car, forward: d.forward });
       else if (name === 'ItemHit') fire(`hit:${d.item}`, { by: d.by, victim: d.victim });
+      else if (name === 'ItemShielded') fire('refused', { by: d.by, victim: d.victim, item: d.item });
       else if (name === 'Landed') fire(`landed:${d.tier}`, { car: d.car });
       else if (name === 'StartLaunch') fire(`launch:${d.outcome}`, { seat: d.seat });
       else if (NAMES[name]) fire(NAMES[name], { car: d.car ?? d.attacker ?? null, seat: d.seat ?? null });
     }
     for (const s of v.seats) {
       if (s.car === null) continue;
-      const now = { position: s.position, laps: s.laps, finished: s.finished, items: s.inventory ? JSON.stringify(s.inventory) : '', autopilot: !!s.autopilot };
+      const now = { position: s.position, laps: s.laps, finished: s.finished, items: s.inventory ? JSON.stringify(s.inventory) : '', autopilot: !!s.autopilot, derbyHit: s.derby?.hit?.seq ?? null };
       const was = seats.get(s.seat);
       seats.set(s.seat, now);
       if (!was) continue;
@@ -95,12 +113,13 @@ function watchRoom({ features: kinds }) {
       else if (now.laps !== null && was.laps !== null && now.laps > was.laps) fire(now.laps + 1 >= v.laps ? 'final-lap' : 'lap', { ...who, laps: now.laps, of: v.laps });
       if (now.items !== was.items && s.inventory) fire('inventory', { ...who, inventory: s.inventory });
       if (now.autopilot !== was.autopilot) fire('autopilot', { ...who, on: now.autopilot });
+      if (now.derbyHit !== null && now.derbyHit !== was.derbyHit) fire('derby-hit', { ...who, hit: s.derby.hit, rank: s.derby.rank });
     }
     if (v.results && !results) fire('results', { rows: v.results.length });
     results = !!v.results;
   }, 100);
   setInterval(async () => {
-    if (busy || phase !== 'Running') return;
+    if (busy || (phase !== 'Running' && due.length === 0)) return;
     busy = true;
     try {
       const o = await window.__jjTest.observe();
@@ -108,10 +127,11 @@ function watchRoom({ features: kinds }) {
         described = true;
         fire('observe', { car: Object.keys(o.cars[0] ?? {}), items: Object.keys(o.items ?? {}), cars: o.cars.length });
       }
-      // A hit the 3 s shield refused, where the sim records one (`items.refused`).
-      const list = o.items?.refused ?? [];
-      for (const r of list.slice(refused)) fire('refused', { by: r.by, victim: r.victim, item: r.item });
-      refused = list.length;
+      for (let k = due.length - 1; k >= 0; k--) {
+        if (o.tick < due[k].tick) continue;
+        const [d] = due.splice(k, 1);
+        fire(d.kind, d.detail);
+      }
       const info = window.__jjPrepare?.mapInfo?.();
       for (const car of window.__jjLiveCars ?? []) {
         const at = o.cars.find((c) => c.car === car)?.position;
@@ -128,7 +148,7 @@ function watchRoom({ features: kinds }) {
       // A round that ends mid-call: the next tick asks again.
     }
     busy = false;
-  }, 400);
+  }, 150);
 }
 
 async function joinPhones(url) {
@@ -156,6 +176,7 @@ async function round(mode, seed) {
   const say = (line) => console.log(`[${tag}] ${line}`);
   const host = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
   host.on('pageerror', (e) => errors.push(`host: ${e.message}`));
+  host.on('console', (m) => { if (m.type() === 'error') errors.push(`host console: ${m.text().slice(0, 300)}`); });
   const tally = {};
   const quota = new Map();
   const take = (key, n, counts = quota) => {
@@ -170,6 +191,7 @@ async function round(mode, seed) {
   let queued = 0;
   let chain = Promise.resolve();
   let over = false;
+  const hold = (on) => host.evaluate((on) => window.__jjTest?.hold(on), on).catch(() => {});
   const shot = (page, name, clip) => page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 62, ...(clip ? { clip } : {}) });
   const tileOf = (p) => host.evaluate((n) => {
     const t = [...document.querySelectorAll('.hud-tile')].find((x) => x.textContent.includes(n));
@@ -181,75 +203,90 @@ async function round(mode, seed) {
       const e = document.querySelector(sel);
       return e && !e.hidden && e.getClientRects().length ? e.innerText.replace(/\s+/g, ' ').trim() : null;
     };
-    return { toast: text('[data-hud=item-toast]'), chip: text('[data-hud=item]'), pos: text('[data-hud=pos]'), buff: text('[data-hud=buff]'), screen: (document.querySelector('.screen.play') ?? document.body).innerText.replace(/\s+/g, ' ').trim().slice(0, 200) };
+    return { toast: text('[data-hud=item-toast]'), chip: text('[data-hud=item]'), pos: text('[data-hud=pos]'), buff: text('[data-hud=buff]') };
   });
-  /** One still job: the tiles and phones of `who` (our phones it involves), then the whole TV when `tv`. */
+  /** One still job, with the clock paused: the phones of `who` (their toasts last 1.6 s), their TV tiles, then the whole
+   *  TV when `tv`. The clock runs again once no job is left. */
   const still = (kind, fact, who, tv) => {
     if (over) return;
-    if (queued > 3 && !/^(phase|results)/.test(kind)) return void record('events.jsonl', { tag, dropped: kind });
     queued++;
     const id = `${tag}-${String(++seq).padStart(3, '0')}-${kind.replace(/[^a-z0-9-]+/gi, '_')}`;
     const at = startedAt ? +((Date.now() - startedAt) / 1000).toFixed(1) : null;
     chain = chain.then(async () => {
+      await hold(true);
       const row = { id, kind, at, fact, tiles: {}, phones: {} };
+      await Promise.all(who.map(async (p) => {
+        row.phones[p.name] = await phoneWords(p);
+        await shot(p.page, `${id}-phone-${p.name}-${p.size}`);
+      }));
       for (const p of who) {
         const t = await tileOf(p);
         if (!t) continue;
         await shot(host, `${id}-tile-${p.name}`, t.clip);
         row.tiles[p.name] = t.words;
       }
-      await Promise.all(who.map(async (p) => {
-        row.phones[p.name] = await phoneWords(p);
-        await shot(p.page, `${id}-phone-${p.name}-${p.size}`);
-      }));
       if (tv) await shot(host, `${id}-tv`);
       record('captures.jsonl', row);
-    }).catch((e) => record('events.jsonl', { tag, failed: id, why: String(e.message).slice(0, 160) })).finally(() => { queued--; });
+    }).catch((e) => record('events.jsonl', { tag, failed: id, why: String(e.message).slice(0, 160) })).finally(() => {
+      queued--;
+      if (queued === 0) void hold(false);
+    });
   };
-  const later = (ms, fn) => setTimeout(() => { if (!over) fn(); }, ms);
+  /** `fact` again as `later:<name>`, `ms` of sim time from now. */
+  const later = (ms, name, fact) => host.evaluate(([ticks, kind, detail]) => window.__jjLiveAfter(ticks, kind, detail), [Math.round((ms / 1000) * TICKS_PER_S), `later:${name}`, fact]).catch(() => {});
   const ours = (...cars) => phones.filter((p) => p.car !== null && cars.includes(p.car));
+  const involved = (f) => (f.seat !== undefined && f.seat !== null ? phones.filter((p) => p.seat === f.seat) : ours(f.car, f.by, f.victim));
+  const bare = ({ kind: _kind, ...rest }) => rest;
 
   const onFact = (f) => {
     const { kind } = f;
     tally[kind] = (tally[kind] ?? 0) + 1;
     record('events.jsonl', { tag, at: startedAt ? +((Date.now() - startedAt) / 1000).toFixed(1) : null, ...f });
     if (kind === 'phase:Running' && !startedAt) startedAt = Date.now();
-    if (kind.startsWith('phase:')) {
+    const before = queued;
+    if (kind.startsWith('later:')) {
+      const name = kind.slice(6);
+      const who = /^(countdown|just-started|after-results)/.test(name) ? phones : involved(f);
+      still(name, f, who, who.length === 0 || who.length === phones.length);
+    } else if (kind.startsWith('phase:')) {
       if (take(kind, 1)) still(kind, f, phones, true);
-      if (kind === 'phase:Countdown') later(1600, () => still('countdown-later', f, phones.slice(0, 1), true));
-      if (kind === 'phase:Running') later(2500, () => still('just-started', f, phones, true));
-      if (kind === 'phase:Intermission') for (const ms of [5000, 12_000]) later(ms, () => still(`after-results-${ms / 1000}s`, f, phones.slice(0, 2), true));
-      return;
-    }
-    if (kind.startsWith('used:') || kind.startsWith('hit:') || kind === 'refused') {
+      if (kind === 'phase:Countdown') later(1600, 'countdown', bare(f));
+      if (kind === 'phase:Running') later(2500, 'just-started', bare(f));
+      if (kind === 'phase:Intermission') for (const ms of [5000, 12_000]) later(ms, `after-results-${ms / 1000}s`, bare(f));
+    } else if (kind.startsWith('used:') || kind.startsWith('hit:') || kind === 'refused') {
       const who = ours(f.car, f.by, f.victim);
       const mine = who.length > 0;
-      if (!take(`${kind}:${mine}`, mine ? PER : 1, itemQuota)) return;
-      still(kind, f, who, true);
-      // The flight or the buff a moment later, and for a hit the shield while it is up.
-      if (kind.startsWith('used:')) later(700, () => still(`${kind}-later`, f, who, !mine));
-      if (kind.startsWith('hit:')) later(1300, () => still(`shield-after-${kind}`, f, who, !mine));
-      return;
-    }
-    if (kind === 'inventory') {
+      if (take(`${kind}:${mine}`, mine ? PER : 1, itemQuota)) {
+        still(kind, f, who, !mine);
+        // The flight or the buff a moment later, and for a hit the shield while it is up (ours only).
+        if (mine && kind.startsWith('used:')) later(700, `${kind}-flight`, bare(f));
+        if (mine && kind.startsWith('hit:')) later(1300, `shield-after-${kind}`, bare(f));
+      }
+    } else if (kind === 'inventory') {
       const p = phones.find((x) => x.seat === f.seat);
-      if (p && take(kind, PER + 1)) still('drawn', f, [p], false);
-      return;
+      if (p && (f.inventory.front || f.inventory.back) && take(kind, PER)) still('drawn', f, [p], false);
+    } else {
+      const limits = { overtake: PER, passed: PER, lap: 1, 'final-lap': PER, finished: PER, 'missed-gate': PER, 'back-on-course': PER, takedown: PER, wrecked: PER, 'landed:Crash': PER, 'derby-hit': PER + 1, 'idle-cue': 1, results: 1 };
+      if (kind.startsWith('near:')) limits[kind] = PER;
+      if (kind in limits && take(kind, limits[kind])) {
+        const who = kind === 'results' ? phones : involved(f);
+        // A bot's own fall or wreck is only worth the whole TV; ours get the tile and the phone too.
+        still(kind, f, who, who.length === 0 || /^(results|finished|final-lap)/.test(kind));
+        if (kind === 'missed-gate' || kind === 'landed:Crash' || kind === 'wrecked') later(1500, `${kind}-after`, bare(f));
+      }
     }
-    const limits = { overtake: PER + 1, passed: PER + 1, lap: PER, 'final-lap': PER, finished: PER + 1, 'missed-gate': PER + 1, 'back-on-course': PER, takedown: PER, wrecked: PER, 'landed:Crash': PER, 'landed:Bad': 1, 'idle-cue': 1, autopilot: 1, results: 1 };
-    if (kind.startsWith('near:')) limits[kind] = PER;
-    if (!(kind in limits) || !take(kind, limits[kind])) return;
-    const who = kind === 'results' ? phones : f.seat !== undefined && f.seat !== null ? phones.filter((p) => p.seat === f.seat) : ours(f.car);
-    // A bot's own fall or wreck is only worth the whole TV; ours get the tile and the phone too.
-    still(kind, f, who, who.length === 0 || /^(results|finished|final-lap|near:)/.test(kind));
-    if (kind === 'missed-gate' || kind === 'landed:Crash' || kind === 'wrecked') later(1500, () => still(`${kind}-later`, f, who, who.length === 0));
+    // The watcher paused the clock for this fact; if it gets no still and none is running, the room goes on.
+    if (queued === 0 && before === 0) void hold(false);
   };
 
   await host.exposeFunction('__jjLive', (json) => onFact(JSON.parse(json)));
   const query = mode === 'derby' ? `&mode=derby&derbyMs=${DERBY_MS}` : `&laps=${LAPS}`;
   await host.goto(`${base}host?room&test=live&seed=${seed}${query}`);
-  await wait(host, () => window.__jjNet?.code() && window.__jjRoom?.view()?.phase === 'Lobby');
-  await host.evaluate(watchRoom, { features: FEATURES });
+  await wait(host, () => window.__jjNet?.code() && window.__jjRoom?.view()?.phase === 'Lobby').catch(async (e) => {
+    await host.screenshot({ path: join(out, `${tag}-no-lobby.jpg`), type: 'jpeg', quality: 60 }).catch(() => {});
+    throw new Error(`[${tag}] the host never reached the Lobby (${e.message.split('\n')[0]}); page said: ${errors.join(' | ') || 'nothing'}`);
+  });
+  await host.evaluate(watchRoom, { features: FEATURES, pauseFor: PAUSE_FOR });
   if (BOTS > 0) {
     await host.getByRole('button', { name: 'Host menu', exact: true }).click();
     await host.getByRole('button', { name: 'Bots', exact: true }).click();
@@ -261,9 +298,10 @@ async function round(mode, seed) {
     await host.getByRole('button', { name: 'Close', exact: true }).click();
   }
   phones = await joinPhones(await host.evaluate(() => window.__jjNet.joinUrl()));
-  still('lobby', {}, phones.slice(0, 1), true);
+  still('lobby', {}, phones, true);
+  await chain;
   for (const p of phones) await p.page.getByRole('button', { name: /^Ready/ }).click();
-  await wait(host, () => window.__jjRoom.view().phase === 'Running', undefined, 240_000);
+  await wait(host, () => window.__jjRoom.view().phase === 'Running', undefined, 300_000);
   await host.evaluate(() => window.__jjTest.command({ cmd: 'autopilot', on: true }));
   const seated = await host.evaluate(() => window.__jjRoom.view().seats.map((s) => ({ name: s.name, seat: s.seat, car: s.car })));
   for (const p of phones) Object.assign(p, seated.find((s) => s.name === p.name));
@@ -271,17 +309,17 @@ async function round(mode, seed) {
   const track = await host.evaluate(() => ({ made: window.__jjPrepare?.current?.() ?? null, features: (window.__jjPrepare?.mapInfo?.()?.features ?? []).map((f) => f.kind) }));
   say(`running: ${phones.map((p) => `${p.name} seat ${p.seat} car ${p.car}`).join(', ')}; track ${JSON.stringify(track)}`);
 
-  // Our phones' cars use what they hold 1.4 s after it arrives (long enough for the draw to be stilled), and the phones
+  // Our phones' cars use what they hold about 1.4 s after it arrives (so the draw is stilled first), and the phones
   // touch their throttle now and then so the host never cues them as idle.
   let beat = 0;
   const driver = setInterval(async () => {
-    if (over) return;
+    if (over || queued > 0) return;
     try {
       const view = await host.evaluate(() => window.__jjRoom.view().seats.map((s) => ({ seat: s.seat, inventory: s.inventory ?? null })));
       for (const p of phones) {
         const held = JSON.stringify(view.find((s) => s.seat === p.seat)?.inventory ?? null);
         if (held !== p.held) Object.assign(p, { held, heldSince: Date.now() });
-        const item = /"(tinnie|sanga|esky|roo-bar|bunger|magpie|thong|pie|boomerang)"/.exec(held)?.[1];
+        const item = /"front":"([a-z-]+)"/.exec(held)?.[1];
         if (item && Date.now() - p.heldSince > 1400) {
           p.heldSince = Date.now() + 1100;
           await host.evaluate(([car, forward]) => window.__jjTest.command({ cmd: 'utility', car, forward }), [p.car, !DROPPED.has(item)]);
@@ -297,19 +335,28 @@ async function round(mode, seed) {
     }
   }, 500);
 
-  const ended = await wait(host, () => ['Intermission', 'Lobby', 'Disbanded'].includes(window.__jjRoom.view().phase), undefined, MAX_S * 1000).then(() => true, () => false);
-  if (!ended) {
-    say(`not over after ${MAX_S} s: ending the round from the host`);
-    await host.evaluate(() => window.__jjRoom.end());
-    await wait(host, () => window.__jjRoom.view().phase === 'Intermission', undefined, 60_000).catch(() => {});
+  // The round is over when the results have been up long enough for their follow-up stills. Pauses stretch the wall
+  // clock, so the cap counts unpaused seconds.
+  let live = 0;
+  let resultsFor = 0;
+  let ended = true;
+  while (resultsFor < 16) {
+    await sleep(1000);
+    if (queued > 0) continue;
+    const phase = await host.evaluate(() => window.__jjRoom.view().phase).catch(() => 'Disbanded');
+    if (phase === 'Intermission' || phase === 'Lobby' || phase === 'Disbanded') resultsFor++;
+    else if (++live === MAX_S) {
+      ended = false;
+      say(`not over after ${MAX_S} unpaused seconds: ending the round from the host`);
+      await host.evaluate(() => window.__jjRoom.end());
+    } else if (live > MAX_S + 90) break;
   }
-  await sleep(14_000);
   clearInterval(driver);
   await chain;
   over = true;
   const final = await host.evaluate(() => ({ results: window.__jjRoom.view().results, bots: window.__jjRoom.view().botResults ?? null }));
-  summary.rounds.push({ tag, mode, seed, track, ended, seconds: startedAt ? Math.round((Date.now() - startedAt) / 1000) : null, stills: seq, tally, final });
-  say(`done: ${seq} still jobs; ${Object.entries(tally).filter(([k]) => /^(used|hit|refused)/.test(k)).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+  summary.rounds.push({ tag, mode, seed, track, ended, liveSeconds: live, wallSeconds: startedAt ? Math.round((Date.now() - startedAt) / 1000) : null, stills: seq, tally, final });
+  say(`done: ${seq} still jobs in ${live} live s; ${Object.entries(tally).filter(([k]) => /^(used|hit|refused)/.test(k)).map(([k, n]) => `${k} ${n}`).join(', ')}`);
   for (const ctx of browser.contexts()) await ctx.close().catch(() => {});
 }
 
@@ -320,6 +367,6 @@ try {
   summary.errors = errors;
   writeFileSync(join(out, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
   await browser.close();
-  await server?.close?.();
+  await server?.close();
   console.log(`live-room-capture: ${summary.rounds.length} rounds, ${errors.length} page errors, stills in ${out}`);
 }

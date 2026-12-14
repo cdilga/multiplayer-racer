@@ -3375,7 +3375,6 @@ impl Sim {
             for j in 0..self.cars.len() {
                 if j as u32 == f.car
                     || self.cars[j].protected_since.is_some()
-                    || tick < self.cars[j].hit_shield_until
                     || self.race.is_finished(j as u32)
                     || self.boomerangs[k].hit_this_leg(j as u32)
                 {
@@ -3389,6 +3388,11 @@ impl Sim {
                 if libm::hypotf(next.x - q.x, next.z - q.z) > HIT_RADIUS_M
                     || (next.y - q.y).abs() > 2.0
                 {
+                    continue;
+                }
+                // A car a weapon hit under three seconds ago is flown through (br-654o.1); the ledger notes the refusal.
+                if tick < self.cars[j].hit_shield_until {
+                    self.note_shielded(f.effect, f.car, j);
                     continue;
                 }
                 let scale = if self.sanga_state_at(CarId(j as u32), tick).is_some() {

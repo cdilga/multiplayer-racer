@@ -514,6 +514,7 @@ impl Host {
         self.wrecks_seen.clear();
         self.seen_item_events = 0;
         self.seen_item_hits = 0;
+        self.seen_item_shielded = 0;
         self.spawn_items.clear();
         self.seen_derby_events = 0;
         self.derby_hits.clear();

@@ -145,5 +145,17 @@ impl Host {
                 self.send_item_command(v, event);
             }
         }
+        // br-654o.1.2.1: a weapon the 3 s hit shield refused goes to the TV, which says so over both cars.
+        let shielded = self.sim.items().shielded();
+        let from = self.seen_item_shielded.min(shielded.len());
+        let refused: Vec<_> = shielded[from..].to_vec();
+        self.seen_item_shielded += refused.len();
+        for h in refused {
+            self.events.push(SimEvent::ItemShielded {
+                by: h.by,
+                victim: h.victim,
+                item: h.item,
+            });
+        }
     }
 }

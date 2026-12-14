@@ -147,6 +147,10 @@ pub fn items(sim: &Sim) -> Value {
     if !sim.items().hits().is_empty() {
         out["hits"] = json!(sim.items().hits());
     }
+    // br-654o.1.2.1: weapons the 3 s hit shield refused (who threw what at whom), likewise.
+    if !sim.items().shielded().is_empty() {
+        out["shielded"] = json!(sim.items().shielded());
+    }
     out
 }
 
