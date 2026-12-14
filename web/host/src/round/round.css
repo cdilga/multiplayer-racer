@@ -263,12 +263,13 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-call[data-tone=final] { font-size: calc(var(--hud) * 1.9); background: var(--c-ink); color: var(--c-paper); border-color: var(--c-saffron); }
 .hud-call[data-tone=down] { font-size: calc(var(--hud) * 1.3); background: var(--c-danger); color: var(--c-white); }
 /* br-654o.2.3: coming up to a fork the tile marks both ways at its own two edges (the branch on the side it leaves by,
-   the shorter way in the shortcut's orange) with the distance between them; br-654o.2.6: a car that missed a gate gets an
+   the shorter way in the shortcut's orange, under the name row and over the horizon, where the fork's own signs come
+   into view) with the distance at the top between the name and the place; br-654o.2.6: a car that missed a gate gets an
    arrow turned to the gate on this tile's screen, how far it is and the countdown to being put back on the road. */
 .hud-guide { position: absolute; inset: 0; z-index: 3; pointer-events: none; font-size: var(--hud); }
 .hud-guide[hidden] { display: none; }
 .hud-guide svg { display: block; width: 1.9em; height: 1.9em; flex: none; fill: currentColor; stroke: var(--c-ink); stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke; }
-.hud-guide .g-way { position: absolute; top: 30%; display: flex; align-items: center; gap: .4em; max-width: 42%; box-sizing: border-box; padding: .25em .6em .3em .45em; background: var(--c-ink); color: var(--c-paper); border: .12em solid var(--c-ink); border-radius: .3em; box-shadow: 0 .18em 0 var(--c-ink); line-height: 1; }
+.hud-guide .g-way { position: absolute; top: 22%; font-size: .84em; display: flex; align-items: center; gap: .4em; max-width: 42%; box-sizing: border-box; padding: .25em .6em .3em .45em; background: var(--c-ink); color: var(--c-paper); border: .12em solid var(--c-ink); border-radius: .3em; box-shadow: 0 .18em 0 var(--c-ink); line-height: 1; }
 .hud-guide .g-way[data-shorter] { background: #ff7a1a; color: var(--c-ink); }
 .hud-guide .g-way[data-shorter] svg { fill: var(--c-paper); }
 .hud-guide .g-left { left: 2.2%; transform: rotate(-2deg); }
@@ -278,10 +279,9 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-guide .g-way b { display: block; font-size: 1.45em; font-style: italic; text-transform: uppercase; white-space: nowrap; }
 .hud-guide small { display: block; margin-top: .18em; font: 800 .62em/1.1 var(--font-body); letter-spacing: .02em; white-space: nowrap; }
 .hud-guide small:empty { display: none; }
-.hud-guide .g-mid { position: absolute; left: 50%; top: calc(var(--hud) * 2.5); transform: translateX(-50%); padding: .12em .6em .2em; text-align: center; background: var(--c-saffron); color: var(--c-ink); border: .12em solid var(--c-ink); border-radius: .3em; box-shadow: 0 .16em 0 var(--c-ink); line-height: 1; }
-.hud-guide .g-mid b { display: block; font-size: 1.2em; font-style: italic; text-transform: uppercase; }
-.hud-guide .g-mid small { font-size: .7em; }
-.hud-guide[data-under-call] .g-mid { display: none; }
+.hud-guide .g-mid { position: absolute; left: 50%; top: calc(var(--hud) * .45); transform: translateX(-50%); display: flex; align-items: baseline; gap: .4em; padding: .14em .6em .2em; white-space: nowrap; background: var(--c-saffron); color: var(--c-ink); border: .12em solid var(--c-ink); border-radius: .3em; box-shadow: 0 .16em 0 var(--c-ink); line-height: 1; }
+.hud-guide .g-mid b { font-size: 1.2em; font-style: italic; text-transform: uppercase; }
+.hud-guide .g-mid small { margin: 0; font-size: .8em; }
 .hud-guide.pop .g-way, .hud-guide.pop .g-mid { animation: hud-guide-pop .32s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes hud-guide-pop { from { scale: .6; opacity: 0; } to { scale: 1; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hud-guide.pop .g-way, .hud-guide.pop .g-mid { animation: none; } }
@@ -291,7 +291,7 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-guide .g-gate b.display { display: block; font-size: 1.7em; font-style: italic; text-transform: uppercase; white-space: nowrap; }
 .hud-guide .g-gate small { font-size: .78em; }
 .hud-guide .g-gate .g-back b { font-size: 1.35em; }
-.hud-tile.compact .hud-guide small { display: none; }
+.hud-tile.compact .hud-guide small, .hud-tile.compact .hud-guide .g-mid { display: none; }
 .hud-tile.compact .hud-guide .g-gate small:first-of-type { display: block; }
 .hud-call.pop { animation: race-call-pop .4s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes race-call-pop { from { transform: translateX(-50%) rotate(-2deg) scale(.4); opacity: 0; } }

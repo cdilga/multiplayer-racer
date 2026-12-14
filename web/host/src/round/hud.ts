@@ -338,8 +338,6 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       callEl.dataset.key = callKey;
       const guideEl = box.querySelector<HTMLElement>('[data-guide]')!;
       guideEl.hidden = !guide;
-      // The fork's middle chip shares the race call's lane: a call showing takes it, and the two ways still stand.
-      guideEl.toggleAttribute('data-under-call', !!call);
       if (guide?.fork) {
         const f = guide.fork;
         const way = (which: 'branch' | 'road', at: 'left' | 'right') =>
