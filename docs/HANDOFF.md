@@ -1,56 +1,59 @@
-# Handoff: br-654o.2.1, .2.4, .2.5 a race says what is going on, CyanMountain, 2026-12-14
+# Handoff: CI repair on `main` (br-oydg), IcyWolf, 2026-12-14
 
-Branch `main`. One push at the end of the session (commits a8236409 to the handoff commit). The three beads are handed
-off `batch_pending`. Evidence: `docs/evidence/br-654o.2.1/` (self-review for all three, 18 stills, the last run's record).
+Branch `main`. Commits aba4d58c, 967a8d99 and this handoff, pushed once. The full table of 30187, 30225 and 30244, job by
+job, is the last section of `docs/learnings/ci.md`.
 
-## What works and how it was checked
+## What was wrong
 
-- **The start (.2.1).** During a race's countdown every TV tile says "2 LAPS · FIRST OVER THE LINE WINS · +5 PTS FOR
-  FINISHING" and every phone shows "Get ready: 3", the same line and "Hold the left stick back · snap it forward on GO!"
-  (Buttons: "Hold Brake · let go on GO!"). The laps are the race's; the +5 is `jj_session::results::DEFAULT_FINISH_BONUS`.
-- **The final lap (.2.4).** `SimEvent::FinalLap` and `HostCmd::RaceCall(FinalLap)`: the tile pops FINAL LAP!, the phone
-  toasts and buzzes, and the lap counter on both turns yellow and reads "Final lap". Not sent in a one-lap race.
-- **Places and the gap (.2.5).** `SimEvent::PlaceChanged` / `HostCmd::RaceCall(Place)`: "UP TO 3RD! · PASSED #7",
-  "DOWN TO 4TH · #7 GOT PAST", "INTO THE LEAD!" (phone: "YOU'RE IN THE LEAD!"). The gap ("12 m behind #5", leader:
-  "8 m ahead of #3") is in the room view and the phone HUD.
-- **The hold-off** (`crates/jj-wasm-host/src/host/calls.rs`): a place is called once held 1 s; a seat's next call waits
-  4 s for a place won, 8 s for a place lost; the lead never waits; nothing for 4 s after GO. In the last live run the
-  three phones swapped places 48 times and heard 25 calls. After 0.6 s a call is held to the live place (reworded or
-  taken down), so it does not contradict the number beside it.
-- **Sharing the tile with hit callouts:** race calls are the tile's own, drawn in its DOM layer in one lane under the
-  name row, one at a time (lead > final lap > place; the rest wait up to 3.5 s). Hit callouts stay billboards over cars.
-  On the phone one toast shows at a time and a quieter one waits behind a louder one.
-- **Checked:** rch `cargo test -p jj-wasm-host --features testing` (92 pass: five hold-off fixtures in `calls.rs`, and
-  `a_race_tells_the_tile_and_the_phone_its_laps_the_final_lap_each_place_held_and_the_gap`), `cargo test -p jj-protocol
-  -p jj-input -p jj-server -p jj-fixture -p jj-session -p jj-wasm-input`, clippy on protocol, wasm-host and wasm-input;
-  web `tsc`; on eris the new journey `web/tests/journeys/race-calls.test.mjs` (passes) and four live-room captures.
-- **Protocol bump:** ABI 14, cmd 8, state minor 5; goldens blessed with `rch exec --job --result-dir
-  crates/jj-protocol/goldens -- env JJ_BLESS=1 cargo test -p jj-protocol goldens` (it syncs the goldens back).
+- **triton was busy with something else.** 28 `simpleFoam` ranks and a `ccx` (another project, `/mnt/unit/fanlab`, started
+  over ssh) held its 20 cores: load 40, a new process got 0.5 of a core. Every slot there ran at 1.7 to 3.6 times its
+  learned time and the timing-bound journeys timed out (30187: 9 slots, 15 targets, all class a). The turn gate also let a
+  slot run after 25 minutes without a turn, and triton-ci (capacity 8) takes 7 of the 11 slots whatever its host is doing.
+- **TrueNAS crashed the compiler three times today** (30173 image, 30225 build, 30225 rust-test 3). The build's crash is
+  why all eleven slots of 30225 failed ("nothing to test"). `image` does not depend on `build`, so previews kept coming.
+- **Two real reds from today's features, both in tests:** round-screens' per-tile HUD expected "Lap 3/3" where
+  br-654o.2.4 (a8236409) now says "Final lap" (fixed); FL02's wait for launch callouts was satisfied by item callouts
+  (fd910701 put them in the same log) (fixed).
+- rust-lint's yanked crates (30187) were fixed in e90867bc: lint is green in 30225 and 30244.
+
+## What changed, and how it was checked
+
+- `scripts/ci/run-slot.mjs`: the run's targets are one queue (a claim is the first upload of `c<index>` to the generic
+  package `jj-ci-claims/<run id>`; Gitea answers 409 to the rest). A slot takes its own targets first, then the longest
+  untaken, and only while a new process on its host gets 0.8 of a core (`slot-fit:` lines). A busy host's slots wait and
+  leave when the queue is empty. A rerun of one job runs again what it took. Checked: `scripts/ci/run-slot.test.mjs` (7
+  pass on eris, with flock; 5 on the Mac) and three slots racing four targets on the real store (each ran once).
+- `scripts/ci/carry.mjs`: a target is proven by a pass line in any slot's log. Checked only by running `plan.mjs`.
+- `scripts/ci/cargo-memory.sh`: a cargo command whose compiler crashed runs once more (build-web, rust-test, rust-lint);
+  the image's server build retries once. Checked with a stand-in cargo under `set -euo pipefail` on bash 5.0 and 5.3.
+- `.gitea/workflows/ci.yml`: browser `timeout-minutes` 40 to 120 (a waiting slot stays for the batch).
+- Not run before the push: the two edited browser tests (the Mac is the owner's, eris was running the batch).
 
 ## What is left
 
-- **Preview:** nothing after `v02-b87cb9a2` was published when this session started. Whoever picks up checks that this
-  push's batch built an image and that its preview's smoke passed; the owner rows need a preview of `c251978b` or later.
-- **Not seen:** a real phone, TV or GPU; the Buttons and one-stick launch words; the Overview's countdown; a laptop.
-- **Still open:** br-654o.1.2.3 (hit callouts over a pack cover each other) is untouched. A race call can cover hit
-  callouts over cars far ahead for its two seconds.
-- The workspace-wide test matrix was left to CI (the crates that depend on `jj-protocol` were run).
+- **The verdict of this push's batch**: see the manager's thread; it queued behind 30244.
+- **FL02 is open.** In 30244 on an eris GPU slot (not starved) only the early snapper's `StartLaunch` was recorded. It
+  skips without a GPU, so it runs only when it lands on `eris-browser`; nobody has seen it pass lately. Not reproduced.
+  Run it on a quiet eris: `JJ_CHROMIUM_GPU=1 node --test web/tests/journeys/fl02-gated-start.test.mjs` at e8571b40 and at
+  HEAD; if only HEAD fails, bisect a8236409..587fc4df (the phone's countdown banner and `RaceCall` handling).
+- **The 0.8 threshold** stands on two measurements; read `slot-fit:` against `slot-timing` in the next batches.
+- **gpu.yml** is still red (since 23 Nov), not touched.
+- `batch_pending` beads (16) close only on a green batch that contains them: `br list --status batch_pending`.
 
-## Found on the way
+## For the owner (runner and host changes, none made here)
 
-- Track seed 28 (session seed 27), nine bots, three phone cars on the autopilot: the race was not over after 240 to
-  300 s of sim time in any of four runs (the capture ended it from the host). The leader was 268 m clear on its last lap.
-- `later:countdown` in the live capture lands after GO (it counts ticks at 60 a second; the sim runs 120). The countdown
-  itself is stilled by `phase:Countdown` (`docs/learnings/ui.md`).
-- A Playwright page clock that is installed and never run freezes the page's own timers (the HUD's callouts never
-  expire, "GO!" stays up): the twelve-seat still shows sizes only.
-- Under a software renderer with twelve tiles, sim events reach the page in batches seconds late.
+1. triton: the solver runs and CI cannot both have its 20 cores. With the queue a busy triton slows a batch instead of
+   failing it. `triton-ci` `capacity: 8` back to `4` (`~/.config/triton-ci-runner/config.yaml`): a waiting slot holds a seat.
+2. `eris-browser`: `capacity: 2` to `4`, and a label of its own (`browser-gpu`) so GPU-only journeys such as FL02 can be
+   sent there (`~/.local/share/eris-browser-runner/config.yaml`, restart `eris-browser-runner.service`).
+3. TrueNAS: find why rustc and LLVM fault there (`dmesg`: a general protection fault in libLLVM at 04:30Z, a rustc
+   segfault at 06:54Z; no EDAC driver loaded). Until then the rerun hides one crash per cargo command, not the cause.
 
 ## State
 
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
-- `.beads/issues.jsonl` after the handoffs is uncommitted (the three beads' `batch_pending`): commit it with the next change.
-- eris: `~/Work/runs/mh1` (0.5 GiB), `~/Work/runs/mh2` (about 2 GiB: this session reused its snapshot and target dir;
-  its `cm-*` folders are this session's stills and logs) and `/tmp/mh-scan` can be deleted. The shell guard refuses
-  every recursive delete over ssh, literal paths included, so they are still there. Nothing running.
-- Agent Mail identity CyanMountain; no reservations held.
+- eris: `/tmp/icywolf-slot`, `/tmp/icywolf-fake` (a few KiB); triton: `/tmp/icywolf-fake`. Earlier sessions' `~/Work/runs/mh1`,
+  `mh2` and `/tmp/mh-scan` on eris are still there (the shell guard refuses recursive deletes).
+- The test package version `jj-ci-claims/0-test` and `/1` were deleted; each run now leaves `jj-ci-claims/<run id>`
+  (slot 1 prunes those more than 30 runs old).
+- Agent Mail identity IcyWolf; no reservations held. Nothing of this session is left running except the wait on the batch.
