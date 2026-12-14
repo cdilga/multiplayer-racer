@@ -6,7 +6,8 @@
 //
 // Usage: node scripts/ci/run-slot.mjs <slot> '<slots JSON from plan>'   (env: JJ_SOAK_S for the SSE soak)
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileOf, nodeArgs } from './targets.mjs';
 
@@ -25,6 +26,37 @@ const bin = resolve('.ci-bin');
 // (JJ_CHROMIUM_GPU=render: same assertions as SwiftShader, rendering off the CPU), so more slots fit on a host.
 const gpuSlot = !process.env.JJ_CHROMIUM_GPU && spawnSync('nvidia-smi', ['-L'], { encoding: 'utf8' }).status === 0;
 if (gpuSlot) console.log(`slot ${slot}: GPU present, journeys render with JJ_CHROMIUM_GPU=render`);
+// The slot gate (CI 30112 and 30138, docs/learnings/ci.md): a host without a GPU runs at most one software-GL slot per
+// five cores at once, whatever its runner's capacity is set to; the others wait their turn here. triton-ci's capacity
+// went from 4 to 8 on 12 Dec 2026 and seven slots started together on its 20 cores: every one of them ran 3 to 5 times
+// slower than its learned time and the timing-bound journeys failed. Each turn is a flock in the host's shared
+// /cargo-cache, so a killed slot gives its turn back; a host without that volume, or without flock, is not gated.
+const gateDir = process.env.JJ_SLOT_GATE_DIR ?? '/cargo-cache/jj-slot-gate';
+const turns = Number(process.env.JJ_SLOT_TURNS ?? Math.max(3, Math.floor(availableParallelism() / 5)));
+if (!gpuSlot && !process.env.JJ_SLOT_TURN && turns > 0) {
+  const BUSY = 75;
+  const began = Date.now();
+  let gated = true;
+  try {
+    mkdirSync(gateDir, { recursive: true });
+  } catch {
+    gated = false;
+  }
+  // 25 minutes of waiting is longer than any slot runs when the host is not starved: then run rather than hang the job.
+  while (gated && Date.now() - began < 25 * 60_000) {
+    for (let turn = 1; turn <= turns && gated; turn++) {
+      const waited = ((Date.now() - began) / 1000).toFixed(0);
+      const r = spawnSync('flock', ['-n', '-E', String(BUSY), join(gateDir, `${turn}.lock`), process.execPath, ...process.argv.slice(1)], {
+        stdio: 'inherit',
+        env: { ...process.env, JJ_SLOT_TURN: `${turn} of ${turns}, waited ${waited} s` },
+      });
+      if (r.error) gated = false;
+      else if (r.status !== BUSY) process.exit(r.status ?? 1);
+    }
+    if (gated) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
+  }
+  console.log(`slot ${slot}: not gated (${gated ? 'waited 25 min for a turn' : `no flock or no ${gateDir}`})`);
+} else if (process.env.JJ_SLOT_TURN) console.log(`slot-gate: slot ${slot} has turn ${process.env.JJ_SLOT_TURN}`);
 const base = {
   ...process.env,
   ...(gpuSlot ? { JJ_CHROMIUM_GPU: 'render' } : {}),

@@ -36,6 +36,10 @@ export const ITEM_INFO: Record<ItemId, { name: string; how: string; does: string
 /** br-pz5a.3: how long the TV holds a use's and a hit's callout, ms. */
 export const ITEM_USED_SHOWN_MS = 1400;
 export const ITEM_HIT_SHOWN_MS = 2200;
+/** br-654o.1.2: after a weapon's hit no weapon hits that car for this long (`jj_sim::items::HIT_SHIELD_TICKS`, 3 s). The
+ *  phone and the TV say so under the hit's words, and the TV rings the car while it lasts. */
+export const HIT_SHIELD_MS = 3000;
+export const HIT_SHIELD_TEXT = `shielded for ${HIT_SHIELD_MS / 1000} s`;
 
 /** The TV's callout over a car that used `item`. */
 export const usedText = (item: ItemId): string => ITEM_INFO[item].comic;

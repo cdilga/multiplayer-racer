@@ -101,7 +101,12 @@ for (const engine of [chromium, webkit]) test(`${engine.name()}: phone, keys and
     assert.equal(await phone.locator('[data-act=ready]').isDisabled(),true);
     await shot(phone,`${engine.name()}-phone-choice`);
     await phone.evaluate(async()=>{if(document.fullscreenElement) await document.exitFullscreen();});
-    await phone.setViewportSize({width:915,height:412});
+    // The document leaves fullscreen before the browser's window does: a resize in between is refused ("restore it to
+    // normal state first", CI 30138 on a GPU slot). Wait for the window, as a person rotating the phone would.
+    for(let k=0;;k++){
+      try{await phone.setViewportSize({width:915,height:412});break;}
+      catch(e){if(k>=50||!/restore it to normal state/.test(e.message)) throw e; await phone.waitForTimeout(100);}
+    }
     assert.equal(await phone.locator('[data-overlay=cars]').count(),1,'resize rehosts one picker');
     await shot(phone,`${engine.name()}-phone-choice-landscape`);
     await phone.getByRole('button',{name:'Use this vehicle'}).click();

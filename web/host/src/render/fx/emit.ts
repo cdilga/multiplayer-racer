@@ -14,6 +14,8 @@ export const FLAG_SLIDING = 32;
 /** Bit 9: tanked up on a sanga (steam and a hot glow). Bit 10: a tinnie's fizzing blue boost. */
 export const FLAG_TANKED = 512;
 export const FLAG_TINNIE = 1024;
+/** Bit 12 (br-654o.1.2): no weapon can hit the car for now (three seconds after a weapon's hit). */
+export const FLAG_SHIELDED = 4096;
 /** br-bhkz.3: the snapshot's debris kinds for a magpie in flight, a lit bunger and its blast (`jj_sim::items`), and the
  *  blast ring's radius, m (`bunger::BLAST_RADIUS_M`). */
 export const DEBRIS_MAGPIE = 14;
@@ -81,6 +83,8 @@ const C = {
   blue: [0.5, 0.85, 1.0] as [number, number, number],
   blueEnd: [0.1, 0.3, 1.0] as [number, number, number],
   tail: [1.0, 0.1, 0.08] as [number, number, number],
+  shield: [0.85, 1.0, 1.0] as [number, number, number],
+  shieldEnd: [0.2, 0.75, 1.0] as [number, number, number],
   head: [1.0, 0.93, 0.7] as [number, number, number],
 };
 
@@ -319,6 +323,20 @@ export class Emitter {
               life: 0.3 + this.rand() * 0.1, size0: 0.5, size1: 0.12, c0: tinnie ? C.blue : C.spark, c1: tinnie ? C.blueEnd : C.sparkEnd, alpha: 0.9, drag: 0.15, rim: HOT,
             });
           });
+      }
+
+      // ---- Shielded after a weapon's hit (br-654o.1.2): a ring of blue-white sparks round the car for the three seconds no
+      // weapon can hit it, so whoever throws the next one at it (and the driver inside it) sees why nothing happened.
+      if (flags & FLAG_SHIELDED) {
+        this.rate(st, 'shield', 110, dt, () => {
+          const a = this.rand() * Math.PI * 2;
+          const e = at(Math.cos(a) * 1.9, 0.35 + this.rand() * 1.5, Math.sin(a) * 2.9);
+          this.spawn({
+            family: 'sparks', blend: 'alpha', x: e[0], y: e[1], z: e[2],
+            vx: vel[0], vy: vel[1] + 0.9, vz: vel[2],
+            life: 0.24 + this.rand() * 0.08, size0: 0.55, size1: 0.18, c0: C.shield, c1: C.shieldEnd, alpha: 0.95, drag: 0, rim: HOT,
+          });
+        });
       }
 
       // ---- Damage: parts newly loose or detached, then smoke from a badly damaged car ---------------------------------

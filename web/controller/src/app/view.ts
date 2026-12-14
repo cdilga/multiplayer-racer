@@ -2,7 +2,7 @@
 // Join the race), and the driving screen (strip with your number in your colour, tools, two sticks, HUD). Class names
 // follow the POC phone mock (art/ui/poc/phone/) so its accepted styling ports on top (C02.style / C03.style).
 // Copy says "room", never "game" (R112).
-import { ITEM_INFO, fireHint, type ItemEvent, type ItemId } from '../../../shared/src/items';
+import { HIT_SHIELD_TEXT, ITEM_INFO, fireHint, type ItemEvent, type ItemId } from '../../../shared/src/items';
 import { DERBY_HIT_SHOWN_MS, DERBY_TIP_SHORT, carDiagram, derbyHitText, healthTone } from '../../../shared/src/derby';
 import { LAUNCH_SHOWN_MS, LAUNCH_TEXT } from '../../../shared/src/launch';
 import { TAKEDOWN_SHOWN_MS, TAKEDOWN_TEXT } from '../../../shared/src/takedown';
@@ -644,7 +644,8 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     } else if (typeof e.kind === 'object' && 'Hit' in e.kind) {
       const verb = info.hit ?? 'GOT';
       if (mine) itemToast(`${verb} 'EM!`, 'hit', [20, 40, 20, 40, 90]);
-      else if (e.kind.Hit.target === session.you?.seat) itemToast(`${verb}!`, 'ouch', [220]);
+      // br-654o.1.2: and that nothing can hit you for the next three seconds.
+      else if (e.kind.Hit.target === session.you?.seat) itemToast(`${verb}!`, 'ouch', [220], HIT_SHIELD_TEXT);
     }
   };
 

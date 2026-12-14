@@ -310,3 +310,43 @@ To run an edited journey on eris without a push: eris.sh never ships uncommitted
 `../../shared`, `web/node_modules`, `node_modules`, all pointing into the clone) and run it from the clone's root.
 `ERIS_MIN=<commit>` runs at that commit when the Mac's HEAD has moved on. On eris outside the CI container,
 `JJ_CHROMIUM_GPU=render` left the host page short of the Lobby (3 of 3, 2026-12-14); SwiftShader worked.
+
+## Seven software-GL slots on one host is not a test problem (CI 30112 and 30138, br-654o.1.2, 2026-12-14)
+
+Both batches were read failure by failure. 30112 (973cfeda, before the item change): 8 failed targets in slots 2, 4 to 9.
+30138 (b87cb9a2, the item change): 26 failed targets in 8 browser slots, plus rust-lint.
+
+- **Where they ran.** Every failed browser slot but one ran on `triton-ci`. Its `capacity` is 8 since 12 Dec 2026 11:50 UTC
+  (`~/.config/triton-ci-runner/config.yaml`; this repo's docs/infra/ci-runners.md says 4, and the same edit added
+  `st-suite` labels for another project), so seven of our slots, the build and a rust job started in the same ten
+  seconds on its 20 cores. During 30138 `uptime` on triton read load 66. The failed slots ran 3.6 times (30112) and 2.9
+  times (30138) their learned seconds; single targets up to 23 times (round-screens' rest: 364 s against 16).
+  `eris-browser` (capacity 2, not the documented 4) passed its slots in both runs; eris was not the cause of 30112.
+- **Class (a), slow on a starved runner: 8 of 8 in 30112, 25 of 26 browser targets in 30138.** Nine of the 25 were
+  rerun at b87cb9a2 on eris with load 0.25 and passed (w05-weapons, fl19-takedown, g06-derby, jn2-lap, smoke,
+  g01-two-rounds, jn1-join-and-drive, finish-feedback, bots-lplates; and w01-item-queue, which failed in 30112), in 10
+  to 270 s each against 56 to 734 s on triton (run dir `gs1`). The other 16 are classed by where and how they failed
+  (the same slots, at 2.7 to 5.5 times their learned seconds, on waits that ran out), not by a rerun.
+- **Class (a), a race in the test, not load: 1.** owner-lobby-settings on an `eris-browser` GPU slot:
+  `setViewportSize` straight after `document.exitFullscreen()` was refused ("restore it to normal state first"): the
+  document leaves fullscreen before the browser's window does. The test now retries the resize until the window is back.
+- **Class (c), real: rust-lint.** Clippy `match_single_binding` in `jj-sim/src/items/boost.rs` (from the item change), and
+  cargo deny on three advisories published against serde_json under 1.0.157 (RUSTSEC-2026-0649, -0650, -0659; the lock
+  had 1.0.151). Both fixed. **Class (b), a journey asserting what the item change altered: none.**
+- **The decision: our slots take turns on a CPU host.** `scripts/ci/run-slot.mjs` now takes one of
+  `max(3, cores / 5)` flocks in the host's `/cargo-cache/jj-slot-gate` before it runs its targets and waits for one
+  otherwise (triton: 4 at once, as the 15095 measurement found the limit; TrueNAS: its 3; a GPU slot is not gated; no
+  flock or no volume: not gated, and it says so). A runner's capacity can now change without starving the journeys.
+  Checked by `scripts/ci/run-slot.test.mjs` (in checks.sh). It does not protect against **other** projects' jobs on the
+  same host: that is the runner's capacity, which is the owner's to set.
+- **For the owner (runner config, not changed here):** `triton-ci` `capacity: 8` to `4` unless the other project needs
+  8 (then give its `st-suite` labels a runner of their own); `eris-browser` `capacity: 2` to the documented `4`
+  (`~/.local/share/eris-browser-runner/config.yaml`, then restart `eris-browser-runner.service`): its slots render on
+  the GPU and finished 25 targets in 268 s against 856 s learned.
+- **gpu.yml is a separate, older red:** 30139, 30113 and the six runs before them on e8571b40 all failed or were
+  cancelled; in 30139 nearly every journey timed out with the host page short of the Lobby (the same symptom as
+  `JJ_CHROMIUM_GPU=render` outside the CI container, above). Not repaired here.
+- **Reading a red batch quickly:** sort the failed jobs by `runner_name` first and compare each `slot-timing` line with
+  `scripts/ci/durations.json`. A slot at three times its learned seconds is a starved host; read assertions only for the
+  slots that ran at their usual speed. eris's sshd refuses a burst of connections (about six in half a minute): send
+  files and run in one `ssh`.

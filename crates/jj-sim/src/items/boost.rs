@@ -30,11 +30,9 @@ pub fn active_gain(items: &Items, car: u32, tick: u64, throttle: f32) -> f32 {
     items
         .effects()
         .filter(|e| e.car == car && e.expires_at > tick)
-        .map(|e| match e.item {
-            // br-654o.1: the tinnie follows the pedal too. Six seconds of push whatever the pedal did carried a car
-            // through the first corner after the straight it was cracked on (crates/jj-sim/tests/autopilot.rs).
-            other => gain_of(other) * throttle.clamp(0.0, 1.0),
-        })
+        // br-654o.1: the tinnie follows the pedal too. Six seconds of push whatever the pedal did carried a car
+        // through the first corner after the straight it was cracked on (crates/jj-sim/tests/autopilot.rs).
+        .map(|e| gain_of(e.item) * throttle.clamp(0.0, 1.0))
         .fold(0.0, f32::max)
 }
 

@@ -28,6 +28,7 @@ t "Deploy secrets appear only in deploy workflows (R117)" scripts/ci/check-deplo
 t "Native artifacts reject zero-filled and malformed executables (br-hytm)" node --test scripts/ci/native-check.test.mjs
 t "Artifact fetch uses this run's build verdict (br-56d5)" node --test scripts/ci/fetch-web.test.mjs
 t "Cargo parallelism respects job memory and explicit settings (br-dsq4)" node --test scripts/ci/cargo-memory.test.mjs
+t "Browser slots take turns on a CPU host, whatever the runner's capacity (CI 30112, br-654o.1.2)" node --test scripts/ci/run-slot.test.mjs
 t "Provider-neutral startup, CI repair claims and nonblocking handoffs (P1-OPS)" python3 scripts/agents/test_workflow.py -q
 t "Preview publisher, record, retention and index (infra/previews, P1-D04..D06)" python3 -m unittest discover -s infra/previews/tests -p 'test_*.py' -q
 exit $rc

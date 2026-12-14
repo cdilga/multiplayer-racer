@@ -194,7 +194,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
         itemEl.dataset.item = inv[0]!;
         // br-654o.1: and what it does, in a first-timer's words (a race's box is a mystery until it is taken).
         const info = ITEM_INFO[inv[0] as ItemId];
-        itemEl.innerHTML = `${info.name}${inv[1] ? ' <b>+1</b>' : ''}<small data-hud-item-does>${info.does}</small>`;
+        itemEl.innerHTML = `<span>${info.name}${inv[1] ? ' <b>+1</b>' : ''}</span><small data-hud-item-does>${info.does}</small>`;
       }
       box.querySelector<HTMLElement>('.hud-status')!.innerHTML =
         (state === 'unplugged' ? `<span class="chip chip-warn" data-unplugged>Unplugged ${Math.floor(unplugged! / 1000)}s</span>` : state === 'autopilot' ? '<span class="chip chip-auto">Autopilot</span>' : state === 'reconnecting' ? '<span class="chip chip-warn">Reconnecting…</span>' : '') +

@@ -80,7 +80,7 @@ const FILL: Record<Callout, { fill: string; ink: string }> = {
 export class LaunchCallouts {
   private readonly live = new Map<number, Live>();
   /** Every callout put up (car, outcome), oldest first: introspection for tests (R90). */
-  readonly shown: Array<{ car: number; outcome: Callout; text?: string }> = [];
+  readonly shown: Array<{ car: number; outcome: Callout; text?: string; sub?: string }> = [];
 
   /** The arena Overview draws its callouts as one flat banner beside the car instead of billboards (see `banner`). */
   flat = false;
@@ -94,11 +94,11 @@ export class LaunchCallouts {
 
   /** Puts `outcome` up over `car` for `ms`, in its own words or `text`'s. A lesser callout never covers a hit or a
    *  takedown still showing on that car. */
-  pop(car: number, outcome: Callout, ms = LAUNCH_SHOWN_MS, text?: string): void {
+  pop(car: number, outcome: Callout, ms = LAUNCH_SHOWN_MS, text?: string, sub?: string): void {
     const live = this.live.get(car);
     if (live && performance.now() < live.until && (RANK[live.outcome] ?? 1) > (RANK[outcome] ?? 1)) return;
     this.drop(car);
-    this.shown.push(text ? { car, outcome, text } : { car, outcome });
+    this.shown.push(text ? (sub ? { car, outcome, text, sub } : { car, outcome, text }) : { car, outcome });
     if (this.shown.length > 500) this.shown.shift();
     text ??= TEXT[outcome];
     const { fill, ink } = FILL[outcome];
@@ -117,10 +117,17 @@ export class LaunchCallouts {
     g.fillStyle = ink;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    let size = 120;
+    // With a second line (`sub`: a hit's "SHIELDED FOR 3 S"), the words move up and the line sits under them.
+    let size = sub ? 92 : 120;
     g.font = `italic 900 ${size}px "Barlow Condensed", system-ui, sans-serif`;
     while (g.measureText(text).width > c.width - 60 && size > 24) g.font = `italic 900 ${(size -= 4)}px "Barlow Condensed", system-ui, sans-serif`;
-    g.fillText(text, c.width / 2, c.height / 2 + 6);
+    g.fillText(text, c.width / 2, sub ? 66 : c.height / 2 + 6);
+    if (sub) {
+      let small = 50;
+      g.font = `italic 800 ${small}px "Barlow Condensed", system-ui, sans-serif`;
+      while (g.measureText(sub).width > c.width - 60 && small > 20) g.font = `italic 800 ${(small -= 2)}px "Barlow Condensed", system-ui, sans-serif`;
+      g.fillText(sub, c.width / 2, 138);
+    }
     const tex = new CanvasTexture(c);
     tex.colorSpace = SRGBColorSpace;
     const sprite = new Sprite(new SpriteMaterial({ map: tex, depthTest: false, transparent: true }));

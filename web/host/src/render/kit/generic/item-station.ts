@@ -157,11 +157,12 @@ function piePrint() {
 /** A question mark on a red panel (br-654o.1): a race's box is a mystery until a car takes it, because what it gives
  *  depends on where that car is in the race. */
 function mysteryPrint() {
-  const z = S / 2 + 0.006;
+  // Proud of the packing tape (S / 2 + 0.006): seen in a real room the tape cut the question mark in two (br-654o.1.2).
+  const z = S / 2 + 0.03;
   const y = S / 2 + 0.05;
   const ink = '#f2c230';
   return [
-    slab(0.66, -0.4, 0.4, 0.006, '#b3261e').translate(0, y, z - 0.003),
+    slab(0.66, -0.4, 0.4, 0.006, '#b3261e').translate(0, y, z - 0.012),
     slab(0.32, 0.22, 0.31, 0.012, ink).translate(0, y, z),
     slab(0.09, 0.13, 0.31, 0.012, ink).translate(-0.115, y, z),
     slab(0.09, 0.04, 0.31, 0.012, ink).translate(0.115, y, z),

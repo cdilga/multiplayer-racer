@@ -5,7 +5,7 @@
 // tile that can see a car shows them, its own car's tile first of all. Driven by the sim's ItemUsed and ItemHit events.
 import type { LaunchCallouts } from '../render/launch-callout';
 import type { ItemFx } from '../render/fx/emit';
-import { ITEM_HIT_SHOWN_MS, ITEM_USED_SHOWN_MS, hitText, usedText, type ItemId } from '../../../shared/src/items';
+import { HIT_SHIELD_MS, HIT_SHIELD_TEXT, ITEM_HIT_SHOWN_MS, ITEM_USED_SHOWN_MS, hitText, usedText, type ItemId } from '../../../shared/src/items';
 
 export interface ItemCalloutTargets {
   callouts: LaunchCallouts;
@@ -27,7 +27,8 @@ export function itemCallout(e: Record<string, unknown>, t: ItemCalloutTargets): 
   if (hit) {
     const words = hitText(hit.item, `#${t.numberOf(hit.by)}`, `#${t.numberOf(hit.victim)}`);
     t.callouts.pop(hit.by, 'ItemHit', ITEM_HIT_SHOWN_MS, words.shooter);
-    t.callouts.pop(hit.victim, 'ItemOuch', ITEM_HIT_SHOWN_MS, words.victim);
+    // br-654o.1.2: the car hit is shielded for three seconds; its callout says so and stays up as long.
+    t.callouts.pop(hit.victim, 'ItemOuch', HIT_SHIELD_MS, words.victim, HIT_SHIELD_TEXT.toUpperCase());
     t.fx()?.item({ kind: 'hit', car: hit.victim, item: hit.item });
     return true;
   }

@@ -5973,4 +5973,28 @@ fn a_weapon_use_and_its_hit_reach_the_tv_and_both_phones() {
         hit_on(9),
         "the victim's phone hears what got it: {phones:?}"
     );
+    // br-654o.1.2: the three seconds no weapon can hit the victim are in the snapshot (flags bit 12), so the TV can draw
+    // the shield; the thrower has none, and it ends with the sim's own shield.
+    let shielded = |h: &Host, car: jj_sim::CarId| {
+        let mut buf = vec![0; h.snapshot_size()];
+        h.write_snapshot(&mut buf);
+        (0..)
+            .map(|k| SNAPSHOT_HEADER + k * SNAPSHOT_CAR)
+            .take_while(|at| at + SNAPSHOT_CAR <= buf.len())
+            .find(|&at| u32::from_le_bytes(buf[at..at + 4].try_into().unwrap()) == car.0)
+            .map(|at| {
+                u32::from_le_bytes(buf[at + 52..at + 56].try_into().unwrap()) & (1 << 12) != 0
+            })
+            .unwrap()
+    };
+    assert!(h.sim.hit_shielded(b), "the hit is under three seconds old");
+    assert!(shielded(&h, b), "the snapshot marks the car just hit");
+    assert!(!shielded(&h, a), "and not the thrower");
+    for _ in 0..jj_sim::items::HIT_SHIELD_TICKS {
+        h.step_one();
+    }
+    assert!(
+        !h.sim.hit_shielded(b) && !shielded(&h, b),
+        "the mark ends with the shield"
+    );
 }
