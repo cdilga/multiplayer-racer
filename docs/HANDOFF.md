@@ -1,54 +1,58 @@
-# Handoff: br-654o.1 weapon balance, BlackGlacier, 2026-12-14
+# Handoff: br-654o.1.2 weapon build seen, CI 30112/30138 triage, GoldenSpire, 2026-12-14
 
-Branch `main`. Commits `50afe467` (`jj balance` and the before table) and `794c8e9f` (the change and the after table).
-br-654o.1 stays `in_progress`: it was **not** handed off with `close.sh` (a `visual` bead needs a self-review and there
-has been no browser run). What is unmet is split into br-654o.1.1 and br-654o.1.2, acceptance moved verbatim.
+Branch `main`. Commits `fd910701` (shield drawn, UI fixes, CI slot gate, lint), `2bbbb49a` (TV chip inside its mask),
+then this handoff commit. br-654o.1.2 is handed off `batch_pending`; what is unseen is br-654o.1.2.1 (open, P0).
 
 ## What works and how it was checked
 
-- `jj balance [--check]`: 8 bots on bank seeds 0 to 19 with items, as the host runs them; per-item and pack data to
-  `balance.json` / `balance.md`. Before and after are in `docs/evidence/br-654o.1/` (README.md explains the measure).
-- Item odds by race position are data (`assets/items/odds.json`), validated (`jj validate`, `jj_contracts`), applied in
-  `Sim::offer_stations`; a race's box is a mystery box (snapshot kind 23), the derby has its own table.
-- 3 s hit shield after any weapon hit; shoves never push a car along; pie, magpie, bunger, boomerang, esky, tinnie,
-  thong retuned (reasons and numbers in the evidence README and at each constant).
-- Bot packs, before to after: lead changes 3.0 to 3.9 a race, finishing spread 45 s to 33 s, last car's median gap
-  31 s to 23 s (worst 104 s to 74 s), re-hits within 3 s 267 to 0, pie 8.4 s a use to 0.6, magpie lands 0.25 to 0.66.
-- Checked on eris through RCH, release: `cargo test --no-fail-fast -p jj-sim -p jj-contracts -p jj-tools -p jj-fixture
-  -p jj-wasm-host` all passing (includes the scenario bank), then `-p jj-tools` again after the last edit; `tsc
-  --noEmit` in `web/`. **Not run:** jj-procgen's tests, any browser journey, any capture. No CI run has seen this.
+- **Seen from a real room** (eris, a TV page at 1920x1080 and three phone pages through the Join page over WebRTC;
+  `docs/evidence/br-654o.1.2/self-review.md`, stills beside it, `capture.mjs`): the mystery box, the draw toast and
+  chip at 375x667, 412x915 and 915x412, the TV tile's item line. Three defects found, fixed and seen again at
+  `2bbbb49a`: the TV line (13 px and cut off, now two whole lines), the landscape toast over the chip, the "?" cut by
+  the box's tape.
+- **Hit shield made visible, not yet seen:** snapshot flags bit 12 (`jj-wasm-host`, asserted in
+  `a_weapon_use_and_its_hit_reach_the_tv_and_both_phones`), a ring of sparks (`fx/emit.ts`), "SHIELDED FOR 3 S" under
+  the victim's callout, "shielded for 3 s" on the victim's phone. rch: clippy `-p jj-sim -p jj-wasm-host --all-targets`,
+  that host test, jj-sim lib tests; web `tsc --noEmit`.
+- **Journeys on eris** (SwiftShader, load 0.25 to 1.2 at the start): at b87cb9a2 w05-weapons, w01-item-queue,
+  fl19-takedown, g06-derby, jn2-lap, smoke, g01-two-rounds, jn1-join-and-drive, finish-feedback, bots-lplates all pass;
+  at fd910701 w05-weapons, w01-item-queue, owner-lobby-settings pass. Nothing was run at `2bbbb49a` but the capture.
+
+## CI (docs/learnings/ci.md, last section)
+
+- 30112: 8 failed targets, all class (a) starved runner. 30138: 26 failed browser targets: 25 class (a) starved runner,
+  1 class (a) test-side race (owner-lobby-settings resized before the window left fullscreen; fixed); class (b) none;
+  class (c) rust-lint (a clippy error from the item change, three new serde_json advisories; both fixed).
+- Cause: `triton-ci` has `capacity: 8` since 12 Dec (docs say 4; edited for another project): seven software-GL slots
+  at once on 20 cores, load 66, slots at 3 to 5 times their learned seconds. eris was not the cause of 30112.
+- Decision: `scripts/ci/run-slot.mjs` takes one of `max(3, cores / 5)` turns per CPU host before it runs
+  (`run-slot.test.mjs`, in checks.sh). **Unproven in CI**: no run with it has finished.
+- Owner's to change: `triton-ci` capacity 8 to 4 (or a runner of its own for `st-suite`); `eris-browser` 2 to 4.
+- Runs 30173/30174 (fd910701) were in progress and 30182/30183 (2bbbb49a) waiting when this was written. Nobody has
+  read them. br-oydg (HazyHeron, batch_pending) was not touched: `pickup.py --claim` said `running` at the start.
+- gpu.yml has been red since before the item change (30139, 30113, six runs on e8571b40): hosts short of the Lobby.
 
 ## What is left
 
-- **br-654o.1.1** (envelopes): `jj balance --check` exits 1 on three: the esky is worth 0.17 s a use (floor 0.3; it may
-  not spin a car past 3 rad/s, `tests/item_contact.rs`), a magpie hit costs 3.88 s (cap 3.0; there is a cliff between
-  3.5 and 5 rad/s), the fastest bot wins 8 of 20 (10; it was 7 before). The lost-control cap is measured as lag, not
-  asserted on a one-hit fixture, and nothing in CI runs the check. The evidence README's "four passes" table says which
-  way each knob moved the pack.
-- **br-654o.1.2** (seen): the mystery box model, the TV tile's "what it does" line, the phone's draw toast second line
-  and the new item wording are typechecked and unseen. Needs a real room on a preview carrying `794c8e9f`
-  (`.claude/skills/jammers-ui`), a self-review, the preview published as the default, then the closes: br-654o.1,
-  br-bbki.18 (AC1-AC2 delivered here; AC3 is the owner's couch note), br-ghln and br-pz5a.3 (claimed by LavenderCarp:
-  ask for a handoff). None of those three was closed here.
-- `docs/evidence/owner-2026-12-14/README.md` has this bead's rows; it says plainly that nothing was seen or played.
-
-## CI
-
-- Run 30112 (973cfeda, the previous worker's repair handoff br-oydg) finished **failed**: browser slots 2, 4, 5, 6, 7,
-  8 and 9. I did not read its logs or claim the repair (out of session budget). `scripts/ci/pickup.py --claim` at the
-  next boundary returns br-oydg to rework for whoever is next; this push's batch will show whether they persist.
+- **br-654o.1.2.1**: every weapon used and landing, the shield, the tinnie, the derby's hits, seen from a real room.
+  `capture.mjs` holds the clock; that makes phone input stale, the host gives seated cars back to the autopilot on each
+  step, they drive off and take boxes, and the staged throws hit nothing (eris `~/Work/runs/gs1`, `gs2`). Use the
+  host's synthetic controllers for staging (as `docs/evidence/br-pz5a.3/tv-capture.mjs`) and a real phone for toasts.
+- **Preview**: the index listed `v02-b87cb9a2` at 14:55 AEST. The previews for fd910701 and 2bbbb49a come with their
+  CI images; their smoke results were not checked (br-654o.1.2's second acceptance line is open until they are).
+- Closes still owed where met: br-654o.1, br-bbki.18, br-ghln, br-pz5a.3 (LavenderCarp's: ask). None closed here.
+- br-654o.1.1 (envelopes) untouched; nothing seen in play bears on it yet.
 
 ## Found on the way
 
-- Before any change the fastest bot won 7 of 20 pack races from the back of the grid (seeds 0 to 19, `before.json`).
-- A hit that only takes speed off costs almost nothing (8 m/s: 0.17 s); a spin has a cliff (docs/learnings/sim.md).
-- The tinnie pushed whatever the pedal did; at 6 s that carried a bot off the first corner (`autopilot.rs`, seed 12).
-- RCH's daemon had eris marked offline while ssh reached it; `rch workers enable eris` fixed it. devbox's circuit is
-  open (45,017 consecutive failures). RCH runs one job per project at a time (docs/learnings/build.md).
+- In a race room the leader of three drew a tinnie once (b87cb9a2, round 1): within the front band's 11 % strong
+  share, so not a fault on one draw; worth a look if a person sees it often.
+- eris's sshd refuses a burst of connections (about six in half a minute).
+- I printed `triton-ci`'s `.runner` file to my own session while reading its labels; it holds the runner's
+  registration token. It went nowhere else. Rotate it if that matters.
 
 ## State
 
-- Uncommitted and not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `docs/evidence/P1-V02/*`,
-  `docs/evidence/P1-M-presets/workspace-matrix.txt`.
-- `rch exec -- cargo run` pulled a Linux `target/release/jj` onto the Mac; it is in `~/.Trash`. Nothing is running.
-- Agent Mail identity BlackGlacier; no reservations held.
+- Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
+- eris run dirs `~/Work/runs/gs1`, `gs2`, `gs3`, `goldenspire` (stills and logs, about 20 MiB) can be deleted.
+- Nothing running. Agent Mail identity GoldenSpire; no reservations held.
