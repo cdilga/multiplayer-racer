@@ -441,3 +441,11 @@ rust-lint, the three rust-test partitions, build and image were green, with no c
 - FL02 with its wait repaired says what happened: the early snapper's callout and item callouts only; phones B and C sent
   their launch action and hold no outcome; the host's input was 8 ms old. So it is not the runner. br-tlhn has the rest.
 - A test that runs `run-slot.mjs` inside CI must not inherit `GITHUB_RUN_ID`: with it the slot joins the real run's queue.
+
+### 30274 (0f57dc76) has no verdict: TrueNAS stopped dead at 09:37Z on 14 Dec and Gitea did not come back
+
+The host's log ends mid-line at 19:37:36 local with no shutdown; it booted at 19:39. Since then the `gitea` container
+restarts in a loop (192 times by 11:28Z, "dial tcp 192.168.11.12:55432: connect: connection refused": its Postgres is
+not listening) and `truenas-ci-runner` with it. The run shows `in_progress` for ever. When every `tea api` call answers
+"connection refused", look at `sudo docker ps -a` on TrueNAS before anything else; a run cut this way may hold the branch's
+concurrency group until it is cancelled in the web UI.
