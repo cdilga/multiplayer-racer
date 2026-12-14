@@ -1,0 +1,665 @@
+//! `jj balance [--cars N] [--seeds N] [--from SEED] [--out <dir>] [--print]` (br-654o.1): the pack-race balance report.
+//! Bot packs race the seed bank's generated tracks as the host runs them (bots on the autopilot at a spread of paces,
+//! slowest at the front of the grid, catch-up on, every station box claimed for the car inside it), and the report says
+//! what each item is worth and how the pack behaved, as data: `balance.json` and `balance.md` in
+//! `target/jj-runs/balance/` (or `--out`); `--print` also writes both to stdout (`balance.md`, a `---json---` line, then
+//! `balance.json`), for runs whose files stay on another machine.
+//!
+//! What an item is worth is measured against a ghost: each car's pace laps the same track alone, with no items, and a
+//! car's lag is how far behind that ghost it is, in seconds. An event's effect is the change in lag over the `WINDOW_S`
+//! after it, less the car's median change over every window of its race (traffic and catch-up, not the item).
+//!
+//! Exit 0 written, 2 usage or I/O.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use jj_map::{LoadedMap, canonical_bytes, load_canonical};
+use jj_sim::assist::CatchUp;
+use jj_sim::items::EventKind;
+use jj_sim::{CarId, Sim, TICK_HZ, VehicleProfile};
+use jj_types::{SeatId, items::ItemId};
+use serde_json::{Value, json};
+
+const USAGE: &str =
+    "usage: jj balance [--cars <n>] [--seeds <n>] [--from <seed>] [--out <dir>] [--print]";
+const S: u64 = TICK_HZ as u64;
+/// Progress is sampled this often (ticks): 0.1 s.
+const SAMPLE: u64 = S / 10;
+/// An event's effect is read over this long after it (s).
+const WINDOW_S: f32 = 8.0;
+/// Order changes count from this long after GO (s): the grid sorting itself out is not a race.
+const SETTLE_S: u64 = 8;
+/// One car passes another when it is this far ahead of it (m): side by side is not a pass.
+const PASS_M: f32 = 3.0;
+/// A race that runs this long (s of game time) is cut off.
+const MAX_RACE_S: u64 = 900;
+/// The pack's paces (per mille of the autopilot's plan): a hard bot down to between an easy bot and an idle seat.
+const PACE: (f32, f32) = (1000.0, 760.0);
+/// A second hit on a car within this of the last (s) is a re-hit.
+const REHIT_S: f32 = 3.0;
+
+fn pace(i: usize, n: usize) -> u16 {
+    if n < 2 {
+        return PACE.0 as u16;
+    }
+    (PACE.0 - (PACE.0 - PACE.1) * i as f32 / (n - 1) as f32).round() as u16
+}
+
+/// A use is in range when a rival is within this cone (cosine) and distance (m) of the direction it was used in.
+fn range(item: ItemId) -> Option<(f32, f32)> {
+    use jj_sim::items::{boomerang, bunger, pie, thong};
+    match item {
+        ItemId::Boomerang => Some((boomerang::AIM_COS, 49.0)),
+        ItemId::Thong => Some((thong::AIM_COS, thong::AIM_RANGE_M)),
+        ItemId::Bunger => Some((bunger::AIM_COS, bunger::AIM_RANGE_M)),
+        ItemId::Pie => Some((pie::AIM_COS, pie::AIM_RANGE_M)),
+        ItemId::Esky => Some((0.9, 30.0)),
+        ItemId::Magpie => Some((-1.0, f32::MAX)),
+        ItemId::Sanga | ItemId::Tinnie | ItemId::RooBar => None,
+    }
+}
+
+struct Use {
+    sample: usize,
+    car: u32,
+    item: ItemId,
+    effect: u64,
+    band: usize,
+    in_range: bool,
+}
+
+struct HitRec {
+    sample: usize,
+    victim: u32,
+    item: ItemId,
+    effect: u64,
+    band: usize,
+}
+
+struct RaceRun {
+    seed: u64,
+    laps: u32,
+    length_m: f32,
+    /// Each car's progress (m) at each sample, from GO.
+    progress: Vec<Vec<f32>>,
+    /// Each car's finish, in samples from GO.
+    finished: Vec<Option<usize>>,
+    draws: Vec<(ItemId, usize)>,
+    uses: Vec<Use>,
+    hits: Vec<HitRec>,
+    lead_changes: u32,
+    overtakes: Vec<u32>,
+    /// Overtakes the car that was last a third of the way through the leader's race made after that.
+    last_overtakes: u32,
+    winner: u32,
+}
+
+/// 0 front, 1 middle, 2 back: thirds of the cars still racing, by rank (the leader is always front, the last car back).
+fn band(rank: usize, racing: usize) -> usize {
+    if racing < 2 || rank == 0 {
+        return if racing < 2 { 1 } else { 0 };
+    }
+    if rank + 1 == racing {
+        return 2;
+    }
+    (rank * 3 / racing).min(2)
+}
+
+fn load(seed: u64) -> Option<(LoadedMap, f32)> {
+    let p = jj_procgen::playtest::prepare(seed);
+    if !p.valid {
+        return None;
+    }
+    let map = load_canonical(&canonical_bytes(&p.map), &jj_procgen::registry()).ok()?;
+    Some((map, p.course.length_m as f32))
+}
+
+/// A lone car at `pace` with no items: its progress at each sample from GO (the ghost).
+fn ghost(map: &LoadedMap, seed: u64, laps: u32, pace: u16) -> Vec<f32> {
+    let mut sim = Sim::new(map, &jj_procgen::registry(), seed, VehicleProfile::cruz());
+    let car = sim.spawn_grid(1)[0];
+    sim.start_race(laps);
+    sim.set_autopilot(car, true);
+    sim.set_bot_pace(car, pace);
+    let mut out = Vec::new();
+    while !sim.race().is_finished(car.0) && sim.tick() < MAX_RACE_S * S {
+        sim.step();
+        if let Some(go) = sim.race().started_at
+            && sim.tick() >= go
+            && (sim.tick() - go).is_multiple_of(SAMPLE)
+        {
+            out.push(sim.race().progress_m(car.0));
+        }
+    }
+    out
+}
+
+/// When the ghost reached `progress` (s from GO), running on at its average speed past its finish.
+fn ghost_time(ghost: &[f32], progress: f32) -> f32 {
+    let dt = SAMPLE as f32 / TICK_HZ as f32;
+    let i = ghost.partition_point(|&p| p < progress);
+    if i == 0 {
+        return 0.0;
+    }
+    if i >= ghost.len() {
+        let last = ghost.last().copied().unwrap_or(1.0).max(1.0);
+        return ghost.len() as f32 * dt * progress / last;
+    }
+    let (a, b) = (ghost[i - 1], ghost[i]);
+    (i as f32 - 1.0 + if b > a { (progress - a) / (b - a) } else { 0.0 }) * dt
+}
+
+fn race(seed: u64, map: &LoadedMap, length_m: f32, cars: usize) -> RaceRun {
+    let laps = jj_procgen::tuning::GeneratorData::shipped().laps_for_length(f64::from(length_m));
+    let mut sim = Sim::new(map, &jj_procgen::registry(), seed, VehicleProfile::cruz());
+    // Grid slot 0 is the front: slowest first, as the host grids its bots, so pace shows by passing.
+    let ids = sim.spawn_grid(cars);
+    for (slot, &id) in ids.iter().enumerate() {
+        sim.set_autopilot(id, true);
+        sim.set_bot(id);
+        sim.set_bot_pace(id, pace(cars - 1 - slot, cars));
+    }
+    sim.set_catch_up(CatchUp::Light);
+    sim.start_race(laps);
+    let seat = |car: u32| SeatId(u32::MAX - car);
+    let mut run = RaceRun {
+        seed,
+        laps,
+        length_m,
+        progress: vec![Vec::new(); cars],
+        finished: vec![None; cars],
+        draws: Vec::new(),
+        uses: Vec::new(),
+        hits: Vec::new(),
+        lead_changes: 0,
+        overtakes: vec![0; cars],
+        last_overtakes: 0,
+        winner: 0,
+    };
+    let mut order: Vec<u32> = (0..cars as u32).collect();
+    let (mut seen_events, mut seen_hits) = (0, 0);
+    let mut overtakes_at: Vec<Vec<usize>> = vec![Vec::new(); cars];
+    while sim.race().over.is_none() && sim.tick() < MAX_RACE_S * S {
+        sim.step();
+        // The host's part: each box a car is driving through goes to that car; only a pickup takes the box.
+        for o in sim.station_offers().to_vec() {
+            if sim.pickup_item(CarId(o.car), seat(o.car), o.item).is_ok() {
+                sim.take_station(o.station);
+            }
+        }
+        let Some(go) = sim.race().started_at.filter(|&go| sim.tick() >= go) else {
+            continue;
+        };
+        let sample = ((sim.tick() - go) / SAMPLE) as usize;
+        let rank_band = |sim: &Sim, car: u32| {
+            let racing: Vec<u32> = sim
+                .race()
+                .standings()
+                .iter()
+                .filter(|r| r.finished_at.is_none())
+                .map(|r| r.car)
+                .collect();
+            let rank = racing.iter().position(|&c| c == car).unwrap_or(0);
+            band(rank, racing.len())
+        };
+        let events = sim.items().events();
+        for e in &events[seen_events..] {
+            let car = u32::MAX - e.owner.seat.0;
+            match e.kind {
+                EventKind::Picked => run.draws.push((e.item, rank_band(&sim, car))),
+                EventKind::Used { direction } => {
+                    let in_range = range(e.item).is_none_or(|(cos, reach)| {
+                        let Some(me) = sim.car_state(CarId(car)) else {
+                            return false;
+                        };
+                        let sign = if direction == jj_sim::utility::UtilityKind::Rear {
+                            -1.0
+                        } else {
+                            1.0
+                        };
+                        let (fx, fz) = (me.heading.sin() * sign, me.heading.cos() * sign);
+                        (0..cars as u32).filter(|&o| o != car).any(|o| {
+                            let Some(s) = sim.car_state(CarId(o)) else {
+                                return false;
+                            };
+                            if sim.is_protected(CarId(o)) || sim.race().is_finished(o) {
+                                return false;
+                            }
+                            let (dx, dz) = (
+                                s.position[0] - me.position[0],
+                                s.position[2] - me.position[2],
+                            );
+                            let d = dx.hypot(dz);
+                            d <= reach && (cos <= -1.0 || dx * fx + dz * fz >= cos * d)
+                        })
+                    });
+                    run.uses.push(Use {
+                        sample,
+                        car,
+                        item: e.item,
+                        effect: e.effect,
+                        band: rank_band(&sim, car),
+                        in_range,
+                    });
+                }
+                EventKind::Expired => {}
+            }
+        }
+        seen_events = events.len();
+        let hits = sim.items().hits();
+        for h in &hits[seen_hits..] {
+            run.hits.push(HitRec {
+                sample,
+                victim: h.victim,
+                item: h.item,
+                effect: h.effect,
+                band: rank_band(&sim, h.victim),
+            });
+        }
+        seen_hits = hits.len();
+        if !(sim.tick() - go).is_multiple_of(SAMPLE) {
+            continue;
+        }
+        for c in 0..cars {
+            run.progress[c].push(sim.race().progress_m(c as u32));
+            if run.finished[c].is_none() && sim.race().is_finished(c as u32) {
+                run.finished[c] = Some(sample);
+            }
+        }
+        // The order with hysteresis: a car moves up when it is PASS_M ahead of the car above it.
+        let p = |c: u32| run.progress[c as usize].last().copied().unwrap_or(0.0);
+        loop {
+            let mut swapped = false;
+            for i in 1..cars {
+                if p(order[i]) > p(order[i - 1]) + PASS_M {
+                    order.swap(i, i - 1);
+                    swapped = true;
+                    if sim.tick() >= go + SETTLE_S * S {
+                        run.overtakes[order[i - 1] as usize] += 1;
+                        overtakes_at[order[i - 1] as usize].push(sample);
+                        if i == 1 {
+                            run.lead_changes += 1;
+                        }
+                    }
+                }
+            }
+            if !swapped {
+                break;
+            }
+        }
+    }
+    run.winner = sim.race().standings().first().map_or(0, |r| r.car);
+    // The car that was last a third of the way through the winner's race: what it passed afterwards.
+    let third = run.finished[run.winner as usize].unwrap_or(run.progress[0].len()) / 3;
+    let last = (0..cars)
+        .min_by(|&a, &b| {
+            let at = |c: usize| run.progress[c].get(third).copied().unwrap_or(0.0);
+            at(a).total_cmp(&at(b))
+        })
+        .unwrap_or(0);
+    run.last_overtakes = overtakes_at[last].iter().filter(|&&s| s > third).count() as u32;
+    run
+}
+
+fn median(v: &mut [f32]) -> Option<f32> {
+    if v.is_empty() {
+        return None;
+    }
+    v.sort_by(f32::total_cmp);
+    Some(v[v.len() / 2])
+}
+
+fn quantile(v: &mut [f32], q: f32) -> Option<f32> {
+    if v.is_empty() {
+        return None;
+    }
+    v.sort_by(f32::total_cmp);
+    Some(v[((v.len() - 1) as f32 * q).round() as usize])
+}
+
+fn r2(v: Option<f32>) -> Value {
+    v.map_or(Value::Null, |v| {
+        json!((f64::from(v) * 100.0).round() / 100.0)
+    })
+}
+
+#[derive(Default)]
+struct ItemStats {
+    draws: [u32; 3],
+    uses: u32,
+    uses_in_range: u32,
+    landed: u32,
+    landed_in_range: u32,
+    hits: u32,
+    /// Seconds the user gained per use, and the victim lost per hit, by band (0 front, 1 middle, 2 back).
+    gain: [Vec<f32>; 3],
+    loss: [Vec<f32>; 3],
+}
+
+fn report(runs: &[RaceRun], ghosts: &[Vec<Vec<f32>>], cars: usize) -> Value {
+    let dt = SAMPLE as f32 / TICK_HZ as f32;
+    let window = (WINDOW_S / dt) as usize;
+    let mut items: BTreeMap<usize, ItemStats> = BTreeMap::new();
+    let (mut rehits, mut all_hits, mut min_gap) = (0u32, 0u32, f32::MAX);
+    let mut races = Vec::new();
+    let (mut spread, mut last_gap_s, mut worst_gap_s) = (Vec::new(), Vec::new(), Vec::new());
+    for (run, ghosts) in runs.iter().zip(ghosts) {
+        // Each car's lag behind its ghost at each sample, and its median change over a window.
+        let end = |c: usize| run.finished[c].unwrap_or(run.progress[c].len());
+        let lag: Vec<Vec<f32>> = (0..cars)
+            .map(|c| {
+                run.progress[c]
+                    .iter()
+                    .enumerate()
+                    .map(|(k, &p)| k as f32 * dt - ghost_time(&ghosts[c], p))
+                    .collect()
+            })
+            .collect();
+        let base: Vec<f32> = (0..cars)
+            .map(|c| {
+                let mut d: Vec<f32> = (0..end(c).saturating_sub(window))
+                    .step_by(10)
+                    .map(|k| lag[c][k + window] - lag[c][k])
+                    .collect();
+                median(&mut d).unwrap_or(0.0)
+            })
+            .collect();
+        let effect = |c: usize, k: usize| {
+            (k + window < end(c)).then(|| lag[c][k + window] - lag[c][k] - base[c])
+        };
+        for &(item, band) in &run.draws {
+            items.entry(item.index()).or_default().draws[band] += 1;
+        }
+        for u in &run.uses {
+            let s = items.entry(u.item.index()).or_default();
+            s.uses += 1;
+            s.uses_in_range += u32::from(u.in_range);
+            if run.hits.iter().any(|h| h.effect == u.effect) {
+                s.landed += 1;
+                s.landed_in_range += u32::from(u.in_range);
+            }
+            if let Some(e) = effect(u.car as usize, u.sample) {
+                s.gain[u.band].push(-e);
+            }
+        }
+        let mut last_hit: BTreeMap<u32, usize> = BTreeMap::new();
+        for h in &run.hits {
+            let s = items.entry(h.item.index()).or_default();
+            s.hits += 1;
+            all_hits += 1;
+            if let Some(e) = effect(h.victim as usize, h.sample) {
+                s.loss[h.band].push(e);
+            }
+            if let Some(prev) = last_hit.insert(h.victim, h.sample) {
+                let gap = (h.sample - prev) as f32 * dt;
+                min_gap = min_gap.min(gap);
+                rehits += u32::from(gap < REHIT_S);
+            }
+        }
+        // The pack: the last racing car's gap to the leader until the winner finishes, in seconds at the winner's pace.
+        let won = end(run.winner as usize);
+        let pace_mps = run.length_m * run.laps as f32 / (won as f32 * dt).max(1.0);
+        let mut gaps: Vec<f32> = (0..won)
+            .step_by(10)
+            .map(|k| {
+                let at = |c: usize| run.progress[c].get(k).copied().unwrap_or(0.0);
+                let (lead, last) = (0..cars).fold((f32::MIN, f32::MAX), |(hi, lo), c| {
+                    (hi.max(at(c)), lo.min(at(c)))
+                });
+                (lead - last) / pace_mps
+            })
+            .collect();
+        let finishers: Vec<usize> = run.finished.iter().flatten().copied().collect();
+        let race_spread = finishers
+            .iter()
+            .max()
+            .zip(finishers.iter().min())
+            .map(|(a, b)| (a - b) as f32 * dt);
+        let worst = quantile(&mut gaps, 1.0);
+        let typical = median(&mut gaps);
+        spread.extend(race_spread);
+        last_gap_s.extend(typical);
+        worst_gap_s.extend(worst);
+        races.push(json!({
+            "seed": run.seed, "laps": run.laps, "lapM": run.length_m.round(), "winnerS": r2(Some(won as f32 * dt)),
+            "leadChanges": run.lead_changes, "overtakes": run.overtakes.iter().sum::<u32>(),
+            "finishers": finishers.len(), "finishSpreadS": r2(race_spread),
+            "lastGapMedianS": r2(typical), "lastGapWorstS": r2(worst),
+            "lastCarOvertakes": run.last_overtakes,
+            "winnerPace": pace(cars - 1 - run.winner as usize, cars), "fastestWon": run.winner as usize == cars - 1,
+        }));
+    }
+    let n = runs.len().max(1) as f32;
+    let mut item_rows = serde_json::Map::new();
+    for (i, s) in &mut items {
+        let item = ItemId::ALL[*i];
+        let by_band = |v: &mut [Vec<f32>; 3]| {
+            let mut all: Vec<f32> = v.iter().flatten().copied().collect();
+            json!({
+                "all": r2(median(&mut all)), "p90": r2(quantile(&mut all, 0.9)), "n": all.len(),
+                "front": r2(median(&mut v[0])), "middle": r2(median(&mut v[1])), "back": r2(median(&mut v[2])),
+            })
+        };
+        let mut gains: Vec<f32> = s.gain.iter().flatten().copied().collect();
+        let mut losses: Vec<f32> = s.loss.iter().flatten().copied().collect();
+        let (gain, loss) = (
+            median(&mut gains).unwrap_or(0.0),
+            median(&mut losses).unwrap_or(0.0),
+        );
+        let per_use = if s.uses == 0 {
+            0.0
+        } else {
+            s.hits as f32 / s.uses as f32
+        };
+        item_rows.insert(
+            item.id().into(),
+            json!({
+                "draws": s.draws.iter().sum::<u32>(),
+                "drawsByBand": { "front": s.draws[0], "middle": s.draws[1], "back": s.draws[2] },
+                "uses": s.uses, "hits": s.hits,
+                // A weapon's uses that hit a car, of all of them and of those used with a rival in range (null for a buff).
+                "hitRate": r2((s.uses > 0 && range(item).is_some()).then(|| s.landed as f32 / s.uses as f32)),
+                "usesInRange": if range(item).is_some() { json!(s.uses_in_range) } else { Value::Null },
+                "hitRateInRange": r2((s.uses_in_range > 0 && range(item).is_some())
+                    .then(|| s.landed_in_range as f32 / s.uses_in_range as f32)),
+                "userGainS": by_band(&mut s.gain),
+                "victimLossS": by_band(&mut s.loss),
+                // What one use is worth: the seconds its user gains plus the seconds its hits cost the cars they hit.
+                "valueS": r2(Some(gain + per_use * loss)),
+            }),
+        );
+    }
+    let total = |f: &dyn Fn(&RaceRun) -> u32| runs.iter().map(f).sum::<u32>() as f32;
+    json!({
+        "report": "jj.balance.v1",
+        "what": "Bot packs racing the seed bank with items, as the host runs them (br-654o.1). Seconds are against each car's own ghost (its pace alone on the same track, no items), less the car's median drift.",
+        "cars": cars,
+        "paces": (0..cars).map(|i| pace(i, cars)).collect::<Vec<_>>(),
+        "windowS": WINDOW_S,
+        "pack": {
+            "races": runs.len(),
+            "leadChangesPerRace": r2(Some(total(&|r| r.lead_changes) / n)),
+            "overtakesPerCar": r2(Some(total(&|r| r.overtakes.iter().sum()) / n / cars as f32)),
+            "finishSpreadMedianS": r2(median(&mut spread)),
+            "lastGapMedianS": r2(median(&mut last_gap_s)),
+            "lastGapWorstMedianS": r2(median(&mut worst_gap_s.clone())),
+            "lastGapWorstS": r2(quantile(&mut worst_gap_s, 1.0)),
+            "lastCarOvertakesShare": r2(Some(total(&|r| u32::from(r.last_overtakes > 0)) / n)),
+            "fastestBotWinShare": r2(Some(total(&|r| u32::from(r.winner as usize == cars - 1)) / n)),
+            "hits": all_hits,
+            "reHitsWithin3S": rehits,
+            "shortestGapBetweenHitsS": r2((min_gap < f32::MAX).then_some(min_gap)),
+        },
+        "items": item_rows,
+        "races": races,
+    })
+}
+
+fn markdown(v: &Value) -> String {
+    let n = |v: &Value| match v {
+        Value::Null => "-".to_owned(),
+        Value::Number(x) => x.to_string(),
+        other => other.to_string(),
+    };
+    let p = &v["pack"];
+    let mut out = format!(
+        "# Pack-race balance report\n\n{} cars at paces {} over {} bank tracks; an effect is read over {} s.\n\n## Pack\n\n| measure | value |\n|---|---|\n",
+        n(&v["cars"]),
+        v["paces"],
+        n(&p["races"]),
+        n(&v["windowS"])
+    );
+    for (label, key) in [
+        ("Lead changes per race", "leadChangesPerRace"),
+        ("Overtakes per car per race", "overtakesPerCar"),
+        ("Finishing spread, median (s)", "finishSpreadMedianS"),
+        ("Last car's gap to the leader, median (s)", "lastGapMedianS"),
+        (
+            "Last car's worst gap, median race (s)",
+            "lastGapWorstMedianS",
+        ),
+        ("Last car's worst gap, any race (s)", "lastGapWorstS"),
+        (
+            "Races where the car last at one third passed someone after",
+            "lastCarOvertakesShare",
+        ),
+        ("Races the fastest bot won", "fastestBotWinShare"),
+        ("Weapon hits", "hits"),
+        (
+            "Hits within 3 s of the last on the same car",
+            "reHitsWithin3S",
+        ),
+        (
+            "Shortest gap between two hits on one car (s)",
+            "shortestGapBetweenHitsS",
+        ),
+    ] {
+        out += &format!("| {label} | {} |\n", n(&p[key]));
+    }
+    out += "\n## Items\n\nGain: seconds the user gains per use. Loss: seconds a car it hits loses (median; p90). Value: gain + hits per use x loss.\n\n| item | draws f/m/b | uses | hits | hit rate | in range | gain (f/m/b) | loss (f/m/b) | loss p90 | value (s) |\n|---|---|---|---|---|---|---|---|---|---|\n";
+    if let Some(items) = v["items"].as_object() {
+        for (id, s) in items {
+            let bands = |k: &str| {
+                format!(
+                    "{} ({}/{}/{})",
+                    n(&s[k]["all"]),
+                    n(&s[k]["front"]),
+                    n(&s[k]["middle"]),
+                    n(&s[k]["back"])
+                )
+            };
+            out += &format!(
+                "| {id} | {}/{}/{} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
+                n(&s["drawsByBand"]["front"]),
+                n(&s["drawsByBand"]["middle"]),
+                n(&s["drawsByBand"]["back"]),
+                n(&s["uses"]),
+                n(&s["hits"]),
+                n(&s["hitRate"]),
+                n(&s["hitRateInRange"]),
+                bands("userGainS"),
+                bands("victimLossS"),
+                n(&s["victimLossS"]["p90"]),
+                n(&s["valueS"]),
+            );
+        }
+    }
+    out += "\n## Races\n\n| seed | laps | lap (m) | winner (s) | winner's pace | lead changes | overtakes | finish spread (s) | last gap median/worst (s) | last car's passes |\n|---|---|---|---|---|---|---|---|---|---|\n";
+    for r in v["races"].as_array().into_iter().flatten() {
+        out += &format!(
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {}/{} | {} |\n",
+            n(&r["seed"]),
+            n(&r["laps"]),
+            n(&r["lapM"]),
+            n(&r["winnerS"]),
+            n(&r["winnerPace"]),
+            n(&r["leadChanges"]),
+            n(&r["overtakes"]),
+            n(&r["finishSpreadS"]),
+            n(&r["lastGapMedianS"]),
+            n(&r["lastGapWorstS"]),
+            n(&r["lastCarOvertakes"]),
+        );
+    }
+    out
+}
+
+pub fn command(args: &[String]) -> ExitCode {
+    let (mut cars, mut seeds, mut from, mut print) = (8usize, 20usize, 0u64, false);
+    let mut out = PathBuf::from("target/jj-runs/balance");
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let mut num = || it.next().and_then(|v| v.parse::<u64>().ok());
+        match a.as_str() {
+            "--cars" => match num() {
+                Some(v) if v >= 2 => cars = v as usize,
+                _ => return usage(),
+            },
+            "--seeds" => match num() {
+                Some(v) if v >= 1 => seeds = v as usize,
+                _ => return usage(),
+            },
+            "--from" => match num() {
+                Some(v) => from = v,
+                None => return usage(),
+            },
+            "--out" => match it.next() {
+                Some(d) => out = PathBuf::from(d),
+                None => return usage(),
+            },
+            "--print" => print = true,
+            _ => return usage(),
+        }
+    }
+    // The first `seeds` bank seeds from `from` that prepare a valid track, each raced on its own thread.
+    let tracks: Vec<(u64, LoadedMap, f32)> = (from..from + 10 * seeds as u64 + 50)
+        .filter_map(|seed| load(seed).map(|(m, l)| (seed, m, l)))
+        .take(seeds)
+        .collect();
+    let results: Vec<(RaceRun, Vec<Vec<f32>>)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = tracks
+            .iter()
+            .map(|(seed, map, len)| {
+                scope.spawn(move || {
+                    let run = race(*seed, map, *len, cars);
+                    // Car `c` started in grid slot `c` at pace(cars - 1 - c).
+                    let ghosts = (0..cars)
+                        .map(|c| ghost(map, *seed, run.laps, pace(cars - 1 - c, cars)))
+                        .collect();
+                    (run, ghosts)
+                })
+            })
+            .collect();
+        handles.into_iter().filter_map(|h| h.join().ok()).collect()
+    });
+    let (runs, ghosts): (Vec<_>, Vec<_>) = results.into_iter().unzip();
+    let v = report(&runs, &ghosts, cars);
+    let (md, js) = (
+        markdown(&v),
+        serde_json::to_string_pretty(&v).unwrap_or_default(),
+    );
+    if let Err(e) = std::fs::create_dir_all(&out)
+        .and_then(|()| std::fs::write(out.join("balance.md"), &md))
+        .and_then(|()| std::fs::write(out.join("balance.json"), &js))
+    {
+        eprintln!("{}: {e}", out.display());
+        return ExitCode::from(2);
+    }
+    if print {
+        println!("{md}\n---json---\n{js}");
+    } else {
+        println!(
+            "{}\n{}",
+            out.join("balance.md").display(),
+            out.join("balance.json").display()
+        );
+    }
+    ExitCode::SUCCESS
+}
+
+fn usage() -> ExitCode {
+    eprintln!("{USAGE}");
+    ExitCode::from(2)
+}

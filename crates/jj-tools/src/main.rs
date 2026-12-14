@@ -9,6 +9,7 @@
 //! jj sim --compare <accepted> <current> [<tuned>]           ACCEPTED | CURRENT | TUNED trace table
 //! jj procgen --seed N [--json] [--out <dir>]   generate, validate and dump a seed's map
 //! jj lab <scene> [--out <dir>]                 build a Feel Lab scene: its map and its runs' fixtures
+//! jj balance [--cars N] [--seeds N] [--out <dir>]   bot packs race the seed bank with items: what each item is worth
 //! jj vehicle sync <profile.json>…               derive a vehicle profile's geometry from its baked sidecar
 //! jj vehicle tune <patch.json> [--check]        write an owner tuning export into its vehicle profile
 //! jj --version
@@ -18,12 +19,13 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+mod balance;
 mod lab;
 mod procgen;
 mod sim;
 mod vehicle;
 
-const USAGE: &str = "usage: jj validate [--json] [--kit <dir>] <file>…\n       jj sim [--json] [--trace] [--set <field>=<value>]… <fixture.json>… (jj sim --help)\n       jj procgen --seed <u64> [--json] [--out <dir>]\n       jj lab <scene> [--out <dir>] | jj lab --list\n       jj vehicle sync <profile.json>…\n       jj vehicle tune <patch.json> [--check]\n       jj --version";
+const USAGE: &str = "usage: jj validate [--json] [--kit <dir>] <file>…\n       jj sim [--json] [--trace] [--set <field>=<value>]… <fixture.json>… (jj sim --help)\n       jj procgen --seed <u64> [--json] [--out <dir>]\n       jj lab <scene> [--out <dir>] | jj lab --list\n       jj balance [--cars <n>] [--seeds <n>] [--from <seed>] [--out <dir>] [--print]\n       jj vehicle sync <profile.json>…\n       jj vehicle tune <patch.json> [--check]\n       jj --version";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -32,6 +34,7 @@ fn main() -> ExitCode {
         Some("sim") => sim::command(&args[1..]),
         Some("procgen") => procgen::command(&args[1..]),
         Some("lab") => lab::command(&args[1..]),
+        Some("balance") => balance::command(&args[1..]),
         Some("vehicle") => vehicle::command(&args[1..]),
         Some("--version") | Some("version") => {
             println!("jj {}", env!("CARGO_PKG_VERSION"));
