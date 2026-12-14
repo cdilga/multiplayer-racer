@@ -5,9 +5,46 @@
 // `JJ_CHROMIUM_GPU=render` (a CI browser slot that sees a GPU, scripts/ci/run-slot.mjs): the same ANGLE-on-Vulkan pages,
 // but `gpu` stays false, so the file asserts exactly what it asserts on a SwiftShader slot. The GPU only takes the
 // rendering off the runner's CPU; hardware-only checks stay in gpu.yml (br-15gd).
+//
+// What Chromium really renders with is a fact of the machine, not of this variable (br-tlhn, 2026-12-15): ask
+// `webglRenderer(browser)`. Measured that day: in the CI image on eris-browser (`--gpus=all`) ANGLE on Vulkan is Mesa
+// llvmpipe, software, because the container has NVIDIA's libraries and no Vulkan driver manifest for them; on eris
+// itself Chromium shown both the Intel and the NVIDIA Vulkan drivers creates no WebGL context at all.
+import { existsSync } from 'node:fs';
 import { afterEach } from 'node:test';
 const mode = process.env.JJ_CHROMIUM_GPU ?? '0';
 export const gpu = mode === '1' || mode === 'native';
+// eris has two Vulkan drivers, the Intel UHD 730's and the RTX 2080 Super's. Shown both, headless Chromium loses its
+// WebGL context as it is made (ANGLE `initExternalMemory`: VK_ERROR_OUT_OF_DEVICE_MEMORY) and the host page never
+// reaches the Lobby: every Chromium journey of gpu.yml timed out that way from 23 Nov 2026. Shown one, it renders on
+// it. So where the system has NVIDIA's driver manifest, the browsers these files launch see that driver only.
+const NVIDIA_VULKAN = ['/usr/share/vulkan/icd.d/nvidia_icd.json', '/etc/vulkan/icd.d/nvidia_icd.json'];
+if ((mode === '1' || mode === 'render') && process.platform === 'linux' && !process.env.VK_DRIVER_FILES && !process.env.VK_ICD_FILENAMES) {
+  const manifest = NVIDIA_VULKAN.find((f) => existsSync(f));
+  if (manifest) process.env.VK_DRIVER_FILES = process.env.VK_ICD_FILENAMES = manifest;
+}
+
+/**
+ * What this browser's pages draw WebGL with: the driver's own renderer string, and whether that is hardware. Software
+ * renderers (SwiftShader, Mesa llvmpipe and softpipe) and a browser that gives no WebGL2 context are not.
+ * @param {import('playwright').Browser} browser
+ * @returns {Promise<{ name: string | null, hardware: boolean }>}
+ */
+export async function webglRenderer(browser) {
+  const ctx = await browser.newContext();
+  try {
+    const page = await ctx.newPage();
+    const name = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      if (!gl) return null;
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    });
+    return { name, hardware: name !== null && !/swiftshader|llvmpipe|softpipe|lavapipe|software/i.test(name) };
+  } finally {
+    await ctx.close();
+  }
+}
 const GPU_ARGS = ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--enable-gpu'];
 /** For files that launch Chromium with its defaults: nothing added, except on a CI slot with a GPU (`render`, br-15gd). */
 export const slotArgs = mode === 'render' ? GPU_ARGS : [];

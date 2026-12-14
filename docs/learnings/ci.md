@@ -342,7 +342,8 @@ Both batches were read failure by failure. 30112 (973cfeda, before the item chan
 - **For the owner (runner config, not changed here):** `triton-ci` `capacity: 8` to `4` unless the other project needs
   8 (then give its `st-suite` labels a runner of their own); `eris-browser` `capacity: 2` to the documented `4`
   (`~/.local/share/eris-browser-runner/config.yaml`, then restart `eris-browser-runner.service`): its slots render on
-  the GPU and finished 25 targets in 268 s against 856 s learned.
+  the GPU and finished 25 targets in 268 s against 856 s learned. (Corrected 15 Dec: they render on llvmpipe, in
+  software, on a faster box; see "FL02 and the GPU that was not one" below.)
 - **gpu.yml is a separate, older red:** 30139, 30113 and the six runs before them on e8571b40 all failed or were
   cancelled; in 30139 nearly every journey timed out with the host page short of the Lobby (the same symptom as
   `JJ_CHROMIUM_GPU=render` outside the CI container, above). Not repaired here.
@@ -413,7 +414,7 @@ waits that ran out), not by a rerun of each. 30244's triton slots were still run
 - **Not settled:** 0.8 is set from two points (0.5 to 0.6 on a host where slots ran at 2 to 3.6 times, 0.97 to 1.0 on idle
   hosts); read `slot-fit:` against `slot-timing` in the next batches and move it if a host at 0.8 to 0.9 still fails. A host
   that becomes busy in the middle of a target is not caught.
-- **FL02 (open).** It skips without a GPU, so it only runs when it lands on an `eris-browser` slot, and gpu.yml has been
+- **FL02 (closed 15 Dec, br-tlhn: "FL02 and the GPU that was not one" below).** It skips without a GPU, so it only runs when it lands on an `eris-browser` slot, and gpu.yml has been
   red since 23 Nov: nobody has seen it pass lately. In 30244 its wait for B's and C's launch callouts was ended by other
   callouts (item and landing callouts share that log since fd910701), then `StartLaunch` existed for the early snapper
   only. The wait now asks for a launch outcome, so the next failure carries its diagnostics. Whether the launches are
@@ -480,3 +481,36 @@ TrueNAS stopped dead at 09:37Z. Gitea then looped on `dial tcp 192.168.11.12:554
 - **Not explained:** why WAL that Postgres had synced was missing. The same host logged a libLLVM general protection
   fault and a rustc segfault earlier that day; nothing snapshots the docker dataset (newest snapshot: August).
 
+## FL02 and the GPU that was not one (IndigoMouse, br-tlhn, 2026-12-15)
+
+FL02 (the gated start) was red in every batch where it ran: 30244, 30252, 30286, 30401, three symptoms. One cause.
+
+- **The eris-browser slots draw in software.** In `jj-ci:d161a07c0df4` with the runner's own options (`--gpus=all
+  --env=NVIDIA_DRIVER_CAPABILITIES=all`), Chromium with `--use-angle=vulkan` reports `llvmpipe (LLVM 20.1.2)`. The
+  NVIDIA runtime mounts the driver's libraries and no Vulkan driver manifest, so the loader finds Mesa's only.
+  `nvidia-smi` works there all the same, which is all `run-slot.mjs` asks before it sets `JJ_CHROMIUM_GPU=render`.
+- **FL02 took any `JJ_CHROMIUM_GPU` for a GPU** (`Boolean(...)`, written before `render` existed), so on those slots it
+  ran its 1080p host on llvmpipe. Probe in that image, 3 of 3: the host's main thread stops for 3.0 s, from about 2 s
+  before GO to 0.9 s after; no phone input crosses it, so every seat reads as silent for 2 s (`DROPOUT_MS`) and goes to
+  the autopilot, which drives all four cars off at GO; the phones hear GO 0.9 s late and the two launch snaps reach
+  cars doing 9 m/s (a launch fires only under 2 m/s): no outcome. A longer stall is 30401's "held the pull 6000 ms".
+- **The "dropped" seats in 30286's diagnostics were not a gate fault.** They are read 30 s after the failure; a seat
+  with neutral sticks goes to the idle autopilot after 18 s of racing (`IDLE_MS` + `IDLE_CUE_MS`).
+- **On the RTX 2080 Super nothing is wrong.** Same commit (920ccba5), the file as it was: 5 of 5 in 13 s, B Perfect, no
+  frame gap over 120 ms around GO, GO heard within 0.1 s. Nothing in the sim, host or controller was changed.
+- **Why nobody could reproduce it on eris:** outside the container Chromium sees two Vulkan drivers (Intel UHD 730 and
+  the RTX) and loses its WebGL context as it is made (ANGLE `initExternalMemory`, VK_ERROR_OUT_OF_DEVICE_MEMORY), so the
+  host page never reaches the Lobby. That is also gpu.yml's red since 23 Nov. With `VK_DRIVER_FILES` naming either
+  driver's manifest alone it renders; `lib/chromium.mjs` now names NVIDIA's when the system has it.
+- **The fix.** FL02 asks the browser what it draws with (`webglRenderer()`): software skips with the renderer in the
+  reason, hardware runs, and on a hardware lane (`JJ_CHROMIUM_GPU=1` or `native`) software is a failure. Checked on eris
+  with the edited files: host `=1` 5 of 5 and `=render` 1 of 1 on the RTX; unset skips (SwiftShader); in the CI image
+  `=render` skips (llvmpipe) and `=1` fails saying so.
+- **A real GPU inside the CI container, measured and not switched on:** a manifest
+  `{"file_format_version":"1.0.1","ICD":{"library_path":"libEGL_nvidia.so.0","api_version":"1.4.341"}}` passed as
+  `VK_DRIVER_FILES` and `VK_ICD_FILENAMES` gives Chromium in the image the RTX 2080 Super (the host's manifest names
+  `libGLX_nvidia.so.0`, which gives no driver there). FL02 then passed 3 of 3 in the image in 13 s. It would move every
+  eris slot target from llvmpipe to the GPU; that needs a batch of its own to judge, so it is not in this repair.
+- **Not looked into:** what the 3 s main-thread task before GO is on llvmpipe (on the RTX the only long tasks are 0.15 s
+  and 0.35 s at the start of the countdown). A host with a weak GPU may hitch at the same place.
+- **Trap:** "the slot sees a GPU" (`nvidia-smi`) is not "the page draws on it". Read the renderer string.

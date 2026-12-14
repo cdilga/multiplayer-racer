@@ -14,7 +14,7 @@ import { mkdirSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright';
 import { build, serve } from '../../landing/tests/lib/site.mjs';
-import { chromiumArgs, closeContextsAfterEach } from './lib/chromium.mjs';
+import { chromiumArgs, closeContextsAfterEach, gpu as hardwareLane, webglRenderer } from './lib/chromium.mjs';
 import { confirmInitialVehicle } from './lib/vehicle.mjs';
 
 const BASE = '/p/fl02/';
@@ -142,13 +142,24 @@ async function phone(joinUrl, name) {
 // Hardware fact (R93, like R06 and FL17): the gated start judges snaps against GO to a fraction of a second, which needs a
 // host whose page keeps up. On SwiftShader the 1080p host page starves and every seat's input reaches the sim 1.5 s or
 // more old (CI 5364, eris 3 of 4, the Mac at 2x CPU throttle), so snaps miss the start window; with JJ_CHROMIUM_GPU=1 on
-// eris it passed 3 of 3 in 15 s. It runs on the `gpu` runner (scripts/ci/plan.mjs) and skips on the SwiftShader lanes until br-bcuy.
-const gpu = Boolean(process.env.JJ_CHROMIUM_GPU);
-test('FL02: early, perfect, late and none through four real phones', { timeout: 420_000, skip: !gpu && 'the gated start needs a GPU host (JJ_CHROMIUM_GPU=1): on a CI SwiftShader runner its five pages starve the phones (br-bcuy)' }, async () => {
-  // br-bcuy: without a GPU the 1080p host page's software rendering takes the CPU the four phone pages need to send on
-  // time (phone batches arrived up to 2.3 s apart at 2x throttle; main->worker <= 4 ms, worker->applied <= 12 ms), so a
-  // software-GL host renders a quarter of the pixels.
-  const host = await (await browser.newContext({ viewport: gpu ? { width: 1920, height: 1080 } : { width: 960, height: 540 } })).newPage();
+// eris it passed 3 of 3 in 15 s. It runs on the `gpu` runner (scripts/ci/plan.mjs) and skips wherever the pages are drawn in software.
+//
+// br-tlhn (2026-12-15): the fact is read from the browser, not from JJ_CHROMIUM_GPU. That variable is also set to `render`
+// on a CI slot whose container sees a GPU, and this file took any value of it for a GPU: on eris-browser those pages are
+// drawn by Mesa llvmpipe, so the 1080p host ran in software there and failed in CI 30244, 30252, 30286 and 30401. In the
+// CI image, with a probe on every page (3 of 3): the host's main thread stops for 3.0 s, from about 2 s before GO to
+// 0.9 s after it. No phone input crosses it, so the worker reads every seat as silent for 2 s and hands all four cars to
+// the autopilot, which drives them off at GO; the phones hear GO 0.9 s late, and B's and C's snaps reach cars already
+// doing 9 m/s (a launch fires only from a stop), so neither gets an outcome. On the RTX 2080 Super, same commit, same
+// file: no frame gap over 120 ms around GO, GO heard within 0.1 s, 5 of 5 in 13 s.
+test('FL02: early, perfect, late and none through four real phones', { timeout: 420_000 }, async (t) => {
+  const renderer = await webglRenderer(browser);
+  console.log(`FL02 WebGL renderer: ${renderer.name}`);
+  // The hardware lanes (JJ_CHROMIUM_GPU=1 on the `gpu` runner, `native` on a Mac) exist to run this for real: there a
+  // software renderer is the lane broken, and says so. Anywhere else it is the skip this file has always had.
+  if (hardwareLane) assert.ok(renderer.hardware, `JJ_CHROMIUM_GPU=${process.env.JJ_CHROMIUM_GPU} is a hardware lane, and Chromium draws WebGL with ${renderer.name ?? 'nothing (no WebGL2 context)'}`);
+  else if (!renderer.hardware) return t.skip(`the gated start needs a GPU host: here Chromium draws WebGL with ${renderer.name ?? 'nothing'} (JJ_CHROMIUM_GPU=${process.env.JJ_CHROMIUM_GPU ?? 'unset'}), and a software-drawn host starves the phones (br-bcuy, br-tlhn)`);
+  const host = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
   const errors = [];
   host.on('pageerror', (e) => errors.push(e.message));
   await host.goto(`${server.origin}${BASE}host?room&test=live&laps=1`);

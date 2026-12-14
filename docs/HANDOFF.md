@@ -1,53 +1,55 @@
-# Handoff: races end on time (br-654o.2.9, br-654o.2.8), AzureFrog, 2026-12-15
+# Handoff: FL02 and main's red batch (br-tlhn, br-oydg), IndigoMouse, 2026-12-15
 
-Branch `main`. One task, one worker session (cut off once by a rate limit and resumed). The numbers, the causes place
-by place and what is not done are in `docs/evidence/br-654o.2.9/README.md`; the owner's rows are the last section of
-`docs/evidence/owner-2026-12-14/README.md`.
+Branch `main`. One task, one worker session. The cause, the measurements and the recipe are in `docs/learnings/ci.md`,
+"FL02 and the GPU that was not one".
 
-## What works, and how it was checked
+## What was wrong
 
-- **`jj finish`** (new, `crates/jj-tools/src/finish.rs`): 12 cars (nine bots, three players' cars on the idle
-  autopilot) on the bank's first 30 tracks; per track the length, laps, first finish, round end, every car that did
-  not finish and where, every stall. Before (fac942d5): 24 of 30 rounds with every car home, 10 of 360 cars unfinished
-  (9 stopped for good), one round 573 s. After: 28 of 30, 4 cars (all still moving when the clock ran out), longest
-  round 283 s. Run on eris, release build, straight on the box (RCH kills a `cargo run` at 300 s).
-- **The round ends on a clock after the first car** (`race.json` `finishWindow.afterFirstCarExtraS` 30 s on top of the
-  window), **a car with no legal progress for 10 s is put back**, and **the third respawn in a row on one anchor carries
-  the car to the next gate**. jj-sim `tests/race.rs` (23 pass), jj-tools `tests/finish_cli.rs` (track seeds 4 and 28,
-  idle and full pace: every car home), jj-wasm-host `host/tests.rs`.
-- **Taken out again:** lifting the autopilot's pace on the run-up to a gap leap (8e7c8c80). It made all 360 cars
-  finish, and flipped `bots_pick_up_and_use_items_and_pass_so_skill_decides_the_order` three ways out of three.
-- **The phone counts the round down** ("Race ends in N s", "Results in N s" once finished): `Hud.ends_in_s`, state
-  minor 6, goldens blessed (`JJ_BLESS=1 cargo test -p jj-protocol goldens`); the TV chip was already there. Seen in
-  `finish-feedback.test.mjs` on eris (TV 1080p, one phone 915x412), which passes: `self-review.md`.
-- **The two live rooms of 14 Dec were a capture artefact**: `live-room-capture.mjs` counted the sim's 120 ticks a second
-  as 60, so its 420 s cap stopped rounds at 210 s of game time, before anyone could finish (fixed: `SIM_HZ`). The
-  rounds that really do not end were found by `jj finish` instead (seed 20 and nine stuck cars).
-- Run through RCH on eris: `cargo clippy` (jj-sim, jj-tools, jj-wasm-host testing, all targets), `cargo test` for
-  jj-sim, jj-tools, jj-fixture, jj-session and jj-wasm-host `--features testing`; jj-protocol tests and `tsc --noEmit`
-  on the Mac. RCH takes one job per project at a time (`active_project_exclusion`), and has no `cargo nextest`.
+- FL02 (`web/tests/journeys/fl02-gated-start.test.mjs`) needs a GPU host and skips without one. It decided that from
+  `JJ_CHROMIUM_GPU` being set at all. CI sets it to `render` on the eris-browser slots because `nvidia-smi` works in
+  their containers, but Chromium there draws WebGL with Mesa llvmpipe (software): the container has NVIDIA's
+  libraries and no Vulkan driver manifest. So FL02 ran its 1080p host in software and failed (30244, 30252, 30286,
+  30401).
+- No product bug at the gate was found. On the RTX 2080 Super, at 920ccba5, the file as it was passed 5 of 5 in 13 s.
+  The "dropped" seats in 30286's diagnostics are the idle autopilot (18 s without input), read 30 s after the failure.
+- On eris outside the container, Chromium with the GPU flags made no WebGL context at all (two Vulkan drivers, Intel
+  and NVIDIA): the host page never reached the Lobby. That is why nobody could reproduce FL02 there, and it is
+  gpu.yml's red since 23 Nov.
+
+## What changed, and how it was checked
+
+- `web/tests/journeys/lib/chromium.mjs`: `webglRenderer(browser)` says what the pages draw with and whether it is
+  hardware; in the `1` and `render` modes on Linux the launched browsers see only NVIDIA's Vulkan driver when the
+  system has its manifest (eris itself; a no-op in the CI image).
+- `fl02-gated-start.test.mjs`: the gate reads the renderer. Software skips with the renderer named; hardware runs; on a
+  hardware lane (`JJ_CHROMIUM_GPU=1`, `native`) software fails. Steps, assertions and deadlines are untouched (the
+  960x540 viewport went: it was only reachable in the case that skips).
+- On eris, quiet (no CI job running), edited files from an overlay beside the clone, Chromium 1234 headless:
+  host `JJ_CHROMIUM_GPU=1` 5 of 5 and `=render` 1 of 1 on the RTX 2080 Super (13 s each, A Early, B Perfect, C Launch);
+  unset skips (SwiftShader); in `jj-ci:d161a07c0df4` with the runner's options `=render` skips (llvmpipe) and `=1` fails
+  saying so; the same image given a manifest naming `libEGL_nvidia.so.0` ran FL02 on the RTX and passed 3 of 3.
+- Before the change, same box: bare eris 5 of 5 short of the Lobby; real GPU (driver pinned by hand) 5 of 5 pass plus
+  one probe run; CI image on llvmpipe 3 of 3 fail as CI did.
 
 ## What is left
 
-- **br-654o.2.9.1** (new, P1): a phone left to the autopilot (pace 0.7) falls into long gaps and loses 20 to 30 s
-  before the carry; a respawn anchor before the gap at seed 19 route point 85 gives no run-up that clears it. The bead
-  says what was tried and why the skill-order fixture has to be settled first.
-- **br-654o.2.9.2** (new, P1, visual): the phones' clock was not seen at phone portrait or in a twelve-car room. Both
-  capture rounds were lost (the capture's clock; then stale WASM on eris: run `scripts/build-host-wasm.sh` there
-  before any browser run after a Rust change). It carries br-654o.2.9's visual acceptance box.
-- **AC "Preview published as the default"** of br-654o.2.9 is CI's: no preview carries this until an image builds from
-  this push. Not checked here.
-- jj-procgen's bank tests were not run here (the autopilot is unchanged; the race rules they meet are the put-back
-  and the carry). First thing to read in the CI run.
-- Not seen on a phone, a TV or a GPU; not played by a person.
+- **In ci.yml FL02 now skips on every slot** (none draws on a GPU), so a green batch does not show the gated start
+  working. It runs for real in gpu.yml (`gpu` runner, eris host) on each push while eris is on. Not seen yet: the first
+  gpu.yml run with this commit. gpu.yml may have other reds once its pages load again; none was looked at.
+- **Owner or next CI session:** give the eris-browser containers the GPU (the manifest recipe is in the learnings and
+  `docs/infra/ci-runners.md`). FL02 then runs on those slots by itself. It moves every eris slot target off llvmpipe,
+  so judge it on a batch of its own; FL02 under a loaded batch on the real GPU was not tried.
+- **Not looked into:** the 3 s main-thread task before GO on llvmpipe (absent on the RTX). A weak-GPU host may hitch
+  there. No bead filed.
+- br-tlhn AC3 ("on a GPU on every batch that selects it") rests on gpu.yml; a `browser-gpu` label for ci.yml is the
+  owner's (IcyWolf's list in the learnings).
+- JN4, C06 and the jj-input-helper WouldBlock test of 30286 are intermittent and were not touched.
 
 ## State
 
-- Beads: br-654o.2.9 handed off `batch_pending` by `close.sh`; br-654o.2.8 is blocked by it in the tracker and closes
-  with it (ruled a capture artefact, with the track's real fault named and fixtures on its seed). br-654o.2.9.1 and
-  br-654o.2.9.2 open, unassigned.
-- CI: run 30401 (6ef4cc71, this session's first push) was running when the second push went out; nothing read from
-  it. 30286 (fb33375c) was red before this work; the repair br-oydg is the manager's. The pushes carry fac942d5.
+- Beads: br-tlhn and br-oydg handed off `batch_pending` by `close.sh` on this commit.
+- CI: 30408 (920ccba5) was running when this was pushed; its FL02 result predates the fix. Nothing was finalised.
+- eris: nothing running. `/tmp/indigomouse` (probe scripts, 60 KiB) and `~/Work/runs/indigomouse-fl02` (logs, probe
+  dumps, the overlay) can be deleted. The clone is clean at 920ccba5.
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
-- eris: `/tmp/azurefrog` (two `jj` binaries and the before/after reports, 25 MiB) and `~/Work/runs/azurefrog-2-9`
-  (the capture's stills; its clone's WASM packages are rebuilt at 6ef4cc71). Nothing running. Identity AzureFrog, no reservations.
+- Identity IndigoMouse, no reservations.

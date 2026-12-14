@@ -20,7 +20,12 @@ The Gitea Actions runners at `http://192.168.11.12:3001` are instance-wide and s
 --env=NVIDIA_DRIVER_CAPABILITIES=all`; eris's Docker has the NVIDIA runtime and CDI). `scripts/ci/run-slot.mjs` sees
 `nvidia-smi` and runs the journeys with `JJ_CHROMIUM_GPU=render`: ANGLE on Vulkan, but the files assert exactly what they
 assert on SwiftShader (hardware-only checks stay in gpu.yml). Four SwiftShader slots held triton's 20 cores at 95 % in run
-15095, so CPU slots can't grow; GPU slots can. eris is sometimes off: its slots then queue behind triton-ci and
+15095, so CPU slots can't grow; GPU slots can. **Measured 2026-12-15 (br-tlhn): those containers do not draw on the
+RTX.** The NVIDIA runtime puts the driver's libraries in the container and no Vulkan driver manifest, so ANGLE on Vulkan
+there is Mesa llvmpipe (software; `webglRenderer()` in `web/tests/journeys/lib/chromium.mjs` reports it). A manifest
+naming `libEGL_nvidia.so.0`, passed as `VK_DRIVER_FILES`, gives Chromium in the same image the RTX 2080 Super (one
+naming `libGLX_nvidia.so.0`, as the host's does, gives no driver); moving the slots onto it is not done, see
+docs/learnings/ci.md. eris is sometimes off: its slots then queue behind triton-ci and
 truenas-ci. Config `~/.local/share/eris-browser-runner/config.yaml`, unit `eris-browser-runner.service`
 (`systemctl --user …`); the image is built there by `scripts/ci/ci-image.sh eris`. Undo: `systemctl --user disable --now
 eris-browser-runner`, remove the unit, config dir and cache dir, then delete the runner entry.
