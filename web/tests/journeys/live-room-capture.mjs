@@ -62,6 +62,11 @@ const FEATURES = ['fork', 'bridge', 'jump', 'loop', 'creek-dip', 'whoops'];
 /** Facts the watcher pauses the clock for (the script lets it go after its stills, or at once if it takes none). */
 const PAUSE_FOR = '^(used:|hit:|refused|inventory|call:|lap$|finished|missed-gate|back-on-course|takedown|wrecked|landed:Crash|derby-hit|near:|results|later:|phase:(Countdown|Running|Intermission))';
 const TICKS_PER_S = 60;
+/** The sim's tick rate (jj_sim::TICK_HZ). br-654o.2.9: the round's length was counted with TICKS_PER_S, so JJ_LIVE_MAX_S=420
+ *  stopped a round after 210 s of game time and its summary said 423: the two rooms that "did not end" on 2026-12-14 were
+ *  stopped before anyone could finish two laps of a 2.3 km track. `later` still counts in TICKS_PER_S (its follow-ups land
+ *  at half the time asked for; the stills taken so far are timed that way). */
+const SIM_HZ = 120;
 const SKIP = process.env.JJ_LIVE_SKIP ? new RegExp(process.env.JJ_LIVE_SKIP) : null;
 
 const browser = await chromium.launch({ args: chromiumArgs, channel: process.env.JJ_CHROMIUM_CHANNEL || undefined });
@@ -307,7 +312,7 @@ async function round(mode, seed) {
         // A bot's own fall or wreck is only worth the whole TV; ours get the tile and the phone too.
         still(kind, f, who, who.length === 0 || /^(results|finished|call:final-lap|call:lead)/.test(kind));
         if (kind === 'missed-gate' || kind === 'landed:Crash' || kind === 'wrecked') later(1500, `${kind}-after`, bare(f));
-        // br-654o.2.9: the round's clock a few seconds after a finish, on the whole TV and every phone (finished or not).
+        // br-654o.2.9: the round's clock 2 s of game time after a finish, on the whole TV and every phone (finished or not).
         if (kind === 'finished') later(4000, 'race-ending', bare(f));
       }
     }
@@ -386,7 +391,7 @@ async function round(mode, seed) {
       resultsFor++;
       continue;
     }
-    live = Math.round(((await tickNow()) - tick0) / TICKS_PER_S);
+    live = Math.round(((await tickNow()) - tick0) / SIM_HZ);
     if (live > MAX_S + 60) break;
     if (ended && live >= MAX_S) {
       ended = false;

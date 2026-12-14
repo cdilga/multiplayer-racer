@@ -35,7 +35,7 @@ columns are right.
 
 1. **Nothing ended a round whose seats did not finish.** With a seat in the race a bot's finish opened no finish
    window, so a room whose seats were stuck ran to the absolute deadline, `max(180 s, 2 x laps x lap / 15 m/s)`:
-   636 s on track seed 4, 573 s on seed 20. That is the live room on track seed 4 (not over at 423 s).
+   636 s on track seed 4, 573 s on seed 20 (measured: all three phone cars stuck at one gap).
    Now: the round ends no later than the finish window plus 30 s after the first car's finish, bot or seat
    (`race.json` `finishWindow.afterFirstCarExtraS`; 2 laps 80 s, 3 laps 90 s), and a seat's finish still brings it
    forward to its own window.
@@ -59,15 +59,24 @@ columns are right.
 5. **Cut off while still moving.** Seed 0 (two easy bots 280 and 297 m short) and seed 27 (one normal bot 121 m short)
    were slow, not stuck: the window closed on them. The clock still does that (4 cars in the after run).
 
-## The two rooms
+## The two rooms: a capture artefact, and a real fault beside it
 
-- **Track seed 4 (session seed 3), br-654o.2.8: reproduced.** Before, with idle phones: phone car 0 never finished
-  (cause 2, the gap at 1625 m) and the round ran 301.6 s. The live room's phones ran at full pace with the phones
-  holding throttle, which the capture drove differently, so its three cars' exact places are not reproduced; its
-  length is explained by cause 1 (deadline 636 s). After: every car finishes, 260.7 s (first finish 214.3 s; the phone
-  car falls into the gap three times, 26 s, and is carried). At the capture's full pace: every car home at 238.5 s.
-- **Track seed 28 (session seed 27): a long round, not a stuck one.** Before: every car finished, the first at 166.1 s
-  and the last at 266.6 s, which is "not over after 240 s". After: 216.0 s. At full pace: 203.4 s, every car home.
+**Both live rooms were stopped by the capture, not stuck.** `web/tests/journeys/live-room-capture.mjs` counted the
+round's length in ticks at 60 a second; the sim runs at 120. Its cap of 420 s (`JJ_LIVE_MAX_S`) therefore stopped a
+round after 210 s of game time and its summary said "423 s". Two laps of these tracks take longer than that:
+
+- **Track seed 4 (session seed 3), br-654o.2.8.** 2384 m, 2 laps. The first car finishes at 197 to 214 s and the round
+  ends at 239 to 261 s (after table, idle phones and full pace), so at 211 s nobody could have finished: "three phone
+  cars had not finished two laps" is what any car would show. The same track does hold a real fault for a phone left
+  to the autopilot at the idle pace: the 25.6 m gap at route point 637 (cause 2; before, phone car 0 never finished and
+  the round ran 301.6 s). After: every car home at 260.7 s (the phone car falls three times, 26 s, and is carried); at
+  the capture's full pace every car home at 238.5 s.
+- **Track seed 28 (session seed 27).** 2228 m, 2 laps: "not over after 240 to 300 s" on the capture's clock is 120 to
+  150 s of game time; the first car finishes at 155 to 166 s. Before: every car home at 266.6 s. After: 216.0 s; at full
+  pace 203.4 s.
+
+The capture now counts the round at the sim's rate (`SIM_HZ`). The rounds that really did not end were found by the
+measurement, not the rooms: seed 20 (573 s, the deadline) and the nine cars stopped for good, causes 1 to 4 above.
 
 Fixtures: `crates/jj-tools/tests/finish_cli.rs` (both tracks, idle and full pace), `crates/jj-sim/tests/race.rs` (the
 clock after a bot's finish, the seat's finish bringing it forward, no progress, the carry), and
@@ -83,5 +92,7 @@ stated as data: about **180 s to the first finish** (`race.json` `envelope.raceT
 
 - Slow cars still fall into long gaps and lose 20 to 30 s before the carry; phones left to the autopilot can be cut
   off by the clock on such tracks (4 cars of 360). br-654o.2.9.1.
+- The phones' clock was seen on one phone at 915x412 and the TV (the finish journey); not at phone portrait or in a
+  twelve-car room (br-654o.2.9.2, self-review.md).
 - Measured in the simulation and seen in a browser room on eris (self-review.md): not on a phone, a TV or a GPU, and
   not played by a person.
