@@ -242,7 +242,9 @@ test('FL02: early, perfect, late and none through four real phones', { timeout: 
   // B's and C's outcomes are read from the host's persistent callout log, not the phones' 2.2 s banner (on a loaded runner
   // the banner can come and go between polls: CI runs 5253, 5343). The phone banner is checked for A above.
   const carsBySeat = await host.evaluate(() => Object.fromEntries(window.__jjRoom.view().seats.map((s) => [s.seat, s.car])));
-  await wait(host, (cs) => cs.every((car) => window.__jjRender.launchCalloutsShown().some((s) => s.car === car)),
+  // A launch outcome, not any callout over the car: item and landing callouts share this log (br-654o.1.2), and in CI
+  // 30244 one of those ended this wait with no launch recorded for B or C, so the failure below said nothing of why.
+  await wait(host, (cs) => cs.every((car) => window.__jjRender.launchCalloutsShown().some((s) => s.car === car && ['Early', 'Perfect', 'Launch'].includes(s.outcome))),
     [carsBySeat[seatOf('Shazza')], carsBySeat[seatOf('Mick')]], 30_000).catch(async (e) => {
     const shown = await host.evaluate(() => window.__jjRender.launchCalloutsShown());
     const phones = await Promise.all([A, B, C, D].map((p) => p.evaluate(() => { const i = window.__jjController.inspect(); return { outcome: i.launchOutcome, actions: i.stats.actions }; })));

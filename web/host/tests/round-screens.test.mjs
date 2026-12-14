@@ -604,7 +604,9 @@ for (const n of [1, 2, 8, 32, 99]) {
         assert.ok(inside(b.badge), `badge ${b.tile} inside the tile`);
         assert.ok(b.tr && inside(b.tr), `position and lap ${b.tile} inside the tile`);
         assert.match(b.pos.text, new RegExp(`^${seat.position}(st|nd|rd|th)$`), `tile ${b.tile} position`);
-        assert.equal(b.lap.text, `Lap ${seat.laps + 1}/${res.room.laps}`, `tile ${b.tile} lap`);
+        // br-654o.2.4: the last lap of more than one reads "Final lap" (web/shared/src/race.ts lapWords).
+        const lapNow = seat.laps + 1;
+        assert.equal(b.lap.text, res.room.laps > 1 && lapNow === res.room.laps ? 'Final lap' : `Lap ${lapNow}/${res.room.laps}`, `tile ${b.tile} lap`);
         if (b.name) assert.ok(inside(b.name), `name ${b.tile} inside the tile`);
         // Badge top-left, position top-right of the same tile.
         assert.ok(b.badge.x < b.tr.x, 'number left of the place');

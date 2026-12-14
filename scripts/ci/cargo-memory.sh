@@ -8,3 +8,22 @@ if [[ $jj_cargo_memory =~ ^[0-9]+$ && $jj_cargo_memory -lt $((12 * 1024 * 1024 *
     echo "cargo-memory: job memory $((jj_cargo_memory / 1024 / 1024)) MiB: CARGO_BUILD_JOBS=4" >&2
 fi
 unset jj_cargo_memory
+
+# A compiler that crashes is the host, not the code: rerun that cargo command once, and say so. TrueNAS's runners had
+# three in three jobs on 14 Dec 2026 (CI 30173 image: SIGSEGV in LLVM; 30225 build: `rustc interrupted by SIGSEGV` on
+# jj-protocol, which took every browser slot with it; 30225 rust-test 3: an internal panic on asupersync), each on a
+# crate that compiled in the same run elsewhere. A crash that the code causes happens again and still fails the job.
+cargo() {
+    local log rc=0
+    log=$(mktemp)
+    command cargo "$@" 2> >(tee "$log" >&2) || rc=$?
+    wait $! 2>/dev/null || true
+    if [[ $rc -ne 0 ]] && grep -qE 'rustc interrupted by SIG|the compiler unexpectedly panicked' "$log"; then
+        echo "::warning::the compiler crashed on $(hostname) ($(grep -m1 -oE 'rustc interrupted by SIG[A-Z]+|the compiler unexpectedly panicked' "$log")); once more: cargo $*" >&2
+        rc=0
+        command cargo "$@" || rc=$?
+    fi
+    rm -f "$log"
+    return $rc
+}
+export -f cargo

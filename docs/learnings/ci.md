@@ -363,3 +363,62 @@ Both batches were read failure by failure. 30112 (973cfeda, before the item chan
 - **The gate works and triton is still slow:** `slot-gate: slot 4 has turn 3 of 4, waited 0 s`, then
   fl03-1-scenes took 252 s; browser 3, 4 and 11 failed on triton-ci after 31 to 47 min and 5 to 8 were still running
   at 60 min. Not read further: no repair was claimed here (`pickup.py --claim` said `running`).
+
+## The host was busy with something else: 30187, 30225, 30244 read job by job (IcyWolf, 2026-12-14)
+
+**What triton's slots were losing to.** At 07:47Z, before any slot of 30244 had started a target, triton's load was 40 and
+CPU pressure 57 %: 28 `simpleFoam` ranks and a `ccx`, another project's solver runs started over ssh (`/mnt/unit/fanlab`),
+1 to 3 hours old. A new process there got 0.50 to 0.59 of a core (five spinning for 1.5 s); on TrueNAS 0.97, on eris 1.0.
+That is not runner capacity and no count of our own slots can gate it. The gate also let slots through: after 25 minutes
+without a turn a slot ran anyway (30187: slots 2 and 4, so six ran at once), and triton-ci (capacity 8) takes seven of the
+eleven slots whatever state the host is in. `eris-browser` has no label of its own, so `runs-on` cannot keep slots off triton.
+
+| Run | Job (runner) | Failing test or step | Error | Wall against learned | Class |
+|---|---|---|---|---|---|
+| 30187 | rust-lint (truenas-rust) | cargo deny | `error[yanked]` pin-project-lite, serde x3 | 377 s | c, fixed in e90867bc (green in 30225 and 30244) |
+| 30187 | browser 2 (triton-ci) | w05-weapons boomerang | test timed out, 600 s | 607 s / 183; slot 3.6x; ran ungated after 25 min | a |
+| 30187 | browser 3 (truenas-ci) | g-kept-tracks keep | click on Keep timed out, 30 s | 404 s; slot 2.6x | a |
+| 30187 | browser 4 (triton-ci) | g06-derby | test timed out, 600 s | 605 s / 96; slot 2.7x; ungated after 25 min | a |
+| 30187 | browser 5 (triton-ci) | fl03-feel-lab 1280, jn6-jn7, feedback, render, g07-join-again | waits of 15 to 300 s ran out | 2.4x to 4x each; slot 2.2x | a |
+| 30187 | browser 6 (triton-ci) | w01-item-queue :45 | `false !== true` | 75 s / 31; slot 1.7x | a |
+| 30187 | browser 7 (triton-ci) | owner-lobby-settings chromium, chevrons | clicks timed out, 30 s | slot 2.0x | a |
+| 30187 | browser 8 (triton-ci) | c07-tilt-join :149 | "tilt steers again after a reload" | 71 s / 20; slot 2.2x | a |
+| 30187 | browser 9 (triton-ci) | g01-results-stable | wait of 90 s ran out | 220 s / 86; slot 2.3x; 1100 s for a turn | a |
+| 30187 | browser 10 (truenas-ci) | fl03-feel-lab 1920 :163, c03-resume :216 | "Grip reached every vehicle in 11413 ms"; held thumb after Resume | slot 1.8x | a |
+| 30225 | build (truenas-ci) | cargo build, jj-protocol | `rustc interrupted by SIGSEGV` | 378 s | d |
+| 30225 | browser 1 to 11 (all three hosts) | fetch-web | "build in run 30225 ended with failure; nothing to test" | 134 to 410 s | d, the build's crash, one cause |
+| 30225 | rust-test 3 (truenas-rust) | compiling asupersync | compiler panic, index out of bounds in `rustc_hir_id/definitions.rs:253` | 989 s | d |
+| 30244 | browser 9 (truenas-ci) | round-screens per-tile HUD, N = 99 and 32 | `'Final lap'` where the test expected `'Lap 3/3'` | 13 s and 5 s; slot 0.4x | b, from a8236409 (br-654o.2.4); test fixed |
+| 30244 | browser 1 (eris-browser, GPU) | fl02-gated-start :269 | only the early snapper's StartLaunch was recorded; B and C had none | 38 s; slot 0.4x | open, see below |
+
+The 30187 rows are classed by where and how they failed (every failed slot at 1.7 to 3.6 times its learned seconds, on
+waits that ran out), not by a rerun of each. 30244's triton slots were still running when this was written.
+
+- **The image does not need `build`.** `image` builds from the Dockerfile on `jammers-docker`; `build` is the web tarball
+  the browser slots unpack. That is why `v02-e90867bc` was published from a run whose `build` crashed.
+- **Three compiler crashes on TrueNAS in one day** (30173 image: a general protection fault in libLLVM, 04:30Z; 30225
+  build: rustc segfault, 06:54Z; 30225 rust-test 3: an internal panic), in three jobs with three target dirs, each on a
+  crate that compiled elsewhere in the same run. `dmesg` on TrueNAS has the two faults and no memory-error lines (no EDAC
+  driver is loaded, so that proves nothing). Now: a cargo command whose compiler crashed is run once more
+  (`scripts/ci/cargo-memory.sh`, sourced by build-web, rust-test and rust-lint; the image's server build retries once).
+  A crash the code causes still fails. The cause on the host is the owner's to find.
+- **The slots now share one queue** (`scripts/ci/run-slot.mjs`). A target is taken by uploading `c<index>` to the generic
+  package `jj-ci-claims/<run id>`: Gitea answers 201 to the first upload of a name and 409 to the rest (checked by hand
+  and with three slots racing four targets on the real store: each ran once). A slot takes its own packed targets first,
+  then the longest untaken ones of the others, and only while a new process on its host gets 0.8 of a core (measured
+  before a target, at most every 30 s; `slot-fit:` lines carry the number). A slot on a busy host waits; it leaves when the
+  queue is empty, and fails only if no slot anywhere took a target for 30 minutes, saying it was the host. `s<slot>.<index>`
+  records who meant to take what, so a rerun of one job runs again what its first attempt took and cannot pass by doing
+  nothing. carry.mjs reads a pass from any slot's log. The 25-minute escape from the turn gate is gone when there is a queue.
+- **Not settled:** 0.8 is set from two points (0.5 to 0.6 on a host where slots ran at 2 to 3.6 times, 0.97 to 1.0 on idle
+  hosts); read `slot-fit:` against `slot-timing` in the next batches and move it if a host at 0.8 to 0.9 still fails. A host
+  that becomes busy in the middle of a target is not caught.
+- **FL02 (open).** It skips without a GPU, so it only runs when it lands on an `eris-browser` slot, and gpu.yml has been
+  red since 23 Nov: nobody has seen it pass lately. In 30244 its wait for B's and C's launch callouts was ended by other
+  callouts (item and landing callouts share that log since fd910701), then `StartLaunch` existed for the early snapper
+  only. The wait now asks for a launch outcome, so the next failure carries its diagnostics. Whether the launches are
+  broken, and by what, was not reproduced (eris was running the batch).
+- **For the owner:** (1) triton: either the solver runs or CI, not both on 20 cores; with the queue a busy triton only
+  slows a batch, it no longer fails it. `triton-ci` `capacity: 8` to `4` still stands (a waiting slot holds a runner
+  seat). (2) `eris-browser` `capacity: 2` to `4`, and give it a label of its own (`browser-gpu`) so GPU-only journeys can
+  be sent there. (3) TrueNAS: find why rustc and LLVM fault there (memory test, or move `rust` jobs off it).

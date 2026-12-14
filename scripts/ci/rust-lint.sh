@@ -5,6 +5,7 @@
 #   scripts/ci/rust-lint.sh       (env: CARGO_TARGET_DIR)
 set -uo pipefail
 cd "$(dirname "$0")/../.."
+source scripts/ci/cargo-memory.sh # the job-memory setting, and one rerun of a crashed compiler
 rc=0
 t() {
     local name=$1 s=$SECONDS; shift

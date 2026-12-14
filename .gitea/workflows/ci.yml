@@ -11,7 +11,8 @@
 #   - browser: a static matrix of 11 slots on the `browser` runners (triton-ci 4, truenas-ci 3, eris-browser 4 with its GPU). plan packs the selected targets into them, longest
 #     first: whole files, or single tests of a long file (scripts/ci/targets.mjs). A slot reads the build from its
 #     host's cache or the store, waiting for the build job only when the build is new. The SSE soak is 20 s on a
-#     push and 300 s in the full run.
+#     push and 300 s in the full run. The slots share the run's targets as one queue (scripts/ci/run-slot.mjs): a slot
+#     takes a target only while its host has spare CPU, so a host busy with something else leaves its share to the rest.
 #   - checks always; image when its inputs changed.
 # The full matrix (every suite, the 300 s soak) runs on a dispatch with full=true: same coverage, different timing.
 # Jobs run in the jj-ci image (scripts/ci/ci-image.Dockerfile, built on each runner host by scripts/ci/ci-image.sh):
@@ -139,7 +140,9 @@ jobs:
     container:
       image: jj-ci:d161a07c0df4
       options: --shm-size=2g
-    timeout-minutes: 40
+    # A slot on a busy host waits here for as long as the other slots keep taking targets (run-slot.mjs ends it after
+    # 30 minutes in which no slot took one), so the limit covers a whole batch, not one slot's packed share.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:

@@ -14,7 +14,8 @@
 //   rust-lint  the lint (it always covers the whole workspace);
 //   rust-test  the crates of nextest's failing tests, plus the -p crates of any other failing step (doc tests, the
 //              `testing` build, WASM parity); all of P's crates when that can't be read from the log;
-//   browser k  P's slot-k targets without a `slot-timing: … pass <target>` line, as whole files;
+//   browser    when any slot failed: P's targets without a `slot-timing: … pass <target>` line in any slot's log (the
+//              slots share one queue, scripts/ci/run-slot.mjs), as whole files;
 //   image      the image;
 //   checks and build carry nothing: checks always runs, and a failed build fails every slot that needed it.
 import { execFileSync } from 'node:child_process';
@@ -136,6 +137,7 @@ async function unproven(run, repo, get) {
   const out = { ...empty };
   const slots = plan ? JSON.parse(plan.slots || '{}') : {};
   const files = new Set();
+  let browserFailed = false;
   for (const j of failed) {
     if (j.name === 'rust-lint') out.lint = true;
     else if (j.name === 'image') out.image = true;
@@ -147,10 +149,15 @@ async function unproven(run, repo, get) {
       if (add === 'all' || out.crates === 'all') out.crates = 'all';
       else out.crates = [...new Set([...(Array.isArray(out.crates) ? out.crates : []), ...add])].sort();
     } else if (/^browser \(\d+\)$/.test(j.name)) {
-      const k = /\((\d+)\)/.exec(j.name)[1];
-      const pass = passedTargets(await log(j));
-      for (const t of slots[k] ?? []) if (!pass.has(t)) files.add(fileOf(t));
+      browserFailed = true;
     } else if (j.name !== 'checks' && j.name !== 'build') return undefined; // a job this rule doesn't know: skip P
+  }
+  // The slots work through one queue (scripts/ci/run-slot.mjs): a target packed into slot k may have been run by any
+  // slot, so a target is proven by a pass line in any browser job's log, and unproven without one.
+  if (browserFailed) {
+    const pass = new Set();
+    for (const j of jobs) if (/^browser \(\d+\)$/.test(j.name) && j.conclusion !== 'skipped') for (const t of passedTargets(await log(j))) pass.add(t);
+    for (const t of Object.values(slots).flat()) if (!pass.has(t)) files.add(fileOf(t));
   }
   out.files = [...files].sort();
   return out;

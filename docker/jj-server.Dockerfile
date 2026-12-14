@@ -30,7 +30,8 @@ COPY web/controller/src/app/names.json web/controller/src/app/
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     rustup show active-toolchain >/dev/null \
- && cargo build --locked --release -p jj-server --bin jj-server \
+ && (cargo build --locked --release -p jj-server --bin jj-server \
+     || { echo "the build failed: once more (CI 30173: the compiler crashed on this host, not the code)"; cargo build --locked --release -p jj-server --bin jj-server; }) \
  && scripts/build-host-wasm.sh \
  && mkdir -p /out && cp target/release/jj-server /out/
 # The native input helper (P1-C12.1), served by our own server under B/downloads/ (R70): Linux as a static musl binary,
