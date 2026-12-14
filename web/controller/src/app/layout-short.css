@@ -29,7 +29,7 @@
   .strip .race .conn, .strip .race .item { grid-column: 1 / -1; }
   .strip .race .pos { grid-column: 1; grid-row: 2 / span 2; }
   .strip .race .lap { grid-column: 2; grid-row: 2; }
-  .strip .race .gap { grid-column: 2; grid-row: 3; font-size: 13px; }
+  .strip .race .gap { grid-column: 2; grid-row: 3; }
   .zone { margin: 0 16px 12px; }
   .round-banner { top: auto; bottom: 10px; transform: translateX(-50%); padding: 4px 12px; font-size: 18px; white-space: nowrap; }
   .pod { padding: 4px 6px 2px; }

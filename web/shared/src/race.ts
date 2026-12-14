@@ -4,7 +4,8 @@
 // - The start (br-654o.2.1): the race in one line during the countdown, and what to do at the lights.
 // - The final lap (br-654o.2.4), a place won or lost and the lead taken (br-654o.2.5): `SimEvent::FinalLap` and
 //   `SimEvent::PlaceChanged` on the TV, `HostCmd::RaceCall` on the phone. The host holds a place call until the place
-//   has been held for a second, and leaves four seconds between a seat's calls (`jj-wasm-host` `host/calls.rs`).
+//   has been held for a second; after a call that seat's next waits four seconds for a place won and eight for a place
+//   lost, and the lead taken never waits (`jj-wasm-host` `host/calls.rs`).
 // - The gap to the next car, in metres along the course (the room view's and the HUD's `gap`).
 
 /** What a finisher gets on top of its place's points (`jj_session::results::DEFAULT_FINISH_BONUS`; the host runs the

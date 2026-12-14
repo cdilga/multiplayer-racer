@@ -118,8 +118,9 @@ test('a race says what it is at the lights, calls each place held and the final 
   const swap = async (mover, stopper, name) => {
     for (let k = 0; k < 90 && (await place(name)) !== 1; k++) await second1(mover, stopper);
     assert.equal(await place(name), 1, `${name} gets past`);
-    // The hold-off: a second for the place to stand, and four between a seat's calls (the lead doesn't wait).
-    for (let k = 0; k < 6; k++) await second1(mover, stopper);
+    // The hold-off: a second for the place to stand; a seat's next call waits four seconds (a place won) or eight (a
+    // place lost) after its last, and the lead doesn't wait.
+    for (let k = 0; k < 10; k++) await second1(mover, stopper);
   };
   await swap(second, first, second === davo ? 'Davo' : 'Shazza');
   await Promise.all([shot(host, 'place-1-tv'), shot(phone, 'place-1-phone-915x412')]);

@@ -5,9 +5,10 @@
 //!
 //! **The hold-off** (so two cars swapping back and forth don't spam): a seat's new place is called once it has been
 //! held for [`SETTLE_TICKS`] (1 s); a swap undone inside that second is never called. After a call that seat's next one
-//! waits [`QUIET_TICKS`] (4 s) from it, and then says the place held by then, so a run of changes is one call. Taking
-//! the lead skips the wait (never the 1 s hold). Nothing is called for the first [`OPENING_TICKS`] (4 s) after GO, while
-//! the grid sorts itself out and the launch callouts are up.
+//! waits from it, and then says the place held by then, so a run of changes is one call: a place won waits
+//! [`QUIET_TICKS`] (4 s), a place lost [`QUIET_LOST_TICKS`] (8 s: seen in a live room, a car sinking through a pack
+//! was told so every four seconds). Taking the lead skips the wait (never the 1 s hold). Nothing is called for the
+//! first [`OPENING_TICKS`] (4 s) after GO, while the grid sorts itself out and the launch callouts are up.
 use std::collections::BTreeMap;
 
 use jj_protocol::{
@@ -21,8 +22,10 @@ use super::Host;
 
 /// A new place is called once it has been held this long.
 pub(super) const SETTLE_TICKS: u64 = TICK_HZ as u64;
-/// After a call, a seat's next place call waits this long (the lead taken is exempt).
+/// After a call, a seat's next call for a place won waits this long (the lead taken is exempt).
 pub(super) const QUIET_TICKS: u64 = 4 * TICK_HZ as u64;
+/// After a call, a seat's next call for a place lost waits this long: bad news is batched harder than good.
+pub(super) const QUIET_LOST_TICKS: u64 = 8 * TICK_HZ as u64;
 /// No place calls for this long after GO.
 pub(super) const OPENING_TICKS: u64 = 4 * TICK_HZ as u64;
 
@@ -91,9 +94,12 @@ impl PlaceCalls {
             };
             t.pending = Some((now, since));
             let settled = tick.saturating_sub(since) >= SETTLE_TICKS;
-            let quiet = t
-                .last_call
-                .is_some_and(|c| tick.saturating_sub(c) < QUIET_TICKS);
+            let wait = if now < t.place {
+                QUIET_TICKS
+            } else {
+                QUIET_LOST_TICKS
+            };
+            let quiet = t.last_call.is_some_and(|c| tick.saturating_sub(c) < wait);
             if !settled || (quiet && now != 1) {
                 continue;
             }
@@ -386,6 +392,46 @@ mod tests {
                         place: 1,
                         was: 4,
                         other: Some(1)
+                    }
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_car_sinking_through_the_pack_is_told_every_eight_seconds_not_every_place() {
+        let mut calls = PlaceCalls::default();
+        // Car 9 leads and loses a place every two seconds: 2nd at 240, 3rd at 480, 4th at 720, 5th at 960.
+        let grid: [&[u32]; 5] = [
+            &[9, 1, 2, 3, 4],
+            &[1, 9, 2, 3, 4],
+            &[1, 2, 9, 3, 4],
+            &[1, 2, 3, 9, 4],
+            &[1, 2, 3, 4, 9],
+        ];
+        let orders: Vec<&[u32]> = (0..140).map(|k| grid[(k / 20).min(4)]).collect();
+        let got = run(&mut calls, 0, &[9], &orders);
+        // 2nd a second after it was lost; then nothing for eight seconds, and the call then is the place held: 5th,
+        // naming the car right ahead.
+        assert_eq!(
+            got,
+            vec![
+                (
+                    240 + S,
+                    PlaceCall {
+                        car: 9,
+                        place: 2,
+                        was: 1,
+                        other: Some(1)
+                    }
+                ),
+                (
+                    240 + S + QUIET_LOST_TICKS,
+                    PlaceCall {
+                        car: 9,
+                        place: 5,
+                        was: 2,
+                        other: Some(4)
                     }
                 ),
             ]

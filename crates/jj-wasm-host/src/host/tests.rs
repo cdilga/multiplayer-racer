@@ -6232,8 +6232,13 @@ fn a_race_tells_the_tile_and_the_phone_its_laps_the_final_lap_each_place_held_an
         if k > 0 {
             let (before, (last, ..), _) = places[k - 1];
             assert_eq!(was, last, "call {k} follows the place last called");
+            let wait = if place < was {
+                calls::QUIET_TICKS
+            } else {
+                calls::QUIET_LOST_TICKS
+            };
             assert!(
-                place == 1 || tick - before >= calls::QUIET_TICKS,
+                place == 1 || tick - before >= wait,
                 "call {k}: {} ticks after the last",
                 tick - before
             );

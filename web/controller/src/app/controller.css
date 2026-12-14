@@ -626,13 +626,13 @@ body[data-hub-only] .join-card:not([data-open]) { width: min(92vw, 560px); paddi
 .item-toast[data-tone=hit] { background: #2fbf71; color: #0d2416; font-size: 36px; }
 .item-toast[data-tone=ouch] { background: #e5322d; color: #fff; font-size: 36px; }
 /* br-654o.2: the race's calls in the same toast: the lead the loudest, the final lap, a place won, a place lost. */
-.item-toast[data-tone=lead] { background: var(--c-saffron); color: var(--c-ink); font-size: 40px; }
-.item-toast[data-tone=final] { background: var(--c-ink); color: var(--c-paper); border-color: var(--c-saffron); font-size: 40px; }
+.item-toast[data-tone=lead] { background: var(--c-saffron); color: var(--c-ink); font-size: min(40px, 9vw); }
+.item-toast[data-tone=final] { background: var(--c-ink); color: var(--c-paper); border-color: var(--c-saffron); font-size: min(40px, 9vw); }
 .item-toast[data-tone=up] { background: #2fbf71; color: #0d2416; font-size: 34px; }
 .item-toast[data-tone=down] { background: #e5322d; color: #fff; font-size: 30px; }
 /* The lap line on the last lap, and the gap to the next car under it. */
 .strip .lap[data-final] { padding: 1px 7px 2px; border-radius: 6px; background: var(--c-saffron); color: var(--c-ink); font-weight: 800; }
-.strip .gap { font-size: 14px; font-weight: 700; color: var(--c-paper); opacity: .92; }
+.strip .gap { font-size: 15px; font-weight: 700; color: var(--c-paper); opacity: .92; }
 .strip .gap[hidden] { display: none; }
 .item-toast.pop { animation: jj-toast-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes jj-toast-pop { 0% { transform: translateX(-50%) scale(.4) rotate(-8deg); opacity: 0; } 100% { transform: translateX(-50%) rotate(-2deg); opacity: 1; } }
