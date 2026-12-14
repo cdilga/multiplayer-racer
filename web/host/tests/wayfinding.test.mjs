@@ -65,8 +65,8 @@ test('every fork of the map gets a guide: its side as a driver sees it, and whic
 });
 
 test('the fork cue goes up at least 3 s before the split at any speed, and stays up through the mouth', async () => {
-  const { Wayfinder, FORK_LEAD_S } = await load('web/host/src/render/map/wayfinding.ts', '.way-bundle.mjs');
-  for (const mps of [8, 22, 38, 55]) {
+  const { Wayfinder, FORK_LEAD_S, FORK_MIN_AHEAD_M } = await load('web/host/src/render/map/wayfinding.ts', '.way-bundle.mjs');
+  for (const mps of [8, 22, 38, 50]) {
     const way = new Wayfinder(lap());
     const f = way.forks[0];
     // Drive the road from 400 m before the split to 120 m past it, a tick at a time.
@@ -90,7 +90,7 @@ test('the fork cue goes up at least 3 s before the split at any speed, and stays
     const a = way.approaches[0];
     const lead = (a.splitTick - a.shownTick) / 60;
     assert.ok(lead >= 3, `${mps} m/s: ${lead.toFixed(1)} s of warning (from ${a.aheadM} m)`);
-    assert.ok(lead >= Math.min(FORK_LEAD_S, 90 / mps) - 0.3, `${mps} m/s: ${lead.toFixed(1)} s`);
+    assert.ok(lead >= Math.max(FORK_LEAD_S, FORK_MIN_AHEAD_M / mps) - 0.3, `${mps} m/s: ${lead.toFixed(1)} s`);
     assert.ok(gone !== null && gone > a.splitTick, `${mps} m/s: it stays up until the car is through the mouth`);
   }
 });

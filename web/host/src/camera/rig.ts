@@ -105,6 +105,7 @@ interface SeatState {
   wayGoal: number;
   wayBlend: number;
   wayS: number;
+  wayHeldS: number;
   wayLogged: boolean;
 }
 
@@ -161,7 +162,7 @@ export class CameraRig {
   private seat(id: number): SeatState {
     let s = this.seats.get(id);
     if (!s) {
-      s = { id, mode: 'tp', distance: null, pos: new Vector3(), look: new Vector3(), heading: 0, headingRate: 0, life: -1, init: false, last: new Vector3(), speed: 0, cuts: 0, maxGapM: 0, pulledIn: false, rev: newReverse(), signedMps: 0, loop: null, lastLoop: null, loopIn: 0, gapM: 0, zoomM: 0, rollDeg: 0, groundLift: 0, groundLiftRate: 0, groundWant: 0, travelYaw: 0, travelBlend: 0, chaseYaw: 0, wayGoal: 0, wayBlend: 0, wayS: 0, wayLogged: true };
+      s = { id, mode: 'tp', distance: null, pos: new Vector3(), look: new Vector3(), heading: 0, headingRate: 0, life: -1, init: false, last: new Vector3(), speed: 0, cuts: 0, maxGapM: 0, pulledIn: false, rev: newReverse(), signedMps: 0, loop: null, lastLoop: null, loopIn: 0, gapM: 0, zoomM: 0, rollDeg: 0, groundLift: 0, groundLiftRate: 0, groundWant: 0, travelYaw: 0, travelBlend: 0, chaseYaw: 0, wayGoal: 0, wayBlend: 0, wayS: 0, wayHeldS: 0, wayLogged: true };
       this.seats.set(id, s);
     }
     return s;
@@ -236,16 +237,21 @@ export class CameraRig {
     // is within `backDeg` of it or the car drives off faster. First person never turns: it is the driver's eyes.
     const W = profile.wayOn;
     const wayOn = s.mode === 'tp' ? (car.wayOn ?? null) : null;
-    if (wayOn === null) s.wayGoal = 0;
+    if (wayOn === null) s.wayGoal = s.wayHeldS = 0;
     else {
       const offDeg = (Math.abs(Math.atan2(Math.sin(bodyYaw - wayOn), Math.cos(bodyYaw - wayOn))) * 180) / Math.PI;
       const noseMps = moved ? (moved.x * this.fwd.x + moved.z * this.fwd.z) / dt : 0;
       const was = s.wayGoal;
       // Both tests have hysteresis (the angle's is `backDeg`; the speed's is a third over `belowMps`), so a car on
       // either edge doesn't flick the chase to and fro.
-      s.wayGoal = offDeg > (was ? W.backDeg : W.offDeg) && noseMps < (was ? W.belowMps * 1.35 : W.belowMps) ? 1 : 0;
+      // A body standing steep or overturned is the air camera's (`air`, above), and the test must hold for `afterS`
+      // before the chase turns: a tumbling car's nose passes through every bearing, and one frame of it is not a spin.
+      const spun = steep < 0.5 && offDeg > (was ? W.backDeg : W.offDeg) && noseMps < (was ? W.belowMps * 1.35 : W.belowMps);
+      s.wayHeldS = spun ? s.wayHeldS + step : 0;
+      s.wayGoal = spun && (was || s.wayHeldS >= W.afterS) ? 1 : 0;
       if (s.wayGoal && !was) {
-        s.wayS = 0;
+        // The log's clock starts when the car was first spun, not when the chase began to turn.
+        s.wayS = s.wayHeldS;
         s.wayLogged = false;
       }
     }

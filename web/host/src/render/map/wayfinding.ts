@@ -47,9 +47,10 @@ export interface ForkCue {
   shorter: 'branch' | 'road' | null;
 }
 
-/** The cue goes up this long before the split at the car's speed, and never nearer than `MIN_AHEAD_M` (a slow car). */
+/** The cue goes up this long before the split at the car's speed, and never nearer than `FORK_MIN_AHEAD_M`: 3 s at
+ *  50 m/s, so a car that boosts after the cue went up (measured on eris: 25 to 35 m/s inside 115 m) still has its 3 s. */
 export const FORK_LEAD_S = 5;
-export const FORK_MIN_AHEAD_M = 90;
+export const FORK_MIN_AHEAD_M = 150;
 /** A car this far off the road is not coming up to anything (m from the centreline). */
 const OFF_ROAD_M = 30;
 
