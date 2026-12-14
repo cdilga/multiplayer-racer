@@ -794,6 +794,15 @@ impl Host {
                 missed,
                 // br-654o.2.5: how far the next car is.
                 gap: car.and_then(|c| self.hud_gap(c.0)),
+                // br-654o.2.9: the finish window's seconds left, on every phone once a finish has opened it.
+                ends_in_s: race
+                    .window_closes_at()
+                    .filter(|_| race.over.is_none())
+                    .map(|t| {
+                        t.saturating_sub(tick)
+                            .div_ceil(u64::from(jj_sim::TICK_HZ))
+                            .min(u64::from(u16::MAX)) as u16
+                    }),
             };
             out.push(SimToMain::Outbound {
                 endpoint,

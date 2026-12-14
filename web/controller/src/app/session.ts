@@ -52,6 +52,8 @@ export interface Hud {
   /** br-654o.2.5: how far the next car is, in metres along the course: the car ahead (by the number it wears), or for
    *  the leader the car behind (`ahead` false). */
   gap: { m: number; number: number; ahead: boolean } | null;
+  /** br-654o.2.9: whole seconds until the round ends, once a finish has opened the finish window (null before). */
+  endsInS: number | null;
 }
 
 interface Stored {
@@ -460,8 +462,8 @@ export class Session {
     if (ch === 'state') {
       const j = wasm.decodeHud(bytes);
       if (!j) return;
-      const h = (JSON.parse(j) as { hud: { position: number | null; lap: [number, number] | null; boost: number; pause: string | null; derby?: Hud['derby']; missed?: number | null; gap?: Hud['gap'] } }).hud;
-      this.hud = { position: h.position, lap: h.lap, boost: h.boost, pause: h.pause, derby: h.derby ?? null, missed: h.missed ?? null, gap: h.gap ?? null };
+      const h = (JSON.parse(j) as { hud: { position: number | null; lap: [number, number] | null; boost: number; pause: string | null; derby?: Hud['derby']; missed?: number | null; gap?: Hud['gap']; ends_in_s?: number | null } }).hud;
+      this.hud = { position: h.position, lap: h.lap, boost: h.boost, pause: h.pause, derby: h.derby ?? null, missed: h.missed ?? null, gap: h.gap ?? null, endsInS: h.ends_in_s ?? null };
       // Every reason the host holds the race shows on the phone (council review 2026-11-15: only a hidden host tab
       // did, so a menu pause left players jabbing live-looking sticks at a frozen car). The card stays up through the
       // host's resume countdown (no HUD rides it) and clears with the first HUD of the running race.

@@ -186,7 +186,7 @@ struct RaceRun {
 
 use jj_sim::items::odds::band;
 
-fn load(seed: u64) -> Option<(LoadedMap, f32)> {
+pub(crate) fn load(seed: u64) -> Option<(LoadedMap, f32)> {
     let p = jj_procgen::playtest::prepare(seed);
     if !p.valid {
         return None;

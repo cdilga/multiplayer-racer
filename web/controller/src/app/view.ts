@@ -6,7 +6,7 @@ import { HIT_SHIELD_TEXT, ITEM_INFO, fireHint, type ItemEvent, type ItemId } fro
 import { DERBY_HIT_SHOWN_MS, DERBY_TIP_SHORT, carDiagram, derbyHitText, healthTone } from '../../../shared/src/derby';
 import { LAUNCH_SHOWN_MS, LAUNCH_TEXT } from '../../../shared/src/launch';
 import { TAKEDOWN_SHOWN_MS, TAKEDOWN_TEXT } from '../../../shared/src/takedown';
-import { RACE_CALL_BUZZ, RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, gapWords, isFinalLap, lapWords, launchHow, placeCallNow, racePlan, type RaceCallTone, type RaceCallWords } from '../../../shared/src/race';
+import { RACE_CALL_BUZZ, RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, endsInWords, gapWords, isFinalLap, lapWords, launchHow, placeCallNow, racePlan, type RaceCallTone, type RaceCallWords } from '../../../shared/src/race';
 import { MISSED_GATE_HINT, MISSED_GATE_TEXT, missedGateDegrees } from '../../../shared/src/missed-gate';
 import { applySeatPattern, icon, paintKit, seatColor } from '../../../shared/ui';
 import { mountSound } from './sound';
@@ -502,8 +502,11 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     const gapEl = app.querySelector<HTMLElement>('[data-hud=gap]');
     if (gapEl) {
       const g = !h?.derby && session.roomPhase === 'Racing' ? (h?.gap ?? null) : null;
-      gapEl.hidden = !g;
-      gapEl.textContent = g ? gapWords(g.m, g.number, g.ahead) : '';
+      // br-654o.2.9: once a car has finished, the line counts the round down instead (a finished car waits for results).
+      const ends = !h?.derby && session.roomPhase === 'Racing' ? (h?.endsInS ?? null) : null;
+      gapEl.hidden = !g && ends === null;
+      gapEl.toggleAttribute('data-ending', ends !== null);
+      gapEl.textContent = ends !== null ? endsInWords(ends, !!h?.lap && h.lap[0] > h.lap[1]) : g ? gapWords(g.m, g.number, g.ahead) : '';
     }
     checkRaceToast();
     paintItem();

@@ -1,0 +1,554 @@
+//! `jj finish [--cars N] [--seats N] [--seeds N] [--from SEED] [--tracks A,B,…] [--out <dir>] [--print] [--check]` (br-654o.2.9): do
+//! races end on time? Full grids race the seed bank's generated tracks the way a room runs them: the first `--seats`
+//! cars are players' cars the autopilot holds (a phone put down: the idle pace, not a bot, so their finish opens the
+//! finish window), the rest are the host's bots at easy, normal and hard in turn, gridded as the host grids them, with
+//! catch-up on and every station box claimed for the car inside it. Laps are the track's own (`laps_for_length`).
+//! `--seat-pace 1000` runs the seats' cars at another pace (the live capture's phones ran at the autopilot's full pace).
+//!
+//! Per seed the report says: the track's length, class and laps, when the first car and the first seat finished, when
+//! and why the round ended, each car that did not finish with where it stopped making progress, and every stall (a car
+//! that gained under `STALL_GAIN_M` in `STALL_S` or longer) with its place. `finish.json` and `finish.md` go to
+//! `target/jj-runs/finish/` (or `--out`); `--print` also writes both to stdout for runs on another machine.
+//!
+//! `--check` holds the report to `assets/profiles/race.json` `envelope`: every car finishes, no stall outlasts the
+//! stated time, and the first finish and the round's end fall inside the stated race length.
+//!
+//! Exit 0 written (and inside the envelope with `--check`), 1 the envelope is broken, 2 usage or I/O.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use jj_map::LoadedMap;
+use jj_sim::assist::CatchUp;
+use jj_sim::race::{Event, RaceEnd};
+use jj_sim::{CarId, Sim, TICK_HZ, VehicleProfile};
+use jj_types::SeatId;
+use serde_json::{Value, json};
+
+const USAGE: &str = "usage: jj finish [--cars <n>] [--seats <n>] [--seeds <n>] [--from <seed>] [--tracks <seed>,<seed>…] [--seat-pace <per mille>] [--out <dir>] [--print] [--check]";
+const S: u64 = TICK_HZ as u64;
+/// Cars are sampled this often (ticks): 0.1 s.
+const SAMPLE: u64 = S / 10;
+/// A race that runs this long (s of game time) is cut off: the report says so.
+const MAX_RACE_S: u64 = 900;
+/// A car that gains less than this (m of legal progress) ...
+const STALL_GAIN_M: f32 = 5.0;
+/// ... for this long (s) or longer has stalled.
+const STALL_S: f32 = 8.0;
+
+#[derive(Clone, Copy)]
+struct Role {
+    /// A player's car the autopilot holds (not a bot).
+    seat: bool,
+    /// 0 easy, 1 normal, 2 hard (bots).
+    skill: u8,
+    pace: u16,
+}
+
+impl Role {
+    fn name(&self) -> String {
+        if self.seat {
+            format!("seat on autopilot ({})", self.pace)
+        } else {
+            format!(
+                "{} bot ({})",
+                ["easy", "normal", "hard"][usize::from(self.skill.min(2))],
+                self.pace
+            )
+        }
+    }
+}
+
+/// The host's grid (jj-wasm-host `grid_slots`): easy bots at the front, then seats and normal bots turn about, hard
+/// bots at the back. Returns each car's slot, seats first.
+fn grid_slots(seats: usize, bot_skills: &[u8]) -> Vec<usize> {
+    let mut order: Vec<(u8, usize, usize)> = (0..seats).map(|s| (1, 2 * s + 1, s)).collect();
+    let mut normals = 0;
+    for (b, &skill) in bot_skills.iter().enumerate() {
+        let (group, rank) = match skill {
+            0 => (0, b),
+            1 => {
+                normals += 1;
+                (1, 2 * (normals - 1))
+            }
+            _ => (2, b),
+        };
+        order.push((group, rank, seats + b));
+    }
+    order.sort_unstable();
+    let mut slots = vec![0; order.len()];
+    for (slot, &(_, _, who)) in order.iter().enumerate() {
+        slots[who] = slot;
+    }
+    slots
+}
+
+fn r1(v: f32) -> Value {
+    json!((f64::from(v) * 10.0).round() / 10.0)
+}
+
+fn secs(ticks: u64) -> f32 {
+    ticks as f32 / TICK_HZ as f32
+}
+
+/// One seed's race, as a report row.
+fn race(
+    seed: u64,
+    map: &LoadedMap,
+    length_m: f32,
+    cars: usize,
+    seats: usize,
+    seat_pace: Option<u16>,
+) -> Value {
+    let data = jj_procgen::tuning::GeneratorData::shipped();
+    let laps = data.laps_for_length(f64::from(length_m));
+    let class = format!("{:?}", data.class_of_length(f64::from(length_m))).to_lowercase();
+    let mut sim = Sim::new(map, &jj_procgen::registry(), seed, VehicleProfile::cruz());
+    let skills = sim.assist_profile().autopilot.bot_skills;
+    let seats = seats.min(cars);
+    let bot_skills: Vec<u8> = (0..cars - seats).map(|b| (b % 3) as u8).collect();
+    let slots = grid_slots(seats, &bot_skills);
+    let mut roles = Vec::with_capacity(cars);
+    for (i, &slot) in slots.iter().enumerate() {
+        let id = sim.spawn_car(sim.grid_pose(slot));
+        sim.set_autopilot(id, true);
+        let role = if i < seats {
+            Role {
+                seat: true,
+                skill: 0,
+                pace: seat_pace.unwrap_or(skills.idle_milli()),
+            }
+        } else {
+            sim.set_bot(id);
+            let skill = bot_skills[i - seats];
+            Role {
+                seat: false,
+                skill,
+                pace: skills.pace_milli(skill),
+            }
+        };
+        sim.set_bot_pace(id, role.pace);
+        roles.push(role);
+    }
+    sim.set_catch_up(CatchUp::Light);
+    sim.start_race(laps);
+    let seat = |car: u32| SeatId(u32::MAX - car);
+    // Each car's stall mark: the progress, tick and place it last gained STALL_GAIN_M at.
+    let mut marks: Vec<(f32, u64, [f32; 3])> = vec![(0.0, 0, [0.0; 3]); cars];
+    let mut stalls: Vec<Value> = Vec::new();
+    let mut longest_stall = 0.0f32;
+    let lap_of = |p: f32| ((p / length_m).floor() as u32 + 1, p.rem_euclid(length_m));
+    let mut stall = |car: usize,
+                     from: u64,
+                     to: u64,
+                     go: u64,
+                     p: f32,
+                     at: [f32; 3],
+                     open: bool,
+                     longest: &mut f32| {
+        let dur = secs(to.saturating_sub(from));
+        if dur < STALL_S {
+            return;
+        }
+        *longest = longest.max(dur);
+        let (lap, lap_m) = lap_of(p);
+        stalls.push(json!({
+            "car": car, "role": roles[car].name(), "fromS": r1(secs(from.saturating_sub(go))), "forS": r1(dur),
+            "lap": lap, "lapM": r1(lap_m), "x": r1(at[0]), "y": r1(at[1]), "z": r1(at[2]),
+            // Still stalled when the round ended.
+            "open": open,
+        }));
+    };
+    while sim.race().over.is_none() && sim.tick() < MAX_RACE_S * S {
+        sim.step();
+        // The host's part: each box a car is driving through goes to that car.
+        for o in sim.station_offers().to_vec() {
+            if sim.pickup_item(CarId(o.car), seat(o.car), o.item).is_ok() {
+                sim.take_station(o.station);
+            }
+        }
+        let Some(go) = sim.race().started_at.filter(|&go| sim.tick() >= go) else {
+            continue;
+        };
+        if !(sim.tick() - go).is_multiple_of(SAMPLE) {
+            continue;
+        }
+        for (c, mark) in marks.iter_mut().enumerate() {
+            if sim.race().is_finished(c as u32) {
+                continue;
+            }
+            let p = sim
+                .race()
+                .car(c as u32)
+                .map_or(0.0, |r| r.best_progress_mm as f32 / 1000.0);
+            let at = sim
+                .car_state(CarId(c as u32))
+                .map_or([0.0; 3], |s| s.position);
+            // The race starts at tick 0 in `jj finish`, so "no mark yet" is the mark's place, not its tick.
+            if mark.2 == [0.0; 3] {
+                *mark = (p, go, at);
+            }
+            if p >= mark.0 + STALL_GAIN_M {
+                let (mp, mt, mat) = *mark;
+                stall(c, mt, sim.tick(), go, mp, mat, false, &mut longest_stall);
+                *mark = (p, sim.tick(), at);
+            }
+        }
+    }
+    let race = sim.race();
+    let go = race.started_at.unwrap_or(0);
+    let end_tick = race.over.map_or(sim.tick(), |(t, _)| t);
+    let mut dnf: Vec<Value> = Vec::new();
+    let mut finish_s: Vec<Value> = Vec::new();
+    let (mut first_any, mut first_seat): (Option<u64>, Option<u64>) = (None, None);
+    for c in 0..cars {
+        let Some(r) = race.car(c as u32) else {
+            continue;
+        };
+        match r.finished_at {
+            Some(t) => {
+                first_any = Some(first_any.map_or(t, |f: u64| f.min(t)));
+                if roles[c].seat {
+                    first_seat = Some(first_seat.map_or(t, |f: u64| f.min(t)));
+                }
+                finish_s.push(r1(secs(t.saturating_sub(go))));
+            }
+            None => {
+                finish_s.push(Value::Null);
+                let (mp, mt, mat) = marks[c];
+                stall(c, mt, end_tick, go, mp, mat, true, &mut longest_stall);
+                let p = r.best_progress_mm as f32 / 1000.0;
+                let (lap, lap_m) = lap_of(p);
+                let at = sim
+                    .car_state(CarId(c as u32))
+                    .map_or([0.0; 3], |s| s.position);
+                dnf.push(json!({
+                    "car": c, "role": roles[c].name(), "progressM": r1(p), "lap": lap, "lapM": r1(lap_m),
+                    "x": r1(at[0]), "y": r1(at[1]), "z": r1(at[2]),
+                    "lastGainS": r1(secs(r.best_progress_tick.saturating_sub(go))),
+                    "respawns": r.wrecks + r.recoveries,
+                    "missedGate": r.missed,
+                    "shortM": r1(laps as f32 * length_m - p),
+                }));
+            }
+        }
+    }
+    let mut respawns = std::collections::BTreeMap::<String, u32>::new();
+    for (_, e) in race.events() {
+        if let Event::Respawned { why, .. } = e {
+            *respawns.entry(format!("{why:?}")).or_default() += 1;
+        }
+    }
+    let end = match race.over {
+        Some((_, RaceEnd::AllFinished)) => "all finished",
+        Some((_, RaceEnd::Window)) => "finish window closed",
+        Some((_, RaceEnd::Deadline)) => "deadline",
+        None => "cut off (not over)",
+    };
+    let s_from_go = |t: Option<u64>| t.map_or(Value::Null, |t| r1(secs(t.saturating_sub(go))));
+    json!({
+        "seed": seed, "lengthM": r1(length_m), "class": class, "laps": laps, "raceM": r1(laps as f32 * length_m),
+        "firstFinishS": s_from_go(first_any), "firstSeatFinishS": s_from_go(first_seat),
+        "windowOpensS": s_from_go(race.window_from),
+        "endS": r1(secs(end_tick.saturating_sub(go))), "end": end,
+        "afterFirstFinishS": first_any.map_or(Value::Null, |t| r1(secs(end_tick.saturating_sub(t)))),
+        "deadlineS": race.deadline().map_or(Value::Null, |t| r1(secs(t.saturating_sub(go)))),
+        "finished": cars - dnf.len(), "dnf": dnf, "finishS": finish_s,
+        "stalls": stalls, "longestStallS": r1(longest_stall), "respawns": respawns,
+    })
+}
+
+fn spread(rows: &[Value], key: &str) -> Value {
+    let mut v: Vec<f64> = rows.iter().filter_map(|r| r[key].as_f64()).collect();
+    if v.is_empty() {
+        return Value::Null;
+    }
+    v.sort_by(f64::total_cmp);
+    json!({ "min": v[0], "median": v[v.len() / 2], "max": v[v.len() - 1], "n": v.len() })
+}
+
+/// Holds a report to the envelope (`race.json` `envelope`): one row each (`name`, `value`, `min`, `max`, `ok`).
+pub fn check(report: &Value, e: &Value) -> Vec<Value> {
+    let mut rows = Vec::new();
+    let mut row = |name: &str, value: Value, min: &Value, max: &Value| {
+        let v = value.as_f64();
+        let ok = v.is_some_and(|v| {
+            min.as_f64().is_none_or(|m| v >= m) && max.as_f64().is_none_or(|m| v <= m)
+        });
+        rows.push(json!({ "name": name, "value": value, "min": min, "max": max, "ok": ok }));
+    };
+    let (s, none) = (&report["summary"], Value::Null);
+    row(
+        "cars that did not finish",
+        s["dnfCars"].clone(),
+        &none,
+        &e["dnfCarsMax"],
+    );
+    row(
+        "longest stall (s)",
+        s["longestStallS"].clone(),
+        &none,
+        &e["stallMaxS"],
+    );
+    row(
+        "first finish, shortest (s)",
+        s["firstFinishS"]["min"].clone(),
+        &e["firstFinishMinS"],
+        &none,
+    );
+    row(
+        "first finish, longest (s)",
+        s["firstFinishS"]["max"].clone(),
+        &none,
+        &e["firstFinishMaxS"],
+    );
+    row(
+        "round end after the first finish, longest (s)",
+        s["afterFirstFinishS"]["max"].clone(),
+        &none,
+        &e["afterFirstFinishMaxS"],
+    );
+    rows
+}
+
+fn markdown(v: &Value) -> String {
+    let cell = |x: &Value| match x {
+        Value::Null => "-".to_string(),
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    let mut md = format!(
+        "# jj finish: {} tracks, {} cars each ({} seats on the autopilot, the rest bots)\n\n",
+        v["tracks"].as_array().map_or(0, Vec::len),
+        v["cars"],
+        v["seats"]
+    );
+    md.push_str("Times are seconds of game time from GO. `after` is the round's end after the first finish.\n\n");
+    md.push_str("| seed | class | lap m | laps | race m | first finish | first seat | end | after | why | DNF | longest stall | respawns |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    for t in v["tracks"].as_array().into_iter().flatten() {
+        let respawns: u64 = t["respawns"]
+            .as_object()
+            .map_or(0, |o| o.values().filter_map(Value::as_u64).sum());
+        md.push_str(&format!(
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
+            t["seed"],
+            cell(&t["class"]),
+            t["lengthM"],
+            t["laps"],
+            t["raceM"],
+            cell(&t["firstFinishS"]),
+            cell(&t["firstSeatFinishS"]),
+            t["endS"],
+            cell(&t["afterFirstFinishS"]),
+            cell(&t["end"]),
+            t["dnf"].as_array().map_or(0, Vec::len),
+            t["longestStallS"],
+            respawns,
+        ));
+    }
+    let s = &v["summary"];
+    md.push_str(&format!(
+        "\n**Summary.** {} of {} rounds ended with every car finished; {} cars of {} did not finish. First finish {} s; round end {} s; end after the first finish {} s; longest stall {} s.\n",
+        s["roundsAllFinished"], s["rounds"], s["dnfCars"], s["cars"], s["firstFinishS"], s["endS"], s["afterFirstFinishS"], s["longestStallS"],
+    ));
+    md.push_str("\n## Cars that did not finish\n\n| seed | car | role | stopped at | place (x, y, z) | last gain at | short by m | respawns | missed gate |\n|---|---|---|---|---|---|---|---|---|\n");
+    for t in v["tracks"].as_array().into_iter().flatten() {
+        for d in t["dnf"].as_array().into_iter().flatten() {
+            md.push_str(&format!(
+                "| {} | {} | {} | lap {} + {} m | {}, {}, {} | {} s | {} | {} | {} |\n",
+                t["seed"],
+                d["car"],
+                cell(&d["role"]),
+                d["lap"],
+                d["lapM"],
+                d["x"],
+                d["y"],
+                d["z"],
+                d["lastGainS"],
+                d["shortM"],
+                d["respawns"],
+                cell(&d["missedGate"]),
+            ));
+        }
+    }
+    md.push_str(&format!(
+        "\n## Stalls (under {STALL_GAIN_M} m gained in {STALL_S} s or longer)\n\n| seed | car | role | from | for | at | place (x, y, z) | to the end |\n|---|---|---|---|---|---|---|---|\n"
+    ));
+    for t in v["tracks"].as_array().into_iter().flatten() {
+        for d in t["stalls"].as_array().into_iter().flatten() {
+            md.push_str(&format!(
+                "| {} | {} | {} | {} s | {} s | lap {} + {} m | {}, {}, {} | {} |\n",
+                t["seed"],
+                d["car"],
+                cell(&d["role"]),
+                d["fromS"],
+                d["forS"],
+                d["lap"],
+                d["lapM"],
+                d["x"],
+                d["y"],
+                d["z"],
+                if d["open"] == true { "yes" } else { "" },
+            ));
+        }
+    }
+    if let Some(rows) = v["envelope"].as_array() {
+        md.push_str("\n## Envelope (`assets/profiles/race.json`)\n\n| what | value | min | max | ok |\n|---|---|---|---|---|\n");
+        for r in rows {
+            md.push_str(&format!(
+                "| {} | {} | {} | {} | {} |\n",
+                cell(&r["name"]),
+                cell(&r["value"]),
+                cell(&r["min"]),
+                cell(&r["max"]),
+                if r["ok"] == true { "yes" } else { "**no**" },
+            ));
+        }
+    }
+    md
+}
+
+pub fn command(args: &[String]) -> ExitCode {
+    let (mut cars, mut seats, mut seeds, mut from, mut print, mut checking) =
+        (12usize, 3usize, 30usize, 0u64, false, false);
+    let mut out = PathBuf::from("target/jj-runs/finish");
+    // `--tracks 4,28`: exactly these track seeds, instead of the first `--seeds` valid ones from `--from`.
+    let mut named: Option<Vec<u64>> = None;
+    let mut seat_pace: Option<u16> = None;
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let mut num = || it.next().and_then(|v| v.parse::<u64>().ok());
+        match a.as_str() {
+            "--cars" => match num() {
+                Some(v) if v >= 1 => cars = v as usize,
+                _ => return usage(),
+            },
+            "--seats" => match num() {
+                Some(v) => seats = v as usize,
+                None => return usage(),
+            },
+            "--seeds" => match num() {
+                Some(v) if v >= 1 => seeds = v as usize,
+                _ => return usage(),
+            },
+            "--from" => match num() {
+                Some(v) => from = v,
+                None => return usage(),
+            },
+            "--out" => match it.next() {
+                Some(d) => out = PathBuf::from(d),
+                None => return usage(),
+            },
+            "--tracks" => {
+                let list: Option<Vec<u64>> = it
+                    .next()
+                    .map(|v| v.split(',').map(|x| x.trim().parse().ok()).collect())
+                    .unwrap_or(None);
+                match list {
+                    Some(l) if !l.is_empty() => named = Some(l),
+                    _ => return usage(),
+                }
+            }
+            "--seat-pace" => match num() {
+                Some(v) if (1..=1500).contains(&v) => seat_pace = Some(v as u16),
+                _ => return usage(),
+            },
+            "--print" => print = true,
+            "--check" => checking = true,
+            _ => return usage(),
+        }
+    }
+    // The first `seeds` bank seeds from `from` that prepare a valid track, each raced on its own thread.
+    let load = |seed: u64| crate::balance::load(seed).map(|(m, l)| (seed, m, l));
+    let tracks: Vec<(u64, LoadedMap, f32)> = match &named {
+        Some(list) => {
+            let tracks: Vec<_> = list.iter().filter_map(|&seed| load(seed)).collect();
+            if tracks.len() != list.len() {
+                eprintln!("jj finish: a seed of --tracks {list:?} prepares no valid track");
+                return ExitCode::from(2);
+            }
+            tracks
+        }
+        None => (from..from + 10 * seeds as u64 + 50)
+            .filter_map(load)
+            .take(seeds)
+            .collect(),
+    };
+    let rows: Vec<Value> = std::thread::scope(|scope| {
+        let handles: Vec<_> = tracks
+            .iter()
+            .map(|(seed, map, len)| {
+                scope.spawn(move || race(*seed, map, *len, cars, seats, seat_pace))
+            })
+            .collect();
+        handles.into_iter().filter_map(|h| h.join().ok()).collect()
+    });
+    let dnf: usize = rows
+        .iter()
+        .map(|r| r["dnf"].as_array().map_or(0, Vec::len))
+        .sum();
+    let all = rows.iter().filter(|r| r["end"] == "all finished").count();
+    let longest = rows
+        .iter()
+        .filter_map(|r| r["longestStallS"].as_f64())
+        .fold(0.0, f64::max);
+    let rules = jj_sim::race::RaceRules::standard();
+    let mut v = json!({
+        "command": match &named {
+            Some(list) => format!(
+                "jj finish --cars {cars} --seats {seats} --tracks {}",
+                list.iter().map(u64::to_string).collect::<Vec<_>>().join(",")
+            ),
+            None => format!("jj finish --cars {cars} --seats {seats} --seeds {seeds} --from {from}"),
+        },
+        "cars": cars, "seats": seats.min(cars), "seatPace": seat_pace,
+        "rules": {
+            "finishWindowBaseS": secs(rules.window_base_ticks), "finishWindowPerLapS": secs(rules.window_per_lap_ticks),
+            "stuckAfterS": secs(rules.stuck_ticks), "autoRecoverAfterS": secs(rules.auto_recover_ticks),
+        },
+        "summary": {
+            "rounds": rows.len(), "roundsAllFinished": all, "roundsNotAllFinished": rows.len() - all,
+            "cars": rows.len() * cars, "dnfCars": dnf, "longestStallS": longest,
+            "firstFinishS": spread(&rows, "firstFinishS"), "endS": spread(&rows, "endS"),
+            "afterFirstFinishS": spread(&rows, "afterFirstFinishS"),
+        },
+        "tracks": rows,
+    });
+    let mut broken = false;
+    if checking {
+        let race_data: Value = serde_json::from_str(jj_sim::race::RACE_JSON).unwrap_or(Value::Null);
+        let rows = check(&v, &race_data["envelope"]);
+        broken = rows.iter().any(|r| r["ok"] != true);
+        v["envelope"] = Value::Array(rows);
+    }
+    let (md, js) = (
+        markdown(&v),
+        serde_json::to_string_pretty(&v).unwrap_or_default(),
+    );
+    if let Err(e) = std::fs::create_dir_all(&out)
+        .and_then(|()| std::fs::write(out.join("finish.md"), &md))
+        .and_then(|()| std::fs::write(out.join("finish.json"), &js))
+    {
+        eprintln!("{}: {e}", out.display());
+        return ExitCode::from(2);
+    }
+    if print {
+        println!("{md}\n---json---\n{js}");
+    } else {
+        println!(
+            "{}\n{}",
+            out.join("finish.md").display(),
+            out.join("finish.json").display()
+        );
+    }
+    if broken {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+fn usage() -> ExitCode {
+    eprintln!("{USAGE}");
+    ExitCode::from(2)
+}

@@ -103,6 +103,9 @@ test('finishing a race shows on the TV tile and the phone, the others see the ra
   await wait(phone, () => document.querySelector('[data-round-banner]')?.textContent === 'Finished 1st! Waiting for the others' && document.querySelector('[data-hud=lap]')?.textContent === 'Finished', undefined, 20_000).catch(async () => {
     throw new Error(`the phone never said it finished: ${JSON.stringify(await phone.evaluate(() => ({ banner: document.querySelector('[data-round-banner]')?.textContent, lap: document.querySelector('[data-hud=lap]')?.textContent, hud: window.__jjController.inspect().hud })))}`);
   });
+  // br-654o.2.9: the phone counts the round down too (a finished car waits for the results).
+  const phoneEnds = await wait(phone, () => { const g = document.querySelector('[data-hud=gap]'); return g && !g.hidden && g.hasAttribute('data-ending') && g.textContent; }, undefined, 20_000).then((h) => h.jsonValue());
+  assert.match(phoneEnds, /^Results in \d+ s$/, phoneEnds);
   await shot(phone, 'phone-finished');
   // The window closes the race: on to the results.
   await host.evaluate(() => window.__jjTest.step(41 * 120)); // 41 s of sim time at 120 Hz (the 1-lap window is 40 s)

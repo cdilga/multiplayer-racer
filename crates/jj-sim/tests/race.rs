@@ -2,8 +2,10 @@
 //! - Out of bounds always recovers (0.1's oob-recovery spec, re-expressed).
 //! - A flip from 12 inverted poses rights itself or is wrecked within 4 s of coming to rest.
 //! - A shortcut across the infield doesn't count progress.
-//! - The first seated finisher opens the finish window (30 s + 10 s a lap); a bot's finish doesn't while a seat races; an
-//!   all-stuck race ends at `max(180 s, 2 × laps × refLap)`.
+//! - The first seated finisher opens the finish window (30 s + 10 s a lap); a bot's finish doesn't while a seat races, but
+//!   the round still ends that window plus 30 s after the first car's finish; an all-stuck race ends at
+//!   `max(180 s, 2 × laps × refLap)`.
+//! - A car moving with no legal progress for 10 s, its driver pressing to go, is put back on its anchor.
 //! - A car wedged against a barrier is flagged stuck at 3 s and recovered by the race at 6 s, bit for bit on replay.
 //! - Finished cars are ghosts to racers; Recover's rules and 2 s hold; races replay from the journal.
 
@@ -182,10 +184,12 @@ fn out_of_bounds_always_recovers() {
             "throw {k}: rolled out of bounds"
         );
     }
+    // A respawn on the anchor adds no progress; only every third in a row on the same anchor carries the car one gate
+    // on (br-654o.2.9, `recover.carryAfterRespawns`).
     assert_eq!(
         s.race().car(0).unwrap().gates_passed,
-        1,
-        "recovery never adds progress"
+        1 + throws.len() as u32 / 3,
+        "one gate for every third respawn in a row, nothing else"
     );
 }
 
@@ -421,6 +425,236 @@ fn a_bot_finishing_first_doesnt_start_the_window_while_a_seat_races() {
     assert_eq!(replay.race().events(), s.race().events());
 }
 
+/// br-654o.2.9: two live rooms ran on for minutes after the bots had finished, because no seat finished and a bot's
+/// finish opened nothing. Whoever finishes first, the round ends on a clock: the finish window plus
+/// `finishWindow.afterFirstCarExtraS` after the first car's finish, and the seat that never finished is placed by progress.
+#[test]
+fn a_round_a_bot_has_finished_ends_on_the_clock_when_no_seat_finishes() {
+    let map = greybox();
+    let mut s = sim(&map, 4);
+    let human = s.spawn_car(route_spawn(&map, 30, -3.0, 0.6));
+    let bot = s.spawn_car(route_spawn(&map, 30, 3.0, 0.6));
+    s.set_bot(bot);
+    s.start_race(1);
+    steps(&mut s, S);
+    assert_eq!(
+        s.race().window_closes_at(),
+        None,
+        "no clock before a finish"
+    );
+    let bot_done = finish(&map, &mut s, bot);
+    let rules = s.race().rules;
+    assert_eq!(rules.window_after_first_car_ticks, 30 * S);
+    let closes = bot_done + s.race().finish_window_ticks() + rules.window_after_first_car_ticks;
+    assert_eq!(
+        s.race().window_from,
+        None,
+        "a bot's finish opens no seat window"
+    );
+    assert_eq!(
+        s.race().window_closes_at(),
+        Some(closes),
+        "the round's clock runs from the first car's finish"
+    );
+    // The seat never moves: the round ends on the clock, not at the absolute deadline.
+    while s.race().over.is_none() && s.tick() < closes + 5 * S {
+        s.step();
+    }
+    assert_eq!(s.race().over, Some((closes, RaceEnd::Window)));
+    assert!(
+        closes < s.race().deadline().unwrap(),
+        "well before the deadline"
+    );
+    let order: Vec<(u32, bool)> = s
+        .race()
+        .standings()
+        .iter()
+        .map(|r| (r.car, r.finished_at.is_some()))
+        .collect();
+    assert_eq!(order, vec![(bot.0, true), (human.0, false)]);
+}
+
+/// A seat that finishes soon after the bot brings the clock forward to its own window; the clock never moves later.
+#[test]
+fn a_seats_finish_brings_the_round_clock_forward_never_back() {
+    let map = greybox();
+    let mut s = sim(&map, 4);
+    let first = s.spawn_car(route_spawn(&map, 30, -3.0, 0.6));
+    let _second = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    let bot = s.spawn_car(route_spawn(&map, 30, 3.0, 0.6));
+    s.set_bot(bot);
+    s.start_race(1);
+    steps(&mut s, S);
+    let bot_done = finish(&map, &mut s, bot);
+    let before = s.race().window_closes_at().unwrap();
+    let seat_done = finish(&map, &mut s, first);
+    let window = s.race().finish_window_ticks();
+    assert!(seat_done < bot_done + s.race().rules.window_after_first_car_ticks);
+    assert_eq!(s.race().window_closes_at(), Some(seat_done + window));
+    assert!(seat_done + window <= before, "never later than it was");
+    while s.race().over.is_none() {
+        s.step();
+    }
+    assert_eq!(s.race().over, Some((seat_done + window, RaceEnd::Window)));
+}
+
+/// br-654o.2.9: moving is not progress. A car driving the wrong way, throttle held, is never slow enough to count as
+/// stuck; after `recover.noProgressAfterS` (10 s) with no legal progress the race puts it back on its anchor, facing along
+/// the route. A parked car (no input) is left alone, and a replay decides the same.
+#[test]
+fn a_car_moving_with_no_progress_is_put_back_on_its_anchor() {
+    let map = greybox();
+    let mut s = sim(&map, 21);
+    let car = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    s.start_race(3);
+    steps(&mut s, S);
+    drive_through(&map, &mut s, car, 0);
+    assert_eq!(s.race().car(0).unwrap().gates_passed, 1);
+    let rules = s.race().rules;
+    assert_eq!(rules.no_progress_ticks, 10 * S);
+    let anchor = s.race().car(0).unwrap().anchor;
+    // Turned round on the spot, it drives back down the road the wrong way: moving, and gaining nothing.
+    let st = s.car_state(car).unwrap();
+    s.place_car(
+        car,
+        SpawnPose {
+            x: st.position[0],
+            y: st.position[1],
+            z: st.position[2],
+            heading: st.heading + std::f32::consts::PI,
+        },
+        0.0,
+        [0.0; 3],
+    );
+    let from = s.tick();
+    let mut respawned_at = None;
+    let mut mark = 0;
+    while respawned_at.is_none() && s.tick() < from + 30 * S {
+        mark = s.race().car(0).unwrap().best_progress_tick;
+        s.set_input(
+            car,
+            DriveInput {
+                throttle: 9_000,
+                ..Default::default()
+            },
+        );
+        s.step();
+        if respawns(&s, car.0, Respawned::Recover) > 0 {
+            respawned_at = Some(s.tick());
+        }
+    }
+    let at = respawned_at.unwrap_or_else(|| {
+        panic!(
+            "not put back: {:?} progress {} no-progress ticks {} mark {mark} now {} events {:?}",
+            s.car_state(car).map(|c| (c.position, c.forward_speed)),
+            s.race().progress_m(0),
+            s.race().no_progress_ticks(0, s.tick()),
+            s.tick(),
+            s.race().events().iter().rev().take(4).collect::<Vec<_>>()
+        )
+    });
+    assert_eq!(
+        at - mark,
+        rules.no_progress_ticks,
+        "noProgressAfterS after its last gain (not the slow-car rule, which needs 6 s under 3 m/s)"
+    );
+    let st = s.car_state(car).unwrap();
+    assert!(
+        (st.position[0] - anchor.x).hypot(st.position[2] - anchor.z) < 1.0,
+        "on its anchor: {:?} vs {anchor:?}",
+        st.position
+    );
+    let turn = (st.heading - anchor.heading).rem_euclid(std::f32::consts::TAU);
+    assert!(
+        turn.min(std::f32::consts::TAU - turn) < 0.1,
+        "facing along the route: {} vs {}",
+        st.heading,
+        anchor.heading
+    );
+    assert!(s.race().is_held(car.0, s.tick()));
+    assert_eq!(
+        s.race().no_progress_ticks(car.0, s.tick()),
+        0,
+        "the count restarts"
+    );
+    let journal = Journal::from_bytes(&s.journal().to_bytes()).unwrap();
+    let replay = Sim::replay(
+        &map,
+        &Registry::generic(),
+        VehicleProfile::cruz(),
+        &journal,
+        s.tick(),
+    );
+    assert_eq!(replay.state_hash(), s.state_hash());
+    assert_eq!(replay.race().events(), s.race().events());
+    // No input: the car sits past its hold with no progress for longer than the rule and is not moved again.
+    s.set_input(car, DriveInput::default());
+    steps(&mut s, RESPAWN_HOLD_TICKS + rules.no_progress_ticks + 2 * S);
+    assert_eq!(
+        respawns(&s, car.0, Respawned::Recover),
+        1,
+        "a parked car stays put"
+    );
+}
+
+/// br-654o.2.9: cars fell into the same gap for the rest of the race (seeds 4, 19 and 20 of the bank). The third
+/// respawn in a row on the same anchor puts the car on the next gate's anchor with that gate counted; a gate passed in
+/// between starts the count again; the last crossing of the finish line is never given.
+#[test]
+fn the_third_respawn_in_a_row_on_one_anchor_carries_the_car_to_the_next_gate() {
+    let map = greybox();
+    let mut s = sim(&map, 31);
+    let car = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    s.start_race(1);
+    steps(&mut s, S);
+    assert_eq!(s.race().rules.carry_after_respawns, 3);
+    drive_through(&map, &mut s, car, 0);
+    let gates = s.race().course.gate_count();
+    let wreck = |s: &mut Sim| {
+        assert!(s.wreck(car));
+        steps(s, RESPAWN_HOLD_TICKS + 2);
+    };
+    // Two respawns: still on the finish line's anchor, one gate passed.
+    wreck(&mut s);
+    wreck(&mut s);
+    assert_eq!(s.race().car(0).unwrap().gates_passed, 1);
+    assert_eq!(s.race().car(0).unwrap().anchor, s.race().course.anchor(0));
+    // The third: on gate 1's anchor, with gate 1 counted.
+    assert!(s.wreck(car));
+    let c = s.race().car(0).unwrap().clone();
+    assert_eq!((c.gates_passed, c.last_gate), (2, Some(1)));
+    assert_eq!(c.anchor, s.race().course.anchor(1));
+    let st = s.car_state(car).unwrap();
+    assert!(
+        (st.position[0] - c.anchor.x).hypot(st.position[2] - c.anchor.z) < 1.0,
+        "placed on the next gate's anchor: {:?} vs {:?}",
+        st.position,
+        c.anchor
+    );
+    steps(&mut s, RESPAWN_HOLD_TICKS + 2);
+    // The count starts again at the new anchor.
+    wreck(&mut s);
+    assert_eq!(s.race().car(0).unwrap().gates_passed, 2);
+    // Never across the last finish line: carried gate by gate to the last gate's anchor, the car is respawned there
+    // however often.
+    for _ in 0..3 * gates + 5 {
+        wreck(&mut s);
+    }
+    let c = s.race().car(0).unwrap();
+    assert_eq!(c.gates_passed, gates as u32);
+    assert!(c.finished_at.is_none(), "a carry never finishes the race");
+    let journal = Journal::from_bytes(&s.journal().to_bytes()).unwrap();
+    let replay = Sim::replay(
+        &map,
+        &Registry::generic(),
+        VehicleProfile::cruz(),
+        &journal,
+        s.tick(),
+    );
+    assert_eq!(replay.state_hash(), s.state_hash());
+    assert_eq!(replay.race().events(), s.race().events());
+}
+
 /// In a room of only bots the first finish still opens the window, so the race ends.
 #[test]
 fn a_room_of_only_bots_opens_the_window_on_the_first_finish() {
@@ -544,6 +778,11 @@ fn the_race_profile_loads_and_rejects_a_recovery_before_the_hint() {
     assert_eq!(rules.stuck_ticks, 3 * S);
     assert_eq!(rules.auto_recover_ticks, 6 * S);
     let bad = jj_sim::race::RACE_JSON.replace("\"autoAfterS\": 6.0", "\"autoAfterS\": 2.0");
+    assert_ne!(bad, jj_sim::race::RACE_JSON);
+    assert!(jj_sim::race::RaceRules::from_json(&bad).is_err());
+    // br-654o.2.9: a wedged car is recovered before the no-progress rule would move it.
+    let bad =
+        jj_sim::race::RACE_JSON.replace("\"noProgressAfterS\": 10.0", "\"noProgressAfterS\": 5.0");
     assert_ne!(bad, jj_sim::race::RACE_JSON);
     assert!(jj_sim::race::RaceRules::from_json(&bad).is_err());
 }

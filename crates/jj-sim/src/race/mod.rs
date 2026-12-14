@@ -29,10 +29,17 @@
 //!   recovers it itself (council review round 3: a wedged car sat at 0 m/s until the race ended). A car parked with no
 //!   input is left where it is (an idle player's car is the autopilot's, which presses Recover itself). The numbers are
 //!   `assets/profiles/race.json` `recover`.
+//! - **No progress.** A racing car whose legal progress has not risen for `recover.noProgressAfterS` (10 s), its driver
+//!   pressing to go, is put back on its anchor the same way (br-654o.2.9: a car can be moving and still going nowhere).
+//! - **Carried past.** The `recover.carryAfterRespawns`-th respawn in a row on the same anchor (3: no gate passed in
+//!   between) puts the car on the next gate's anchor with that gate counted (br-654o.2.9: cars fell into the same gap for
+//!   the rest of the race). Never across the last finish line.
 //! - **Out of bounds.** Below the kill height or outside the map bounds is a wreck, then a respawn. It always recovers.
 //! - **Race end.** `laps` (default 3). The first seated finisher opens the finish window, 30 s plus 10 s a lap
 //!   (`race.json` `finishWindow`); a bot's finish opens nothing while a seat is racing ([`Race::set_bot`]: the humans
-//!   get to finish, council review round 3), and in a room of only bots the first finish opens it. The absolute deadline
+//!   get to finish, council review round 3), and in a room of only bots the first finish opens it. Whoever finishes first,
+//!   the round ends no later than the window plus `finishWindow.afterFirstCarExtraS` after that finish (br-654o.2.9:
+//!   [`Race::window_closes_at`]), so a round one car has finished always ends on a clock. The absolute deadline
 //!   is `max(180 s, 2 × laps × refLap)` after the start (countdown completion). Finished cars are ghosted against
 //!   racers and debris, and unfinished cars rank by legal progress.
 //!
@@ -104,6 +111,7 @@ const RACE_CONTRACT: &str = "jj-race/1";
 struct FinishWindowFile {
     base_s: f32,
     per_lap_s: f32,
+    after_first_car_extra_s: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
@@ -113,6 +121,21 @@ struct RecoverFile {
     manual_after_s: f32,
     stuck_after_s: f32,
     auto_after_s: f32,
+    no_progress_after_s: f32,
+    carry_after_respawns: u32,
+}
+
+/// What `jj finish --check` holds a full-grid run of the seed bank to (br-654o.2.9): the race length R125 aims at and
+/// the spread measured round it, and that every car finishes. Read by `jj-tools`; validated here with the rest.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct EnvelopeFile {
+    race_target_s: f32,
+    first_finish_min_s: f32,
+    first_finish_max_s: f32,
+    after_first_finish_max_s: f32,
+    dnf_cars_max: u32,
+    stall_max_s: f32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -124,6 +147,7 @@ struct RaceFile {
     what: String,
     finish_window: FinishWindowFile,
     recover: RecoverFile,
+    envelope: EnvelopeFile,
 }
 
 /// `assets/profiles/race.json` in ticks: the finish window and the recovery timings.
@@ -139,6 +163,16 @@ pub struct RaceRules {
     pub stuck_ticks: u64,
     /// Slow this long while racing and the race recovers it itself.
     pub auto_recover_ticks: u64,
+    /// The round ends at most this long after the finish window's own length from the first car's finish, bot or seat
+    /// (br-654o.2.9: with seats racing a bot's finish opened nothing, so a room whose seats never finished ran to the
+    /// absolute deadline, ten minutes on a long track).
+    pub window_after_first_car_ticks: u64,
+    /// No legal progress for this long while racing, its driver pressing to go, and the race puts the car back on its
+    /// anchor (br-654o.2.9): moving is not progress (a car circling, going the wrong way or failing the same place).
+    pub no_progress_ticks: u64,
+    /// A racing car respawned this many times in a row on the same anchor (no gate passed in between) is carried to the
+    /// next gate's anchor instead (br-654o.2.9): a place it cannot get through never stops it for good.
+    pub carry_after_respawns: u32,
 }
 
 impl RaceRules {
@@ -151,10 +185,35 @@ impl RaceRules {
                 f.contract
             ));
         }
-        let (w, r) = (f.finish_window, f.recover);
+        let (w, r, e) = (f.finish_window, f.recover, f.envelope);
+        if !(e.first_finish_min_s > 0.0
+            && e.first_finish_min_s < e.race_target_s
+            && e.race_target_s < e.first_finish_max_s
+            && e.first_finish_max_s.is_finite())
+        {
+            return Err(format!(
+                "race envelope: expected 0 < firstFinishMinS ({}) < raceTargetS ({}) < firstFinishMaxS ({})",
+                e.first_finish_min_s, e.race_target_s, e.first_finish_max_s
+            ));
+        }
+        if !(e.after_first_finish_max_s.is_finite()
+            && e.after_first_finish_max_s > 0.0
+            && e.stall_max_s.is_finite()
+            && e.stall_max_s > 0.0)
+        {
+            return Err(
+                "race envelope: afterFirstFinishMaxS and stallMaxS must be finite and above 0"
+                    .into(),
+            );
+        }
+        let _ = e.dnf_cars_max;
         for (name, v) in [
             ("finishWindow.baseS", w.base_s),
             ("finishWindow.perLapS", w.per_lap_s),
+            (
+                "finishWindow.afterFirstCarExtraS",
+                w.after_first_car_extra_s,
+            ),
             ("recover.speedBelowMps", r.speed_below_mps),
             ("recover.manualAfterS", r.manual_after_s),
         ] {
@@ -174,6 +233,18 @@ impl RaceRules {
                 r.auto_after_s, r.stuck_after_s
             ));
         }
+        if !(r.no_progress_after_s.is_finite() && r.no_progress_after_s > r.auto_after_s) {
+            return Err(format!(
+                "race recover.noProgressAfterS = {}, expected more than autoAfterS ({}): a wedged car is recovered first",
+                r.no_progress_after_s, r.auto_after_s
+            ));
+        }
+        if r.carry_after_respawns < 2 {
+            return Err(format!(
+                "race recover.carryAfterRespawns = {}, expected at least 2: one respawn is a second go, not a carry",
+                r.carry_after_respawns
+            ));
+        }
         let ticks = |s: f32| (s * TICK_HZ as f32).round() as u64;
         Ok(Self {
             window_base_ticks: ticks(w.base_s),
@@ -182,6 +253,9 @@ impl RaceRules {
             recover_slow_ticks: ticks(r.manual_after_s),
             stuck_ticks: ticks(r.stuck_after_s),
             auto_recover_ticks: ticks(r.auto_after_s),
+            window_after_first_car_ticks: ticks(w.after_first_car_extra_s),
+            no_progress_ticks: ticks(r.no_progress_after_s),
+            carry_after_respawns: r.carry_after_respawns,
         })
     }
 
@@ -736,9 +810,36 @@ impl Race {
         self.rules.window_base_ticks + self.rules.window_per_lap_ticks * u64::from(self.laps)
     }
 
-    /// The tick the finish window closes, once a finish has opened it.
+    /// The tick the round ends on the clock, once a car has finished: the finish window after the first seat's finish
+    /// (any car's in a room of only bots), and never later than `finishWindow.afterFirstCarExtraS` more than that after
+    /// the first car's finish, whoever it was. It only ever moves earlier, so a countdown of it never goes back up.
     pub fn window_closes_at(&self) -> Option<u64> {
-        self.window_from.map(|f| f + self.finish_window_ticks())
+        let window = self.finish_window_ticks();
+        let seat = self.window_from.map(|f| f + window);
+        let any = self
+            .first_finish
+            .map(|f| f + window + self.rules.window_after_first_car_ticks);
+        match (seat, any) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        }
+    }
+
+    /// How long `car` has made no legal progress while racing (ticks): since its progress high-water mark last rose,
+    /// counted from no earlier than the start or the end of its last respawn's hold; zero before its first gate, once it
+    /// has finished, once the race is over and while it is held.
+    pub fn no_progress_ticks(&self, car: u32, tick: u64) -> u64 {
+        let (Some(start), None, Some(c)) =
+            (self.started_at, self.over, self.cars.get(car as usize))
+        else {
+            return 0;
+        };
+        // Before its first gate (the start line) a car has no legal progress to gain: a long grid's back rows take as
+        // long as they take to reach the line, and the rule waits for them.
+        if c.finished_at.is_some() || tick < c.hold_until || c.gates_passed == 0 {
+            return 0;
+        }
+        tick.saturating_sub(c.best_progress_tick.max(c.hold_until).max(start))
     }
 
     /// How long `car` has been slow while racing (ticks): its slow run, counted from no earlier than the start, and zero
@@ -906,6 +1007,36 @@ impl Race {
     }
 
     fn respawn(&mut self, tick: u64, car: u32, why: Respawned) -> Effect {
+        // Respawned again and again on the same anchor: a place this car cannot get through (a gap it comes to too
+        // slowly, an anchor with too short a run-up). The `carryAfterRespawns`-th respawn in a row puts it on the next
+        // gate's anchor with that gate counted, so it goes on from past the place. The count is the race's own event
+        // log since the car's last gate (no extra state); the last crossing of the finish line is never given.
+        let n = self.course.gates.len();
+        let c = &self.cars[car as usize];
+        if self.started_at.is_some() && c.finished_at.is_none() && c.gates_passed > 0 && n > 0 {
+            let mut before = 0;
+            for (_, e) in self.events.iter().rev() {
+                match e {
+                    Event::GatePassed { car: who, .. } if *who == car => break,
+                    Event::Respawned { car: who, .. } if *who == car => before += 1,
+                    _ => {}
+                }
+            }
+            let next = c.gates_passed as usize % n;
+            let finishes = next == 0 && (c.gates_passed as usize / n) as u32 >= self.laps;
+            if before + 1 >= self.rules.carry_after_respawns && !finishes {
+                self.events.push((tick, Event::Respawned { car, why }));
+                let mut none = Vec::new();
+                self.pass(tick, car, next, 0, &mut none);
+                return self.hold_at_anchor(tick, car, why);
+            }
+        }
+        self.events.push((tick, Event::Respawned { car, why }));
+        self.hold_at_anchor(tick, car, why)
+    }
+
+    /// The respawn itself: the hold, the counters and the pose (the car's anchor).
+    fn hold_at_anchor(&mut self, tick: u64, car: u32, why: Respawned) -> Effect {
         let c = &mut self.cars[car as usize];
         c.hold_until = tick + RESPAWN_HOLD_TICKS;
         c.roll_at = Some(c.hold_until);
@@ -918,7 +1049,6 @@ impl Race {
             Respawned::Recover => c.recoveries += 1,
             Respawned::OutOfBounds | Respawned::FlipWreck | Respawned::WheelLoss => c.wrecks += 1,
         }
-        self.events.push((tick, Event::Respawned { car, why }));
         Effect::Respawn {
             car,
             pose: c.anchor,
@@ -1007,6 +1137,14 @@ impl Race {
             // the slow run is race state, the controls journaled input).
             if self.cars[i].driving
                 && self.racing_slow_ticks(car, tick) >= self.rules.auto_recover_ticks
+            {
+                effects.push(self.respawn(tick, car, Respawned::Recover));
+                continue;
+            }
+            // Moving but getting nowhere (circling, the wrong way, failing the same place), its driver still pressing to
+            // go: back on its anchor, facing along the route. The high-water mark and the hold are hashed race state.
+            if self.cars[i].driving
+                && self.no_progress_ticks(car, tick) >= self.rules.no_progress_ticks
             {
                 effects.push(self.respawn(tick, car, Respawned::Recover));
                 continue;

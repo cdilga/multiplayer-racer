@@ -10,7 +10,7 @@ import { controlsData, localView, sourceOf } from '../input/controls-data';
 import { promptHtml } from '../ui/prompts/steps';
 import { ITEM_INFO, type ItemId } from '../../../shared/src/items';
 import { DERBY_HIT_SHOWN_MS, carDiagram, derbyHitText, derbyPoints } from '../../../shared/src/derby';
-import { RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, gapWords, isFinalLap, lapWords, placeCallNow, racePlan, type RaceCallWords } from '../../../shared/src/race';
+import { RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, endsInWords, gapWords, isFinalLap, lapWords, placeCallNow, racePlan, type RaceCallWords } from '../../../shared/src/race';
 
 /** How long one first-drive step shows full size before it shrinks to a quiet caption (ms). */
 const QUIET_AFTER_MS = 10_000;
@@ -272,7 +272,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
         (state === 'unplugged' ? `<span class="chip chip-warn" data-unplugged>Unplugged ${Math.floor(unplugged! / 1000)}s</span>` : state === 'autopilot' ? '<span class="chip chip-auto">Autopilot</span>' : state === 'reconnecting' ? '<span class="chip chip-warn">Reconnecting…</span>' : '') +
         // Council review round 3: a wedged car sat still with nothing to say so; the sim recovers it itself a few seconds on.
         (started && s.stuck && !s.finished && !practising ? '<span class="chip chip-warn" data-stuck>Stuck? Tap ↺</span>' : '') +
-        (started && endsIn !== null && !s.finished && !practising ? `<span class="chip chip-warn" data-race-ends>Race ends in ${Math.ceil(endsIn / 1000)} s</span>` : '') +
+        (started && endsIn !== null && !s.finished && !practising ? `<span class="chip chip-warn" data-race-ends>${endsInWords(endsIn / 1000, false)}</span>` : '') +
         (started && derbyLeft !== null ? `<span class="chip" data-derby-left>${clock(derbyLeft)} left</span>` : '');
       const derbyEl = box.querySelector<HTMLElement>('[data-derby]')!;
       derbyEl.hidden = !health;

@@ -8,6 +8,8 @@
 // left alone: the phones of ours it involves, their seats' TV tiles at the TV's own pixels, or the whole TV.
 // br-654o.2: the race's own calls are facts too, as the host makes them (after its hold-off): `call:final-lap`,
 // `call:up` (a place won), `call:down` (a place lost) and `call:lead`, from the room's FinalLap and PlaceChanged events.
+// br-654o.2.9: `later:race-ending`, 4 s after one of our cars finishes, stills the round's clock ("Race ends in N s" on
+// the unfinished tiles and phones, "Results in N s" on a finished phone).
 // The raw place swaps the room view shows (`overtake`, `passed`) are counted and no longer stilled: most are undone
 // inside the hold-off's second and are never called. The countdown's stills show the race's plan line.
 //
@@ -278,7 +280,7 @@ async function round(mode, seed) {
       // Not this run.
     } else if (kind.startsWith('later:')) {
       const name = kind.slice(6);
-      const who = /^(countdown|just-started|after-results)/.test(name) ? phones : involved(f);
+      const who = /^(countdown|just-started|after-results|race-ending)/.test(name) ? phones : involved(f);
       still(name, f, who, who.length === 0 || who.length === phones.length);
     } else if (kind.startsWith('phase:')) {
       if (take(kind, 1)) still(kind, f, phones, true);
@@ -305,6 +307,8 @@ async function round(mode, seed) {
         // A bot's own fall or wreck is only worth the whole TV; ours get the tile and the phone too.
         still(kind, f, who, who.length === 0 || /^(results|finished|call:final-lap|call:lead)/.test(kind));
         if (kind === 'missed-gate' || kind === 'landed:Crash' || kind === 'wrecked') later(1500, `${kind}-after`, bare(f));
+        // br-654o.2.9: the round's clock a few seconds after a finish, on the whole TV and every phone (finished or not).
+        if (kind === 'finished') later(4000, 'race-ending', bare(f));
       }
     }
     // The watcher paused the sim for this fact; if it gets no still and none is running, the room goes on.

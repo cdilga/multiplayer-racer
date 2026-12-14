@@ -490,3 +490,21 @@ not feel targets.
   drops an esky because it is being caught), not the weapon.
 - **A station's draw now depends on the taking car's band (br-654o.1).** `Station::draw` takes a table's weights; a
   race's ready box is snapshot kind 23 (a mystery box), a derby's is still printed with its item.
+
+## 2026-12-15 · Races that do not end (br-654o.2.9)
+
+- **Measure a full grid, not one bot.** `jj finish` races 12 cars (three of them a player's car on the idle
+  autopilot) over the bank's tracks and names every car that did not finish and where. One bot lapping alone
+  (`bank.rs`) never showed any of this. `jj finish` starts its race at tick 0: do not use tick 0 as "unset".
+- **A pace under 1 must not scale a leap's take-off speed.** The autopilot multiplied its whole plan by the pace, so
+  idle seats (0.7) and easy bots (0.8) came to every gap under the window it is built for and fell in for the rest of
+  the race. Anything with a required speed (a leap) is exempt from the pace (`LEAP_RUN_UP_M`).
+- **A rule that waits for a seat can wait for ever.** "A bot's finish opens no window while a seat races" left a room
+  whose seats were stuck running to the deadline (10 minutes on an epic track). Every such rule needs a bound that
+  does not depend on a player doing something: the round now ends the window plus 30 s after the first car.
+- **Slow is not the only way to be stuck.** The stuck rules looked at speed (under 3 m/s). A bot past a missed gate
+  drove on at speed gaining nothing for 86 s, and a car falling into a gap is fast. The race now also watches legal
+  progress (10 s without any, driver pressing to go) and respawns in a row on one anchor (the third carries the car to
+  the next gate). Neither adds hashed state: one reads the progress high-water mark and the hold, the other the race's
+  own event log since the car's last gate.
+- **Test trap:** `Sim::set_gates_passed` is not journaled, so a test that uses it cannot compare a replay's hash.

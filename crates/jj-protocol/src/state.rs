@@ -22,7 +22,8 @@ pub const HUD_UPDATE: u8 = 0x20;
 /// 3: the HUD's missed gate (br-8h3u.18).
 /// 4: the derby HUD's car health and latest scoring hit (br-bhkz.2).
 /// 5: the HUD's gap to the next car, and the race's laps during the countdown (br-654o.2).
-pub const STATE_MINOR: u8 = 5;
+/// 6: the HUD's seconds until the round ends, once the finish window is open (br-654o.2.9).
+pub const STATE_MINOR: u8 = 6;
 pub const BATCH_HEADER_LEN: usize = 7;
 pub const RECORD_LEN: usize = 13;
 /// The `count` field is a `u8`; more sources split into more batches (never truncated).
@@ -245,6 +246,9 @@ pub struct Hud {
     pub missed: Option<u8>,
     /// The gap to the next car while racing (br-654o.2.5): the car ahead, or for the leader the car behind.
     pub gap: Option<Gap>,
+    /// Whole seconds (rounded up) until the round ends, once a finish has opened the finish window (br-654o.2.9): every
+    /// phone counts it down, finished or not. `None` before a car has finished, and once the round is over.
+    pub ends_in_s: Option<u16>,
 }
 
 /// How far a seat's car is from the next one in the standings (br-654o.2.5), along the course.

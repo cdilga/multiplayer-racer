@@ -58,6 +58,8 @@ export function applyState(session: Session, p: URLSearchParams): void {
       derby: null,
       missed: p.has('missed') ? Number(p.get('missed')) & 255 : null,
       gap: round === 'racing' ? { m: lead ? 8 : 12, number: 5, ahead: !lead } : null,
+      // br-654o.2.9: `ends=<s>` is the finish window's countdown (with `lap=4`, on a car that has finished).
+      endsInS: round === 'racing' && p.has('ends') ? Math.max(0, Number(p.get('ends')) || 0) : null,
     };
   }
   session.onChange();
