@@ -1,0 +1,99 @@
+{
+  "base": "http://127.0.0.1:44997/p/live-room/",
+  "load": {
+    "start": [
+      8.74,
+      6.67,
+      6.22
+    ],
+    "end": [
+      6.96,
+      7.54,
+      6.72
+    ]
+  },
+  "rounds": [
+    {
+      "tag": "race27",
+      "mode": "race",
+      "seed": 27,
+      "track": {
+        "made": {
+          "preparation": 1,
+          "seed": 28,
+          "recipe": "",
+          "plan": "redrawn-1",
+          "ms": 730,
+          "attempts": 2,
+          "lengthM": 2237.907,
+          "reliefM": 41.708
+        },
+        "features": [
+          "whoops",
+          "crest",
+          "creek-dip",
+          "jump",
+          "loop",
+          "jump",
+          "crest",
+          "loop",
+          "fork",
+          "jump",
+          "crest",
+          "creek-dip"
+        ]
+      },
+      "ended": false,
+      "liveSeconds": 240,
+      "wallSeconds": 210,
+      "stills": 9,
+      "tally": {
+        "phase:Lobby": 2,
+        "phase:Preparing": 1,
+        "phase:Countdown": 1,
+        "observe": 1,
+        "phase:Running": 1,
+        "later:countdown": 1,
+        "passed": 27,
+        "near:whoops": 3,
+        "inventory": 90,
+        "used:pie": 16,
+        "hit:pie": 31,
+        "refused": 13,
+        "used:thong": 21,
+        "takedown": 23,
+        "hit:thong": 16,
+        "overtake": 21,
+        "call:up": 13,
+        "used:esky": 21,
+        "hit:esky": 13,
+        "call:lead": 1,
+        "call:down": 11,
+        "used:sanga": 27,
+        "used:boomerang": 15,
+        "near:creek-dip": 6,
+        "near:jump": 9,
+        "used:tinnie": 18,
+        "landed:Bad": 9,
+        "landed:Ok": 55,
+        "landed:Clean": 65,
+        "used:bunger": 9,
+        "used:magpie": 12,
+        "near:loop": 6,
+        "landed:Crash": 3,
+        "hit:magpie": 4,
+        "hit:boomerang": 7,
+        "wrecked": 1,
+        "near:fork": 3,
+        "call:final-lap": 3,
+        "final-lap": 3,
+        "hit:bunger": 1
+      },
+      "final": {
+        "results": null,
+        "bots": []
+      }
+    }
+  ],
+  "errors": []
+}

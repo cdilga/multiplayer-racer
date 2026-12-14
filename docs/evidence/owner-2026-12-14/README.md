@@ -33,3 +33,21 @@ bot wins 8 of 20 (10 meant). Seen in live rooms (br-654o.1.2.1) and still wrong:
 callouts (br-654o.1.2.2), callouts pile up over a pack (br-654o.1.2.3), and a tinnie shows nothing lasting on the TV in
 the plain look (not judged on a GPU). Over three live races with nine bots a magpie landed 28 times in 50 uses: 24 of
 27 on one track, 4 of 23 on the other two (`docs/evidence/br-654o.1.2.1/summary-full.json`).
+
+## Races say what is going on (br-654o.2.1, .2.4, .2.5)
+
+**Needs a preview built from commit `c251978b` or later** (pushed 14 Dec in the evening); `v02-b87cb9a2` has none of it.
+Seen in a real room on eris (a TV page at 1920x1080, nine bots, three phone pages at 915x412, 412x915 and 375x667;
+Playwright Chromium on a software renderer, not a phone or a TV): `docs/evidence/br-654o.2.1/self-review.md`.
+
+| What you will notice | What the build does now | Try it |
+|---|---|---|
+| The countdown tells you the race | Every TV tile and every phone says "2 laps · first over the line wins · +5 pts for finishing" while the lights count down (the laps are the race's own), and the phone says what to do at the lights: "Hold the left stick back · snap it forward on GO!" (the Buttons layout says "Hold Brake · let go on GO!") | Start a race and read your tile and your phone before GO |
+| FINAL LAP | When your car starts its last lap your tile pops a big FINAL LAP!, your phone shows it and buzzes, and the lap counter on both turns yellow and reads "Final lap" for the rest of the race | Any race of two laps or more |
+| A place won or lost is called | "UP TO 3RD! · PASSED #7" in green, "DOWN TO 4TH · #7 GOT PAST" in red, on your tile and your phone with a buzz. Taking the lead is the biggest: "INTO THE LEAD!" on the tile, "YOU'RE IN THE LEAD!" on the phone | Race in a pack of bots and pass one; let one pass you |
+| It does not nag | A place is called once you have held it for a second (two cars swapping back and forth say nothing). After a call your next one waits four seconds if it is a place won and eight if it is a place lost, and then says where you ended up; taking the lead never waits. Nothing is called in the first four seconds after GO | Sit side by side with a bot through a few corners; drop through a pack and count the calls |
+| You can see how close the next car is | Under your place on the tile and the phone: "12 m behind #5", or when you lead "8 m ahead of #3" | Chase a car down and watch the metres fall |
+
+Known gaps: the numbers are car numbers (bots have no names yet); a race call sits at the top of your tile and can cover
+a hit callout over cars far ahead for its two seconds; if you lose the place again inside those two seconds the call is
+taken down, and if you gain another it is reworded. Not seen on a real phone, TV or GPU.
