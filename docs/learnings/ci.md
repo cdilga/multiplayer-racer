@@ -276,3 +276,37 @@ else as loose objects; `git cat-file blob <id> | … git hash-object -w --stdin`
 while the bad pack is still present is skipped as "already exists"); fsck clean; `git repack -a -d`. `repack -F`
 does not work around it: it dies on the bad CRC. Serving reuses packed bytes, so a loose good copy alone doesn't fix
 clones.
+
+## A starved runner turns test-side races into failures (CI 26419, br-oydg, 2026-12-14)
+
+Run 26419 (e8571b40, a procgen-only commit) failed c13-one-join, w01-item-queue and c04-scan on `eris-browser` slots 1
+and 10. The same files passed there one commit earlier, and at e8571b40 on eris by hand. The slots were starved: w01's
+file took 175 s against 15, c04's 80 against 11, chrome's rest target 144 against 16, while gpu.yml's job ran on
+`eris-gpu` for the same 70 minutes (eris is also an RCH worker). None was a game fault; each was a race in the test
+that only a slow page or a slow test process loses:
+
+- **An edge the page never sampled is no edge.** The controller page reads pads on a 16 ms timer and steps a car pick,
+  Ready or Identify on the change. c13 released the stick and pushed it again with nothing in between; on a late tick
+  both landed in one sample and the pick never moved ("the right stick steps to the next car"). Reproduced by making
+  the page's 16 ms timers fire every 1.5 s. The emulated pad now counts the page's reads and `padSeen(page)` waits for
+  one after each release. Do the same for any emulated input whose next step depends on the page having seen the last.
+- **Don't wait for an element on a page that is about to navigate away.** c04 waited for the scanner's video and then
+  for the join URL; a successful scan navigates within a frame or two, and a test that is late finds the video gone and
+  waits 30 s for it. Reproduced with a 3 s pause after the click. The page now notes the video in sessionStorage (the
+  ledger the test already keeps across the navigation) and the test asserts that after the join.
+- **Ready to Running needs the budget every other journey gives it** (180 s): it is the track's preparation plus the
+  countdown, and w01 had Playwright's default 30 s.
+- **A scripted ram needs a target that is still there** (not fixed: quarantined as P0 br-46za). g06 (slot 7,
+  `triton-ci`, not starved) sends the late joiner, coasting, at 20 m/s to where a car driven at 6 to 22 m/s had been,
+  four times, and asserted one scored: 6 of 12 such rams scored on eris, and in 26419 none of four. Three helper variants
+  were tried and none proven: stopping the target first (one run then put the rammer inside the centre island at the
+  target's height and it fell through the floor to y -13.5 m: the test surface cannot ask for ground height); staging
+  on the target's own driven path 12 m back (8 of 8 runs passed, but 5 of 24 rams still found the bot floored away
+  untouched); the same at 7 m (2 of 6 runs failed, once with the late joiner itself spawn-protected again 4 to 6 s
+  after joining and passing through its targets). Logs: eris `~/Work/runs/hazyheron-ci26419/`.
+
+To run an edited journey on eris without a push: eris.sh never ships uncommitted files, so put the edited file in
+`$JJ_RUN_DIR/ov/web/tests/journeys/` with symlinks beside it for what it imports (`lib`, `../lib`, `../../landing`,
+`../../shared`, `web/node_modules`, `node_modules`, all pointing into the clone) and run it from the clone's root.
+`ERIS_MIN=<commit>` runs at that commit when the Mac's HEAD has moved on. On eris outside the CI container,
+`JJ_CHROMIUM_GPU=render` left the host page short of the Lobby (3 of 3, 2026-12-14); SwiftShader worked.
