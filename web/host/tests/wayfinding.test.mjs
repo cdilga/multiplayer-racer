@@ -140,6 +140,11 @@ test("a spun car's chase faces the way on within 1 s, and a car driven off the o
     for (let k = 0; k < 120; k++) {
       step(spunTo * Math.min(1, k / 15), 6);
       if (shownAt === null && k >= 15 && off(camYaw(cam), 0) <= prof.wayOn.shownDeg) shownAt = k / 60;
+      // Once the chase is turning to the way on the car stays in the tile while it swings round it. (Before that, in
+      // the spin itself, the aim leads the nose as it always has.)
+      cam.updateMatrixWorld();
+      const seen = pos.clone().setY(0.6).project(cam);
+      if (rig.inspect()[1].wayOn > 0.6) assert.ok(Math.abs(seen.x) < 0.9 && Math.abs(seen.y) < 0.98 && seen.z < 1, `spun to ${spunTo.toFixed(1)} rad, frame ${k}: the car is at ${seen.x.toFixed(2)}, ${seen.y.toFixed(2)} of the tile`);
     }
     assert.ok(shownAt !== null && shownAt <= 1, `spun to ${spunTo.toFixed(1)} rad: the chase faced the way on ${shownAt} s after the spin began`);
     assert.ok(off(camYaw(cam), 0) < 10, 'and holds it while the car sits spun');

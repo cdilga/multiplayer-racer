@@ -241,7 +241,9 @@ export class CameraRig {
       const offDeg = (Math.abs(Math.atan2(Math.sin(bodyYaw - wayOn), Math.cos(bodyYaw - wayOn))) * 180) / Math.PI;
       const noseMps = moved ? (moved.x * this.fwd.x + moved.z * this.fwd.z) / dt : 0;
       const was = s.wayGoal;
-      s.wayGoal = offDeg > (was ? W.backDeg : W.offDeg) && noseMps < W.belowMps ? 1 : 0;
+      // Both tests have hysteresis (the angle's is `backDeg`; the speed's is a third over `belowMps`), so a car on
+      // either edge doesn't flick the chase to and fro.
+      s.wayGoal = offDeg > (was ? W.backDeg : W.offDeg) && noseMps < (was ? W.belowMps * 1.35 : W.belowMps) ? 1 : 0;
       if (s.wayGoal && !was) {
         s.wayS = 0;
         s.wayLogged = false;
@@ -353,7 +355,10 @@ export class CameraRig {
     // goes, at the preset's pitch whatever the distance, so speed never tips the view up into the sky (R98); the pitch only
     // ever tips further down, below.
     const ahead = R.lookAheadM + Math.min(profile.rig.lookAheadMaxM, s.speed * profile.rig.lookAheadPerMps);
-    const lookYaw = want + revYaw;
+    // Turning to the way on, the aim rides the chase's own (stiffened) heading instead of leading it: a lead of half a
+    // turn would look past the car and lose it from the tile for the length of the swing.
+    const lead = Math.atan2(Math.sin(want - s.heading), Math.cos(want - s.heading));
+    const lookYaw = s.heading + lead * (1 - s.wayBlend) + revYaw;
     const lx = Math.sin(lookYaw), lz = Math.cos(lookYaw);
     // The car keeps its screen place whatever lifts the chase or turns the car over (br-8h3u.1, owner 2026-12-05: "the car
     // remains more in the screen when jumping"). The chase stands higher over its car than the preset whenever the ground
