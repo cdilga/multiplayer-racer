@@ -214,10 +214,12 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-item { flex: none; margin-right: auto; margin-left: calc(var(--hud) * .3); padding: 0 .6em .1em; background: var(--c-paper); color: var(--c-ink); border: calc(var(--hud) * .08) solid var(--c-ink); font: 900 italic calc(var(--hud) * .85)/1.3 var(--font-display); text-transform: uppercase; }
 .hud-item[hidden] { display: none; }
 /* br-654o.1: what the held item does, in a first-timer's words, under its name. A compact tile keeps the name only. */
-.hud-item small { display: block; padding-bottom: .1em; font: 700 calc(var(--hud) * .55)/1.15 var(--font-body, var(--font-display)); font-style: normal; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.hud-item small { display: block; font: 700 calc(var(--hud) * .52)/1.15 var(--font-body, var(--font-display)); font-style: normal; text-transform: none; letter-spacing: 0; white-space: nowrap; }
 /* br-654o.1.2: seen in a real room the line sat beside the name at 13 px and ran out of the chip ("spins whoever hits i").
    With a line the chip stacks (name, then the line), as wide as the longer of the two, inside the bottom row's height. */
-.hud-item:has(small) { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; height: auto; overflow: visible; font-size: calc(var(--hud) * .74); line-height: 1.05; padding-top: .08em; }
+/* The chip's brushed mask eats a few pixels of every edge (round 2: the line's lower half was cut), so the two lines
+   sit well inside it. */
+.hud-item:has(small) { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: auto; min-height: 0; font-size: calc(var(--hud) * .7); line-height: 1.05; padding: .3em 1.1em .55em .9em; }
 .hud-tile.compact .hud-item:has(small) { font-size: calc(var(--hud) * .65); line-height: 1.3; }
 .hud-tile.compact .hud-item small { display: none; }
 .hud-bottom:has(.hud-item[hidden]) .hud-boost { margin-right: auto; }

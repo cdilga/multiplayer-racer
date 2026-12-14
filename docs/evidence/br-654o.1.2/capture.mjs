@@ -185,6 +185,8 @@ async function race() {
   await draw(kev, stations[Math.min(1, stations.length - 1)].p, 'b');
   await draw(shazza, far, 'c');
   await t.tv('three-holding');
+  // JJ_CAPTURE_STOP=draws: only the box, the draws and the held chips (a quick look after a HUD or toast change).
+  if (process.env.JJ_CAPTURE_STOP === 'draws') { for (const c of browser.contexts()) await c.close(); return; }
   // Use what was drawn (twice: a queue holds two), so the staged rounds below start empty-handed.
   for (const p of phones) for (let k = 0; k < 2; k++) { await t.cmd({ cmd: 'utility', car: p.car, forward: false }); await t.step(30); }
   await t.step(900);
