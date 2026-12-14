@@ -119,3 +119,13 @@ fails with "failed to parse manifest ... no targets specified" (247 of 787 crate
 variable paths) and cargo re-extracts. Durable fix (owner, root on eris): a tmpfiles exclusion such as
 `x /tmp/rch-*` in `/etc/tmpfiles.d/rch.conf`, or RCH's cache outside /tmp. Also: `ssh eris` (LAN) can time out while
 `ssh eris-remote` works; RCH doesn't forward env vars, so use `rch exec -- env JJ_SEEDS=30 cargo ...`.
+
+## 2026-12-14 · RCH says "all workers unreachable" while eris answers ssh (br-654o.1)
+
+- `rch status` showed eris offline ("Health probe failed ... after retrying without ControlMaster") and devbox's circuit
+  open, while `ssh eris-remote` and `rch workers probe --all` both reached eris. `rch workers enable eris`, then about
+  20 s, brought it back (posture "degraded", 1 of 2 healthy). No daemon restart.
+- RCH runs one job per project at a time: a second `rch exec` while one is running is refused ("no admissible workers:
+  active_project_exclusion=1") and, with local fallback off, exits 1 in under a second. Queue them yourself.
+- `cargo test` stops at the first failing test binary; `--no-fail-fast` lists every fixture a sim change moved in one
+  run.

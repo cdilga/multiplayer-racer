@@ -155,6 +155,8 @@ struct Car {
     input: DriveInput,
     /// Under spawn protection since this tick (P1-S06).
     protected_since: Option<u64>,
+    /// No weapon hits this car before this tick (br-654o.1, `items::HIT_SHIELD_TICKS` after its last weapon hit; 0 never hit).
+    hit_shield_until: u64,
     /// Driven by the autopilot (P1-S07): dropout, idle, a finished car's cool-down, or a bot.
     autopilot: Option<Autopilot>,
     /// The controls actually applied last step (the player's, the autopilot's, a handback blend, or none while held).
@@ -277,6 +279,8 @@ pub struct Sim {
     /// Accepted ACTION utilities, with the tick they fired at (P1-S08).
     utility_events: Vec<(u64, UtilityEvent)>,
     item_cards: crate::items::Cards,
+    /// What a box gives, by race position or in a derby (`assets/items/odds.json`, br-654o.1).
+    item_odds: crate::items::odds::Odds,
     items: crate::items::Items,
     /// Boomerangs in the air and the ones that landed this round (P1-W02a).
     boomerangs: Vec<crate::items::boomerang::Flight>,
@@ -671,6 +675,7 @@ impl Sim {
             ledger: 0.0,
             utility_events: Vec::new(),
             item_cards: crate::items::Cards::shipped().expect("shipped item cards validate"),
+            item_odds: crate::items::odds::Odds::shipped().expect("shipped item odds validate"),
             items: crate::items::Items::default(),
             boomerangs: Vec::new(),
             bungers: Vec::new(),
@@ -1029,6 +1034,13 @@ impl Sim {
                 false
             }
         }
+    }
+
+    /// Whether a weapon's hit still shields `car` from the next one (br-654o.1, `items::HIT_SHIELD_TICKS`).
+    pub fn hit_shielded(&self, car: CarId) -> bool {
+        self.cars
+            .get(car.0 as usize)
+            .is_some_and(|c| self.tick < c.hit_shield_until)
     }
 
     /// Whether a tinnie boost is running on this car.
@@ -1968,6 +1980,7 @@ impl Sim {
             vehicle,
             input: DriveInput::default(),
             protected_since: None,
+            hit_shield_until: 0,
             autopilot: None,
             applied: DriveInput::default(),
             life: 0,
@@ -2237,11 +2250,23 @@ impl Sim {
                             wheelbase,
                             tick,
                             &crate::autopilot::SpeedPlan {
-                                scale: (1.0
-                                    + self.assist_profile.catch_up.top_speed_gain
-                                        * catch_shares.get(i).copied().unwrap_or(0.0))
-                                    * f32::from(car.bot_pace_milli)
-                                    / 1000.0,
+                                scale: {
+                                    let top = 1.0 + self.assist_profile.catch_up.top_speed_gain;
+                                    let own = (1.0
+                                        + self.assist_profile.catch_up.top_speed_gain
+                                            * catch_shares.get(i).copied().unwrap_or(0.0))
+                                        * f32::from(car.bot_pace_milli)
+                                        / 1000.0;
+                                    // br-654o.1: a bot on a sanga or a tinnie drives faster, as a player does, up to
+                                    // the fastest plan any bot drives (a Hard bot with full catch-up). Without this a
+                                    // boost only got a bot back to its own plan sooner: 0.5 s a tinnie.
+                                    if item_gains.get(i).copied().unwrap_or(0.0) > 0.0 {
+                                        (own * crate::items::boost::BOT_PLAN_SCALE)
+                                            .min(top.max(own))
+                                    } else {
+                                        own
+                                    }
+                                },
                                 ..self.assist_profile.speed_plan(p)
                             },
                             &rivals,
@@ -3054,24 +3079,52 @@ impl Sim {
         &self.stations
     }
 
-    /// Each station for the renderer: its position and snapshot kind (a box printed with the item it holds, or recharging).
+    /// What a box gives (R90): the table in force, and [`Sim::item_band`] for a car's band in a race.
+    pub fn item_odds(&self) -> &crate::items::odds::Odds {
+        &self.item_odds
+    }
+
+    /// Replaces the item odds (a tuning surface; not journaled, like [`Sim::set_tuning`]).
+    pub fn set_item_odds(&mut self, odds: crate::items::odds::Odds) {
+        self.item_odds = odds;
+    }
+
+    /// `car`'s item band in a race (0 front, 1 middle, 2 back): where it is among the cars still racing.
+    pub fn item_band(&self, car: CarId) -> usize {
+        let racing: Vec<u32> = self
+            .race
+            .standings()
+            .iter()
+            .filter(|r| r.finished_at.is_none())
+            .map(|r| r.car)
+            .collect();
+        let rank = racing.iter().position(|&c| c == car.0).unwrap_or(0);
+        crate::items::odds::band(rank, racing.len())
+    }
+
+    /// Each station for the renderer: its position and snapshot kind (a derby's box printed with the item it holds, a
+    /// race's mystery box, or recharging).
     pub fn station_poses(&self) -> Vec<([f32; 3], u32)> {
-        use crate::items::stations::{SNAPSHOT_KIND_RECHARGING, ready_kind};
+        use crate::items::stations::{
+            SNAPSHOT_KIND_READY_MYSTERY, SNAPSHOT_KIND_RECHARGING, ready_kind,
+        };
         self.stations
             .iter()
             .enumerate()
             .map(|(i, s)| {
                 let kind = if !s.ready(self.tick) {
                     SNAPSHOT_KIND_RECHARGING
+                } else if self.derby.is_some() {
+                    ready_kind(s.draw(self.journal.seed, i, self.item_odds.derby()))
                 } else {
-                    ready_kind(s.draw(self.journal.seed, i))
+                    SNAPSHOT_KIND_READY_MYSTERY
                 };
                 (s.position, kind)
             })
             .collect()
     }
 
-    /// This tick's box offers: each car inside a ready station, with the item its box holds. The host claims one for
+    /// This tick's box offers: each car inside a ready station, with the item its box gives that car. The host claims one for
     /// the car's seat with [`Sim::pickup_item`] and, only if that succeeds, takes the box with [`Sim::take_station`].
     pub fn station_offers(&self) -> &[crate::items::stations::Offer] {
         &self.station_offers
@@ -3109,11 +3162,12 @@ impl Sim {
             return;
         }
         let seed = self.journal.seed;
+        // A race's draw is by the taking car's band; the standings are read once, and only when a car is in a box.
+        let mut racing: Option<Vec<u32>> = None;
         for (si, st) in self.stations.iter().enumerate() {
             if !st.ready(self.tick) {
                 continue;
             }
-            let item = st.draw(seed, si);
             for (j, c) in self.cars.iter().enumerate() {
                 if c.protected_since.is_some() || self.race.is_finished(j as u32) {
                     continue;
@@ -3122,10 +3176,25 @@ impl Sim {
                 if libm::hypotf(t.x - st.position[0], t.z - st.position[2]) <= RADIUS_M
                     && (t.y - st.position[1]).abs() <= REACH_Y_M
                 {
+                    let weights = if self.derby.is_some() {
+                        self.item_odds.derby()
+                    } else {
+                        let racing = racing.get_or_insert_with(|| {
+                            self.race
+                                .standings()
+                                .iter()
+                                .filter(|r| r.finished_at.is_none())
+                                .map(|r| r.car)
+                                .collect()
+                        });
+                        let rank = racing.iter().position(|&c| c == j as u32).unwrap_or(0);
+                        self.item_odds
+                            .race(crate::items::odds::band(rank, racing.len()))
+                    };
                     self.station_offers.push(Offer {
                         station: si as u32,
                         car: j as u32,
-                        item,
+                        item: st.draw(seed, si, weights),
                     });
                 }
             }
@@ -3306,6 +3375,7 @@ impl Sim {
             for j in 0..self.cars.len() {
                 if j as u32 == f.car
                     || self.cars[j].protected_since.is_some()
+                    || tick < self.cars[j].hit_shield_until
                     || self.race.is_finished(j as u32)
                     || self.boomerangs[k].hit_this_leg(j as u32)
                 {
@@ -3327,10 +3397,14 @@ impl Sim {
                     1.0
                 };
                 let dv = HIT_DV_MPS * scale;
-                let impulse = (dir + Vector::Y * HIT_LIFT) * (mass * dv);
+                let impulse = (self.against_motion(j, dir) + Vector::Y * HIT_LIFT) * (mass * dv);
                 // A hit like a ram's: the damage log's episode names the thrower, so a derby scores it (br-bhkz.3).
                 let (part, damage) =
                     self.weapon_hit(j, f.car, f.effect, next, impulse, HIT_DAMAGE * scale, dv);
+                let iso = *self.world.bodies[body].position();
+                let local = iso.rotation.inverse() * (next - iso.translation);
+                let side = if local.x >= 0.0 { 1.0 } else { -1.0 };
+                self.yaw_kick(j, crate::items::boomerang::HIT_SPIN_RAD_S * scale * side);
                 self.boomerangs[k].hits.push(Hit {
                     tick,
                     car: j as u32,
@@ -3399,17 +3473,19 @@ impl Sim {
             self.ledger += dominance_work;
         }
         // A dropped esky sprung by a rival is its dropper's hit (br-pz5a.3: the TV and the phones call it out).
-        for (prop, by, victim) in self.episodes.take_sprung() {
-            if let Some(&effect) = self.esky_uses.get(&prop) {
-                self.items.note_hit(self.tick, effect, by, victim);
-            }
-        }
+        // br-654o.1: and it costs that rival speed (the report measured a sprung esky at 0.1 s: the car shoved it aside).
+        let sprung = self.episodes.take_sprung();
         let mut health: Vec<CarDamage> = self.cars.iter().map(|c| c.damage.clone()).collect();
         let events = self
             .episodes
             .close(self.tick, &ts, &mut health, &immune, rules);
         for (c, h) in self.cars.iter_mut().zip(health) {
             c.damage = h;
+        }
+        for (prop, by, victim) in sprung {
+            if let Some(&effect) = self.esky_uses.get(&prop) {
+                self.spring_esky(effect, by, victim as usize);
+            }
         }
         for e in &events {
             if let DamageEvent::PartDetached {
@@ -4256,6 +4332,10 @@ impl Sim {
                 race.push(u8::from(r));
             }
             race.extend(c.incarnation.to_le_bytes());
+            // Only once a weapon has hit the car (br-654o.1): sims without weapon hits keep their hashes.
+            if c.hit_shield_until != 0 {
+                race.extend(c.hit_shield_until.to_le_bytes());
+            }
             for v in &c.speed_history {
                 race.extend(v.to_bits().to_le_bytes());
             }

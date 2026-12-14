@@ -62,3 +62,19 @@ fn the_cli_validates_shipped_cards_and_rejects_a_missing_field_or_missing_counte
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// br-654o.1: the item draw odds go through the same entry point.
+#[test]
+fn the_shipped_item_odds_validate_through_jj() {
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_jj"))
+        .current_dir(repo())
+        .args(["validate", "assets/items/odds.json"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    assert!(String::from_utf8_lossy(&out.stdout).contains("ok (jj.item-odds.v1)"));
+}

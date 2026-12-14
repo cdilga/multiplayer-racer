@@ -8,7 +8,13 @@ use super::Items;
 /// Extra engine force as a share of the car's `max_engine_force` (and of its power cap).
 /// br-pz5a.3 (owner: "the sandwich doesn't seem to do anything noticeable"): 0.5 -> 0.8, a burst you feel off every corner.
 pub const SANGA_GAIN: f32 = 0.8;
-pub const TINNIE_GAIN: f32 = 1.4;
+/// br-654o.1: an autopilot car on a boost plans this much faster (`Sim::step`), never past the fastest bot's plan. At
+/// 1.15 an Easy bot on a boost was as fast as a Normal one and the two finished level over four races
+/// (crates/jj-wasm-host `bots_pick_up_and_use_items_and_pass_so_skill_decides_the_order`).
+pub const BOT_PLAN_SCALE: f32 = 1.08;
+/// br-654o.1: the tinnie 1.4 -> 2.2, for 6 s, not 2.5 (its card): it is the back of the pack's way back into the race
+/// and was worth 0.6 s a use, no more than a sanga.
+pub const TINNIE_GAIN: f32 = 2.2;
 
 pub fn gain_of(item: ItemId) -> f32 {
     match item {
@@ -18,15 +24,16 @@ pub fn gain_of(item: ItemId) -> f32 {
     }
 }
 
-/// The drive a car gets from its live boosts at `tick` and a throttle in 0..1. A sanga's tank-up follows the throttle (it is
-/// extra drive, not a push), a tinnie pushes whatever the pedal does; boosts never stack (the stronger one counts).
+/// The drive a car gets from its live boosts at `tick` and a throttle in 0..1. Both follow the throttle (extra drive, not
+/// a push: lift or brake for a corner and it eases); boosts never stack (the stronger one counts).
 pub fn active_gain(items: &Items, car: u32, tick: u64, throttle: f32) -> f32 {
     items
         .effects()
         .filter(|e| e.car == car && e.expires_at > tick)
         .map(|e| match e.item {
-            ItemId::Sanga => SANGA_GAIN * throttle.clamp(0.0, 1.0),
-            other => gain_of(other),
+            // br-654o.1: the tinnie follows the pedal too. Six seconds of push whatever the pedal did carried a car
+            // through the first corner after the straight it was cracked on (crates/jj-sim/tests/autopilot.rs).
+            other => gain_of(other) * throttle.clamp(0.0, 1.0),
         })
         .fold(0.0, f32::max)
 }

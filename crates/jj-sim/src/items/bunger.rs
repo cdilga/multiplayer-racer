@@ -6,10 +6,14 @@
 use serde::{Deserialize, Serialize};
 
 /// The blast ring's radius (in plan), and how far above or below the bunger a car may be, m.
-pub const BLAST_RADIUS_M: f32 = 9.0;
+/// br-654o.1: 9 -> 12 m. Lobbed at a car in range it reached that car 45 % of the time.
+pub const BLAST_RADIUS_M: f32 = 12.0;
 pub const BLAST_REACH_Y_M: f32 = 4.0;
 /// The speed change at the middle of the ring, m/s, outward with a little lift; at the edge `EDGE_SHARE` of it.
-pub const BLAST_DV_MPS: f32 = 9.0;
+/// br-654o.1: 9 -> 13 m/s, never along the car's own motion, with a yaw kick of `BLAST_SPIN_RAD_S` at the middle: the
+/// report measured a blast at 0.3 s (the bunger is a back-of-the-pack item and has to be worth drawing).
+pub const BLAST_DV_MPS: f32 = 13.0;
+pub const BLAST_SPIN_RAD_S: f32 = 3.5;
 pub const BLAST_LIFT: f32 = 0.35;
 /// Damage at the middle (to the part nearest the bunger), and the share of push and damage left at the ring's edge.
 pub const BLAST_DAMAGE: f32 = 30.0;

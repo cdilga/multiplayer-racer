@@ -9,7 +9,7 @@ import { Soup } from './soup';
 //   them as shapes (P1-M03d). One draw.
 // - Dressing: one InstancedMesh per kit-piece type (render/kit), so draws scale with types, not placements.
 // Props are dynamic: PropRenderer draws them from the snapshot's debris records with the same kit modules.
-import { stationBunger, stationEsky, stationMagpie, stationPad, stationPie, stationRooBar, stationSanga, stationThong, stationTinnie } from '../kit/generic/item-station';
+import { stationBunger, stationEsky, stationMagpie, stationMystery, stationPad, stationPie, stationRooBar, stationSanga, stationThong, stationTinnie } from '../kit/generic/item-station';
 import { bungerGeometry, magpieGeometry, pieGeometry, puddleGeometry, rooBarGeometry, thongGeometry } from '../kit/generic/weapons';
 import {
   BufferAttribute,
@@ -938,6 +938,7 @@ export class PropRenderer {
         'item/pie-puddle': puddleGeometry,
         'item/station-thong': stationThong,
         'item/station-pie': stationPie,
+        'item/station-mystery': stationMystery,
         // A blast has no body: the effects draw its ring (fx/emit.ts).
         'item/blast': () => new BufferGeometry(),
       };
@@ -1017,6 +1018,8 @@ const WEAPON_PIECES: Record<number, string> = {
   20: 'item/pie-puddle',
   21: 'item/station-thong',
   22: 'item/station-pie',
+  // br-654o.1: a race's box, a mystery until a car takes it (what it gives depends on that car's position).
+  23: 'item/station-mystery',
 };
 
 /** A dropped esky: a red cooler box with a white lid and a latch, matching the sim's 1.1 x 0.76 x 0.8 m body. */

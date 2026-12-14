@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 pub const SPEED_OVER_MPS: f32 = 24.0;
 pub const MIN_SPEED_MPS: f32 = 40.0;
 /// How fast its heading turns, rad/s (in plan).
-pub const TURN_RAD_S: f32 = 3.4;
+/// br-654o.1: 3.4 -> 5.0 rad/s, so one flung at a car in range lands more often than 6 in 10.
+pub const TURN_RAD_S: f32 = 5.0;
 /// It flies this far over the ground under it, m.
 pub const HEIGHT_M: f32 = 0.7;
 /// Its target: the nearest rival within this cone of the flick's direction (half-angle cosine, 60 degrees) and range.

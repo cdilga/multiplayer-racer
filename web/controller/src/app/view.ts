@@ -597,7 +597,7 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
   /** br-pz5a.3: a big comic shout over the driving screen for an item fact (picked, used, landed a hit, got hit), with
    *  its buzz, so a player never wonders whether they fired or what hit them. */
   const ITEM_TOAST_MS = 1600;
-  const itemToast = (text: string, tone: 'got' | 'used' | 'hit' | 'ouch', buzz: number[]) => {
+  const itemToast = (text: string, tone: 'got' | 'used' | 'hit' | 'ouch', buzz: number[], sub = '') => {
     const screen = app.querySelector<HTMLElement>('.screen.play');
     if (!screen) return;
     let t = screen.querySelector<HTMLElement>('[data-hud=item-toast]');
@@ -609,6 +609,12 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
       screen.append(t);
     }
     t.textContent = text;
+    // br-654o.1: a draw says what the item does under its name (a race's box is a mystery until it is taken).
+    if (sub) {
+      const small = document.createElement('small');
+      small.textContent = sub;
+      t.append(small);
+    }
     t.dataset.tone = tone;
     t.hidden = false;
     t.classList.remove('pop');
@@ -628,7 +634,7 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     const info = ITEM_INFO[e.item];
     const mine = e.owner === session.you?.seat;
     if (e.kind === 'Picked' && mine) {
-      itemToast(`${info.name.toUpperCase()}! ${fireHint(e.item, prefsNow().value.controls === 'buttons')}`, 'got', [15, 30, 15]);
+      itemToast(`${info.name.toUpperCase()}! ${fireHint(e.item, prefsNow().value.controls === 'buttons')}`, 'got', [15, 30, 15], info.does);
     } else if (typeof e.kind === 'object' && 'Used' in e.kind && mine) {
       itemToast(info.buffMs ? info.comic : `${info.comic} ${info.name.toUpperCase()} AWAY`, 'used', [30, 30, 60]);
       const chip = app.querySelector<HTMLElement>('[data-hud=item]');

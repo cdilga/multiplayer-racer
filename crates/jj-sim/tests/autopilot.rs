@@ -284,7 +284,17 @@ fn a_faster_autopilot_passes_a_slower_one_and_uses_its_items_and_it_replays() {
     assert!(passed_at.is_some(), "the fast car passes the slow one");
     assert!(max_lane > 1.0, "it took a passing lane: {max_lane} m");
     let rc = live.race().car(fast.0).unwrap();
-    assert_eq!((rc.wrecks, rc.recoveries), (0, 0), "a clean pass");
+    assert_eq!(
+        (rc.wrecks, rc.recoveries),
+        (0, 0),
+        "a clean pass: passed at {passed_at:?}, hits {:?}, race events {:?}",
+        live.items().hits(),
+        live.race()
+            .events()
+            .iter()
+            .filter(|(_, e)| !format!("{e:?}").starts_with("GatePassed"))
+            .collect::<Vec<_>>()
+    );
     let used: Vec<ItemId> = live
         .items()
         .events()

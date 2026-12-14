@@ -621,6 +621,8 @@ body[data-hub-only] .join-card:not([data-open]) { width: min(92vw, 560px); paddi
 /* The item's shout: picked, used, a hit landed, or hit. */
 .item-toast { position: absolute; left: 50%; top: max(96px, 26%); z-index: 6; transform: translateX(-50%) rotate(-2deg); padding: 6px 18px 8px; border: 3px solid #15203a; border-radius: 10px; background: var(--seat); color: var(--seat-on); font: 900 italic 30px/1 var(--font-display); text-transform: uppercase; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; box-shadow: 0 5px 0 rgb(0 0 0 / .55); pointer-events: none; }
 .item-toast[data-tone=got] { background: #c4955a; color: #1f1a14; }
+/* br-654o.1: what the item just drawn does, under its name. */
+.item-toast small { display: block; margin-top: 4px; font: 700 15px/1.15 var(--font-body, system-ui, sans-serif); font-style: normal; text-transform: none; letter-spacing: 0; white-space: nowrap; }
 .item-toast[data-tone=hit] { background: #2fbf71; color: #0d2416; font-size: 36px; }
 .item-toast[data-tone=ouch] { background: #e5322d; color: #fff; font-size: 36px; }
 .item-toast.pop { animation: jj-toast-pop .5s cubic-bezier(.2, 1.6, .4, 1); }

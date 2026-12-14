@@ -8,6 +8,7 @@ pub mod boost;
 pub mod bunger;
 pub mod esky;
 pub mod magpie;
+pub mod odds;
 pub mod pie;
 pub mod roo_bar;
 pub mod sanga;
@@ -186,6 +187,11 @@ impl Default for Items {
         }
     }
 }
+
+/// br-654o.1: a car a weapon has just hit can't be hit by another weapon for this long (3 s of game time), in a race or
+/// a derby: nobody is hit over and over. The docs/evidence/br-654o.1 report found one hit in five landing within 3 s of
+/// the last on the same car, the closest 0.1 s apart. Rams, debris and a dropped esky are physics and aren't held off.
+pub const HIT_SHIELD_TICKS: u64 = 3 * crate::TICK_HZ as u64;
 
 fn ticks(ms: u32) -> u64 {
     (u64::from(ms) * u64::from(crate::TICK_HZ)).div_ceil(1000)

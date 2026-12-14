@@ -1,0 +1,16 @@
+{
+  "contract": "jj-item-balance/1",
+  "what": "The item balance envelopes (br-654o.1), chosen from the pack-race report (`jj balance`, docs/evidence/br-654o.1/before.md and after.md) and held by `jj balance --check`. valueS: what one use of any item a race gives is worth, in seconds (its user's gain plus what its hits cost the cars they hit): under min is a dead item, over max a must-have (before: the pie 8.4, four items 0.1 or less). hitCostMedianMaxS: what one hit costs the car it hits, median (before: a pie puddle 4.7). hitShieldS: after a weapon hits a car no weapon hits it again for this long (jj_sim::items::HIT_SHIELD_TICKS; before, 267 of 1448 hits came within 3 s of the last on the same car). aimed and inRangeHitShareMin: a weapon that aims itself, used with a rival in its range, lands at least this share of the time (before: the magpie 0.25, the bunger 0.45). pack: 8 bots at paces 1000 to 760 on 20 bank tracks with odds and catch-up on: lead changes per race at least this (before 3.0), the last car's median gap to the leader at most this (before 30.9 s) and its worst gap in the median race at most this (before 49.6 s), the car that was last a third of the way through passing someone after in at least this share of races, and the fastest bot winning at least this share (most races; before 0.35). As committed three are out and `jj balance --check` exits 1 (docs/evidence/br-654o.1/README.md, br-654o.1.1): the esky's value 0.17, the magpie's hit 3.88 s, the fastest bot's share 0.40.",
+  "valueS": { "min": 0.3, "max": 4.0 },
+  "hitCostMedianMaxS": 3.0,
+  "hitShieldS": 3.0,
+  "aimed": ["boomerang", "thong", "magpie", "bunger"],
+  "inRangeHitShareMin": 0.5,
+  "pack": {
+    "leadChangesPerRaceMin": 3.5,
+    "lastGapMedianMaxS": 25.0,
+    "lastGapWorstMedianMaxS": 42.0,
+    "lastCarOvertakesShareMin": 0.9,
+    "fastestBotWinShareMin": 0.5
+  }
+}

@@ -29,6 +29,7 @@ impl Sim {
     ) -> (u8, f32) {
         let tick = self.tick;
         self.items.note_hit(tick, effect, by, j as u32);
+        self.cars[j].hit_shield_until = tick + crate::items::HIT_SHIELD_TICKS;
         let body = self.cars[j].body;
         let (q, rot, mass, linvel) = {
             let b = &self.world.bodies[body];
@@ -108,9 +109,30 @@ impl Sim {
         (i as u8, before - health)
     }
 
-    /// Whether a weapon may hit car `j` now: never a protected or finished car, and a sanga'd one at `sanga` of it.
+    /// A weapon's shove never helps a car along (br-654o.1: a boomerang or a magpie from behind pushed its target
+    /// forward, and the report measured their hits at 0.1 s): the part of `dir` (flat) along the car's own motion is
+    /// turned against it. A car slower than 2 m/s is shoved as thrown.
+    pub(super) fn against_motion(&self, j: usize, dir: Vector) -> Vector {
+        let v = self.world.bodies[self.cars[j].body].linvel();
+        let flat = Vector::new(v.x, 0.0, v.z);
+        if flat.length() < 2.0 {
+            return dir;
+        }
+        let along = dir.dot(flat.normalize());
+        if along > 0.0 {
+            dir - flat.normalize() * (2.0 * along)
+        } else {
+            dir
+        }
+    }
+
+    /// Whether a weapon may hit car `j` now: never a protected or finished car, nor one a weapon hit in the last
+    /// `HIT_SHIELD_TICKS` (br-654o.1), and a sanga'd one at `sanga` of it.
     fn weapon_scale(&self, j: usize, sanga: f32) -> Option<f32> {
-        if self.cars[j].protected_since.is_some() || self.race.is_finished(j as u32) {
+        if self.cars[j].protected_since.is_some()
+            || self.tick < self.cars[j].hit_shield_until
+            || self.race.is_finished(j as u32)
+        {
             return None;
         }
         Some(
@@ -120,6 +142,27 @@ impl Sim {
                 1.0
             },
         )
+    }
+
+    /// A rival has met car `by`'s dropped esky (item effect `effect`): unless a weapon may not
+    /// hit it now (then the box is only a box), the rival loses `esky::SLOW_SHARE` of its speed (at most
+    /// `esky::SLOW_MAX_MPS`) and is knocked off line (`esky::SPIN_RAD_S`), a sanga'd one a fifth of both.
+    pub(super) fn spring_esky(&mut self, effect: u64, by: u32, j: usize) {
+        use crate::items::esky;
+        let Some(scale) = self.weapon_scale(j, esky::SANGA_SCALE) else {
+            return;
+        };
+        let (q, mass, v, w) = {
+            let b = &self.world.bodies[self.cars[j].body];
+            (b.position().translation, b.mass(), b.linvel(), b.angvel())
+        };
+        let flat = Vector::new(v.x, 0.0, v.z);
+        let slow = (flat.length() * esky::SLOW_SHARE).min(esky::SLOW_MAX_MPS) * scale;
+        let impulse = -flat.normalize_or_zero() * (mass * slow);
+        self.weapon_hit(j, by, effect, q, impulse, 0.0, slow);
+        // Knocked off line, the way it was already turning (a car dead straight goes left).
+        let sign = if w.y < -0.05 { -1.0 } else { 1.0 };
+        self.yaw_kick(j, esky::SPIN_RAD_S * scale * sign);
     }
 
     /// Whether a roo bar is fitted on `car` (br-bhkz.3).
@@ -156,7 +199,7 @@ impl Sim {
             + f * (if forward { half_l + 0.5 } else { -half_l - 0.8 })
             + Vector::Y * 0.9;
         // The lob lands when the fuse runs out: up at half the fuse's fall, and across to its mark.
-        let up = 0.5 * 9.81 * fuse;
+        let mut up = 0.5 * 9.81 * fuse;
         let velocity = if forward {
             let mut flat = Vector::new(me_v.x, 0.0, me_v.z) + f * bunger::LOB_MPS;
             let mut best: Option<f32> = None;
@@ -183,6 +226,9 @@ impl Sim {
                 let mark = ob.position().translation + Vector::new(ov.x, 0.0, ov.z) * fuse;
                 let to = mark - at;
                 flat = Vector::new(to.x, 0.0, to.z) / fuse.max(DT);
+                // br-654o.1: and up or down to the mark's own height. Thrown level, a lob at a car up a rise landed
+                // short of it and sat there: 45 % of those thrown with a rival in range reached a car.
+                up = 0.5 * 9.81 * fuse + to.y / fuse.max(DT);
             }
             flat + Vector::Y * up
         } else {
@@ -270,10 +316,16 @@ impl Sim {
                 Vector::ZERO
             };
             let dv = bunger::BLAST_DV_MPS * share;
+            let out = self.against_motion(j, out);
             let impulse = (out + Vector::Y * bunger::BLAST_LIFT) * (mass * dv);
             let effect = self.bungers[k].effect;
             let (part, damage) =
                 self.weapon_hit(j, by, effect, p, impulse, bunger::BLAST_DAMAGE * share, dv);
+            // br-654o.1: the blast spins the car too, away from the side the bunger is on.
+            let iso = *self.world.bodies[self.cars[j].body].position();
+            let local = iso.rotation.inverse() * (p - iso.translation);
+            let side = if local.x >= 0.0 { 1.0 } else { -1.0 };
+            self.yaw_kick(j, bunger::BLAST_SPIN_RAD_S * share * side);
             self.bungers[k].hits.push(bunger::Hit {
                 car: j as u32,
                 part,
@@ -423,7 +475,7 @@ impl Sim {
                 let b = &self.world.bodies[body];
                 (b.mass(), *b.position())
             };
-            let flat = Vector::new(dir.x, 0.0, dir.z).normalize_or_zero();
+            let flat = self.against_motion(j, Vector::new(dir.x, 0.0, dir.z).normalize_or_zero());
             let dv = magpie::HIT_DV_MPS * scale;
             let impulse = (flat + Vector::Y * magpie::HIT_LIFT) * (mass * dv);
             let (part, damage) = self.weapon_hit(
@@ -452,7 +504,7 @@ impl Sim {
     }
 
     /// A yaw kick of `rad_s` on car `j` through its own inertia (authorised in the ledger): a weapon's spin, once.
-    fn yaw_kick(&mut self, j: usize, rad_s: f32) {
+    pub(super) fn yaw_kick(&mut self, j: usize, rad_s: f32) {
         let body = self.cars[j].body;
         if let Some(b) = self.world.bodies.get_mut(body) {
             let iso = *b.position();

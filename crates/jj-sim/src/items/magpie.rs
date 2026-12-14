@@ -6,8 +6,10 @@
 use serde::{Deserialize, Serialize};
 
 /// Its flying speed, m/s, and how fast its heading turns, rad/s.
-pub const SPEED_MPS: f32 = 32.0;
-pub const TURN_RAD_S: f32 = 3.2;
+/// br-654o.1: 32 m/s and 3.2 rad/s -> 70 and 4.0. The cars race at 35 to 50 m/s, so a magpie let go behind the leader
+/// never caught it: 1 in 4 landed. It is the back of the pack's answer to whoever is winning, so it has to arrive.
+pub const SPEED_MPS: f32 = 70.0;
+pub const TURN_RAD_S: f32 = 4.0;
 /// It leaves the car climbing at this angle (sine), from this far over the roof, m.
 pub const LAUNCH_UP: f32 = 0.6;
 pub const LAUNCH_ABOVE_M: f32 = 1.8;
@@ -18,13 +20,16 @@ pub const AIM_ABOVE_M: f32 = 0.9;
 /// It never flies lower than this over the ground, m.
 pub const FLOOR_M: f32 = 0.9;
 /// A car within this of it (in plan, and `HIT_REACH_Y_M` vertically) is pecked.
-pub const HIT_RADIUS_M: f32 = 2.4;
+pub const HIT_RADIUS_M: f32 = 3.0;
 pub const HIT_REACH_Y_M: f32 = 2.5;
 /// The peck: a shove along its flight, m/s, with a little lift; a yaw kick, rad/s; and damage to the nearest part.
 /// br-pz5a.3 (owner: "more focus on crashes"): 5 m/s and 3.5 rad/s -> 6.5 and 4.5, a peck that throws the car about.
-pub const HIT_DV_MPS: f32 = 6.5;
+pub const HIT_DV_MPS: f32 = 8.0;
 pub const HIT_LIFT: f32 = 0.2;
-pub const HIT_SPIN_RAD_S: f32 = 4.5;
+/// br-654o.1: the shove 6.5 -> 8 m/s, always against the car's own motion, and the spin 4.5 -> 5 rad/s. The 2.9 s a
+/// peck cost before was the cost of being slow enough to be caught; at 70 m/s it lands on a leader at full speed, where
+/// 6.5 m/s and 3.5 rad/s cost 0.2 s and 10 m/s and 6 rad/s cost 5.5 s (docs/evidence/br-654o.1).
+pub const HIT_SPIN_RAD_S: f32 = 5.0;
 pub const HIT_DAMAGE: f32 = 20.0;
 /// A sanga'd car takes this share of all three (W03).
 pub const SANGA_SCALE: f32 = 0.2;

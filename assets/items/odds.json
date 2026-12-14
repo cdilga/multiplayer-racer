@@ -1,0 +1,12 @@
+{
+  "odds": "jj.item-odds.v1",
+  "version": 1,
+  "what": "What an item box gives (br-654o.1, R134: the back of the pack keeps playing). In a race the box is a mystery until a car takes it, and the draw depends on where that car is among the cars still racing: thirds by rank, the leader always front and the last car always back (a car racing alone draws from middle). The front draws the light and defensive items (something to drop behind, a shield, a nudge), the back draws the strong catch-up ones (strong: the tinnie's long boost, the homing thong, the magpie that finds whoever is winning, the bunger's blast). The roo bar is a ramming tool and stays in the derby. A derby has one table: there is no race position in the bowl, and its boxes are printed with what they hold. Weights are relative within a table; 0 keeps an item out of it. crates/jj-contracts validates this file (every item listed in every table, the front's strong share at most 0.2, the back's at least 0.6, the middle's between) and crates/jj-sim loads it; the measured values behind the weights are in docs/evidence/br-654o.1/.",
+  "strong": ["tinnie", "thong", "magpie", "bunger"],
+  "race": {
+    "front":  { "esky": 5, "pie": 4, "sanga": 4, "boomerang": 3, "tinnie": 1, "thong": 1, "bunger": 0, "magpie": 0, "roo-bar": 0 },
+    "middle": { "esky": 2, "pie": 2, "sanga": 3, "boomerang": 3, "tinnie": 3, "thong": 3, "bunger": 2, "magpie": 1, "roo-bar": 0 },
+    "back":   { "esky": 0, "pie": 0, "sanga": 2, "boomerang": 1, "tinnie": 6, "thong": 4, "bunger": 3, "magpie": 4, "roo-bar": 0 }
+  },
+  "derby": { "esky": 2, "pie": 2, "sanga": 3, "boomerang": 3, "tinnie": 2, "thong": 3, "bunger": 4, "magpie": 3, "roo-bar": 4 }
+}

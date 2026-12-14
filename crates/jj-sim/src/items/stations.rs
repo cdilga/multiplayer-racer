@@ -2,8 +2,10 @@
 //! While it is ready, every car inside it is offered a draw each tick; the host claims the offer for the car's seat
 //! (`Sim::pickup_item`, journalled) and only a successful pickup takes the box (`Sim::take_station`, journalled), so a
 //! full queue or a protected car leaves it for the next car. A taken station recharges for `RECHARGE_TICKS`, visibly.
-//! The draw is seeded by the run, the station and how many times it has been taken: deterministic, and independent of
-//! race position (no rubber-banding).
+//! The draw is seeded by the run, the station and how many times it has been taken (deterministic), and weighted by
+//! `assets/items/odds.json` (br-654o.1, R134: the back of the pack keeps playing): in a race by where the car taking
+//! the box is among the cars still racing, so the box is a mystery until then; a derby has one table and its boxes are
+//! printed with what they hold.
 
 use jj_types::items::ItemId;
 use serde::{Deserialize, Serialize};
@@ -42,6 +44,9 @@ pub const SNAPSHOT_KIND_READY_MAGPIE: u32 = 13;
 pub const SNAPSHOT_KIND_READY_THONG: u32 = 21;
 pub const SNAPSHOT_KIND_READY_PIE: u32 = 22;
 
+/// ... and a race's box: a mystery until a car takes it (br-654o.1: what it gives depends on that car's position).
+pub const SNAPSHOT_KIND_READY_MYSTERY: u32 = 23;
+
 /// The snapshot kind of a ready box holding `item`.
 pub fn ready_kind(item: ItemId) -> u32 {
     match item {
@@ -76,11 +81,11 @@ impl Station {
         tick >= self.ready_at
     }
 
-    /// The item its next box holds, from the pool of every item.
-    pub fn draw(&self, seed: u64, index: usize) -> ItemId {
+    /// The item its next box gives from a table's `weights` ([`crate::items::odds::Odds`]).
+    pub fn draw(&self, seed: u64, index: usize, weights: &[u32; ItemId::ALL.len()]) -> ItemId {
         let key = seed ^ ((index as u64) << 32) ^ u64::from(self.taken);
-        let pick = Rng::stream(key, "station").next_u64() >> 8;
-        ItemId::ALL[(pick % ItemId::ALL.len() as u64) as usize]
+        let roll = Rng::stream(key, "station").next_u64() >> 8;
+        crate::items::odds::Odds::pick(weights, roll)
     }
 }
 

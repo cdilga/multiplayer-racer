@@ -19,15 +19,18 @@ export type ItemAim = 'up' | 'down' | 'either';
  *  the phone words for the player's own layout with `fireHint`), and (for self-use buffs) how long it runs, ms. `comic`:
  *  the shout when it is used; `hit`: the verb a hit with it is called out with on the TV ("THONGED #3!", "THONGED BY #2"). Durations mirror assets/items/<id>.json. */
 export const ITEM_INFO: Record<ItemId, { name: string; how: string; does: string; aim: ItemAim; buffMs?: number; comic: string; hit?: string }> = {
-  boomerang: { does: 'homes in on the car ahead', aim: 'up', name: 'Boomerang', how: 'flick up to throw · it homes in', comic: 'BOOMERANG!', hit: 'BOOMERANGED' },
-  sanga: { does: 'big speed burst · hits bounce off', aim: 'either', name: 'Sanga', how: 'flick to eat · big speed burst, hits bounce off', buffMs: 6000, comic: 'TANKED UP!' },
-  tinnie: { does: 'big boost', aim: 'either', name: 'Tinnie', how: 'flick to crack · big boost', buffMs: 2500, comic: 'PSSST!' },
-  esky: { does: 'a heavy box dropped behind you', aim: 'down', name: 'Esky', how: 'flick to drop behind you', comic: 'ESKY DROP!', hit: 'ESKIED' },
+  // br-654o.1: `does` is what a first-timer needs to know the moment they draw it (the phone's chip and toast, the TV's
+  // tile): what happens and to whom. The leader draws the light ones (esky, pie, sanga, boomerang), the back of the pack
+  // the strong ones (tinnie, thong, magpie, bunger): assets/items/odds.json.
+  boomerang: { does: 'knocks back the car ahead', aim: 'up', name: 'Boomerang', how: 'flick up to throw · it aims itself', comic: 'BOOMERANG!', hit: 'BOOMERANGED' },
+  sanga: { does: 'speed burst · hits bounce off you', aim: 'either', name: 'Sanga', how: 'flick to eat · speed burst, hits bounce off you', buffMs: 6000, comic: 'TANKED UP!' },
+  tinnie: { does: 'long turbo · catch the pack', aim: 'either', name: 'Tinnie', how: 'flick to crack · six seconds of turbo', buffMs: 6000, comic: 'PSSST!' },
+  esky: { does: 'drop it · the car behind slams into it', aim: 'down', name: 'Esky', how: 'flick down to drop behind you', comic: 'ESKY DROP!', hit: 'ESKIED' },
   'roo-bar': { does: 'rams hit double, cost you nothing', aim: 'either', name: 'Roo bar', how: 'flick to fit · rams hit double, cost you nothing', buffMs: 10000, comic: 'ROO BAR!' },
-  bunger: { does: 'lobs at the car ahead · blasts', aim: 'up', name: 'Bunger', how: 'flick up to lob · down to drop · it blasts', comic: 'BUNGER!', hit: 'BLASTED' },
-  magpie: { does: 'swoops whoever is winning', aim: 'either', name: 'Magpie', how: 'flick to let go · swoops the leader', comic: 'SWOOP!', hit: 'SWOOPED' },
-  thong: { does: 'finds the nearest car · slaps it sideways', aim: 'up', name: 'Thong', how: 'flick up to fling · it finds the car ahead', comic: 'THWACK!', hit: 'THONGED' },
-  pie: { does: 'a gravy puddle · spins them out', aim: 'down', name: 'Servo pie', how: 'flick down to splat · up to lob ahead · spins them out', comic: 'SPLAT!', hit: 'PIED' },
+  bunger: { does: 'blows up the cars ahead', aim: 'up', name: 'Bunger', how: 'flick up to lob · down to drop · it blasts', comic: 'BUNGER!', hit: 'BLASTED' },
+  magpie: { does: 'flies to the leader · spins them', aim: 'either', name: 'Magpie', how: 'flick to let go · it finds the leader', comic: 'SWOOP!', hit: 'SWOOPED' },
+  thong: { does: 'homes on the car ahead · slaps it', aim: 'up', name: 'Thong', how: 'flick up to fling · it homes in', comic: 'THWACK!', hit: 'THONGED' },
+  pie: { does: 'gravy puddle · spins whoever hits it', aim: 'down', name: 'Servo pie', how: 'flick down to splat · up to lob ahead', comic: 'SPLAT!', hit: 'PIED' },
 };
 
 /** br-pz5a.3: how long the TV holds a use's and a hit's callout, ms. */

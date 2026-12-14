@@ -473,3 +473,20 @@ not feel targets.
 - **Probing a derby by placing cars: mind the bank and the autopilot.** A car placed outside the floor radius is inside
   the bank's mesh and goes nowhere at speed. In a held browser room the phones read as dropped out and the autopilot
   drives their cars, so a "standing" car leaves: place both cars in the same call, close together.
+- **Taking speed off a car costs it almost nothing; knocking it off line costs seconds (br-654o.1).** In the pack
+  report (`jj balance`, docs/evidence/br-654o.1) a hit that removed 8 m/s cost its car 0.17 s: the arcade car is back
+  at speed in a second. A yaw kick is what costs time, and it has a cliff: a magpie's 6.5 m/s and 3.5 rad/s on a leader
+  at full speed cost 0.2 s, 8 m/s and 5 rad/s cost 4 to 5 s (the car goes right round). Tune a weapon's spin in small
+  steps and measure each one. An item a car drives into (the esky) may not spin it past 3 rad/s at all
+  (`tests/item_contact.rs`, owner 2026-10-24).
+- **A shove along a car's own motion helps it (br-654o.1).** A boomerang, magpie or bunger arriving from behind pushed
+  its target forward; `Sim::against_motion` turns that part of the shove round. A new weapon should use it.
+- **A boost that ignores the pedal cannot be long (br-654o.1).** The tinnie pushed "whatever the pedal does"; at 6 s it
+  carried a bot through the first corner after the straight it was cracked on. Both boosts follow the throttle now.
+- **A bot's item value is not a player's unless the bot drives like one.** A bot holds its speed plan, so a boost only
+  got it back to plan sooner (0.5 s a tinnie). Bots on a boost now plan 8 % faster (`boost::BOT_PLAN_SCALE`; at 15 %
+  Easy bots finished level with Normal ones in the host's skill-order fixture), capped
+  at the fastest bot's plan. And what a weapon's thrower "gains" in the report is the race around the throw (a car
+  drops an esky because it is being caught), not the weapon.
+- **A station's draw now depends on the taking car's band (br-654o.1).** `Station::draw` takes a table's weights; a
+  race's ready box is snapshot kind 23 (a mystery box), a derby's is still printed with its item.

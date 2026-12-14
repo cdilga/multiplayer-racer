@@ -155,3 +155,108 @@ pub fn validate(card: &Card) -> Vec<String> {
     }
     problems
 }
+
+/// The item draw odds contract (br-654o.1, R134): what a box gives, by where the car taking it is in the race.
+pub const ODDS: &str = "jj.item-odds.v1";
+/// A front-band table gives at most this share of its weight to the strong items, and a back-band table at least
+/// [`ODDS_BACK_STRONG_MIN`]: the leader draws light and defensive items, the back of the pack the catch-up ones.
+pub const ODDS_FRONT_STRONG_MAX: f64 = 0.2;
+pub const ODDS_BACK_STRONG_MIN: f64 = 0.6;
+
+/// Weights by item id. Every registered item is listed in every table; a weight of 0 keeps it out of that table.
+pub type Weights = std::collections::BTreeMap<String, u32>;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RaceOdds {
+    pub front: Weights,
+    pub middle: Weights,
+    pub back: Weights,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Odds {
+    pub odds: String,
+    pub version: u32,
+    pub what: String,
+    /// The catch-up items: the back of the pack draws mostly these, the front hardly any.
+    pub strong: Vec<String>,
+    /// A race's tables by position band: thirds of the cars still racing (the leader is always front, the last car back).
+    pub race: RaceOdds,
+    /// A derby's one table: there is no race position in the bowl.
+    pub derby: Weights,
+}
+
+/// Parse and validate at the boundary, against the registered item ids.
+pub fn parse_odds(bytes: &[u8], ids: &[&str]) -> Result<Odds, Vec<String>> {
+    let odds: Odds = serde_json::from_slice(bytes).map_err(|e| vec![e.to_string()])?;
+    let problems = validate_odds(&odds, ids);
+    if problems.is_empty() {
+        Ok(odds)
+    } else {
+        Err(problems)
+    }
+}
+
+pub fn validate_odds(odds: &Odds, ids: &[&str]) -> Vec<String> {
+    let mut problems = Vec::new();
+    if odds.odds != ODDS {
+        problems.push(format!("odds: expected {ODDS}"));
+    }
+    if odds.version == 0 {
+        problems.push("version: must be positive".into());
+    }
+    if odds.what.trim().is_empty() {
+        problems.push("what: must not be blank".into());
+    }
+    if odds.strong.is_empty() || odds.strong.iter().any(|s| !ids.contains(&s.as_str())) {
+        problems
+            .push("strong: name at least one registered item, and only registered items".into());
+    }
+    let strong_share = |w: &Weights| {
+        let total: u64 = w.values().map(|&v| u64::from(v)).sum();
+        let strong: u64 = w
+            .iter()
+            .filter(|(id, _)| odds.strong.contains(id))
+            .map(|(_, &v)| u64::from(v))
+            .sum();
+        if total == 0 {
+            0.0
+        } else {
+            strong as f64 / total as f64
+        }
+    };
+    for (name, w) in [
+        ("race.front", &odds.race.front),
+        ("race.middle", &odds.race.middle),
+        ("race.back", &odds.race.back),
+        ("derby", &odds.derby),
+    ] {
+        if w.len() != ids.len() || ids.iter().any(|id| !w.contains_key(*id)) {
+            problems.push(format!(
+                "{name}: list every registered item exactly once (0 keeps one out)"
+            ));
+        }
+        if w.values().all(|&v| v == 0) {
+            problems.push(format!("{name}: at least one item needs a weight"));
+        }
+    }
+    if strong_share(&odds.race.front) > ODDS_FRONT_STRONG_MAX {
+        problems.push(format!(
+            "race.front: the leader draws light items (strong share at most {ODDS_FRONT_STRONG_MAX})"
+        ));
+    }
+    if strong_share(&odds.race.back) < ODDS_BACK_STRONG_MIN {
+        problems.push(format!(
+            "race.back: the back of the pack draws the catch-up items (strong share at least {ODDS_BACK_STRONG_MIN})"
+        ));
+    }
+    if strong_share(&odds.race.middle) < strong_share(&odds.race.front)
+        || strong_share(&odds.race.middle) > strong_share(&odds.race.back)
+    {
+        problems
+            .push("race.middle: its strong share sits between the front's and the back's".into());
+    }
+    problems
+}

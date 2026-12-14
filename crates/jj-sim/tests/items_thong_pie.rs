@@ -232,8 +232,10 @@ fn a_pie_behind_spins_out_the_car_that_drives_through_it_once() {
         h.slow_mps,
         swing.to_degrees()
     );
+    // br-654o.1: 0.6 rad at the old spin (7.1 rad/s at this speed, 4.7 s lost a puddle in the pack report, 8.4 s a pie
+    // against 1.2 s for the next item); the pie's spin is 4.7 rad/s here now.
     assert!(
-        swing > 0.6,
+        swing > 0.35,
         "the car visibly spins out: {:.0} degrees",
         swing.to_degrees()
     );

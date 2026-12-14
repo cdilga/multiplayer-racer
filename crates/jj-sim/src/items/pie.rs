@@ -10,9 +10,11 @@ use serde::{Deserialize, Serialize};
 pub const RADIUS_M: f32 = 3.2;
 pub const REACH_Y_M: f32 = 2.0;
 /// The spin: a yaw kick of `SPIN_BASE_RAD_S` plus `SPIN_PER_MPS` for each m/s of the car's speed, at most `SPIN_MAX_RAD_S`.
-pub const SPIN_BASE_RAD_S: f32 = 3.5;
-pub const SPIN_PER_MPS: f32 = 0.2;
-pub const SPIN_MAX_RAD_S: f32 = 8.0;
+/// br-654o.1: 3.5 + 0.2 per m/s (at most 8) -> 2.5 + 0.12 (at most 6): the report measured a puddle at 4.7 s a car and
+/// 1.8 cars a pie, 8.4 s a use against every other item's 1.2 s or less. The puddle also lasts 6 s, not 20 (its card).
+pub const SPIN_BASE_RAD_S: f32 = 2.5;
+pub const SPIN_PER_MPS: f32 = 0.12;
+pub const SPIN_MAX_RAD_S: f32 = 6.0;
 /// The speed it costs: this share of the car's speed, at most `SLOW_MAX_MPS`.
 pub const SLOW_SHARE: f32 = 0.15;
 pub const SLOW_MAX_MPS: f32 = 4.0;

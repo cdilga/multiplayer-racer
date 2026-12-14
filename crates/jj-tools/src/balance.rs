@@ -9,7 +9,11 @@
 //! car's lag is how far behind that ghost it is, in seconds. An event's effect is the change in lag over the `WINDOW_S`
 //! after it, less the car's median change over every window of its race (traffic and catch-up, not the item).
 //!
-//! Exit 0 written, 2 usage or I/O.
+//! `--check` also holds the report to the stated envelopes (`assets/items/balance.json`: every race item's value in its
+//! band, a hit's cost under its cap, no hit inside the hit shield, aimed weapons landing their share, and the pack's
+//! lead changes, last-car gap and fastest-bot share) and lists each one in the report.
+//!
+//! Exit 0 written (and inside every envelope with `--check`), 1 an envelope is broken, 2 usage or I/O.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -22,8 +26,92 @@ use jj_sim::{CarId, Sim, TICK_HZ, VehicleProfile};
 use jj_types::{SeatId, items::ItemId};
 use serde_json::{Value, json};
 
-const USAGE: &str =
-    "usage: jj balance [--cars <n>] [--seeds <n>] [--from <seed>] [--out <dir>] [--print]";
+const USAGE: &str = "usage: jj balance [--cars <n>] [--seeds <n>] [--from <seed>] [--out <dir>] [--print] [--check]";
+/// The stated envelopes (br-654o.1), chosen from docs/evidence/br-654o.1's before and after reports.
+const ENVELOPES: &str = include_str!("../../../assets/items/balance.json");
+
+/// Holds a report to the envelopes: one row each (`name`, `value`, `min`, `max`, `ok`). A missing value is not ok.
+pub fn check(report: &Value, envelopes: &Value) -> Vec<Value> {
+    let mut rows = Vec::new();
+    let mut row = |name: String, value: &Value, min: &Value, max: &Value| {
+        let v = value.as_f64();
+        let ok = v.is_some_and(|v| {
+            min.as_f64().is_none_or(|m| v >= m) && max.as_f64().is_none_or(|m| v <= m)
+        });
+        rows.push(json!({ "name": name, "value": value, "min": min, "max": max, "ok": ok }));
+    };
+    let (items, e) = (&report["items"], envelopes);
+    for (id, s) in items.as_object().into_iter().flatten() {
+        // An item no race table gives (the roo bar) has no race value to hold.
+        if s["uses"].as_u64().unwrap_or(0) == 0 {
+            continue;
+        }
+        row(
+            format!("{id}: value per use (s)"),
+            &s["valueS"],
+            &e["valueS"]["min"],
+            &e["valueS"]["max"],
+        );
+        if !s["victimLossS"]["all"].is_null() {
+            row(
+                format!("{id}: a hit costs, median (s)"),
+                &s["victimLossS"]["all"],
+                &Value::Null,
+                &e["hitCostMedianMaxS"],
+            );
+        }
+        if e["aimed"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|x| x == id))
+        {
+            row(
+                format!("{id}: lands when used in range"),
+                &s["hitRateInRange"],
+                &e["inRangeHitShareMin"],
+                &Value::Null,
+            );
+        }
+    }
+    let (p, pe) = (&report["pack"], &e["pack"]);
+    let none = Value::Null;
+    row(
+        "hits inside the hit shield".into(),
+        &p["reHitsWithin3S"],
+        &none,
+        &json!(0),
+    );
+    row(
+        "lead changes per race".into(),
+        &p["leadChangesPerRace"],
+        &pe["leadChangesPerRaceMin"],
+        &none,
+    );
+    row(
+        "last car's gap, median (s)".into(),
+        &p["lastGapMedianS"],
+        &none,
+        &pe["lastGapMedianMaxS"],
+    );
+    row(
+        "last car's worst gap, median race (s)".into(),
+        &p["lastGapWorstMedianS"],
+        &none,
+        &pe["lastGapWorstMedianMaxS"],
+    );
+    row(
+        "races where the last car passed someone".into(),
+        &p["lastCarOvertakesShare"],
+        &pe["lastCarOvertakesShareMin"],
+        &none,
+    );
+    row(
+        "races the fastest bot won".into(),
+        &p["fastestBotWinShare"],
+        &pe["fastestBotWinShareMin"],
+        &none,
+    );
+    rows
+}
 const S: u64 = TICK_HZ as u64;
 /// Progress is sampled this often (ticks): 0.1 s.
 const SAMPLE: u64 = S / 10;
@@ -96,16 +184,7 @@ struct RaceRun {
     winner: u32,
 }
 
-/// 0 front, 1 middle, 2 back: thirds of the cars still racing, by rank (the leader is always front, the last car back).
-fn band(rank: usize, racing: usize) -> usize {
-    if racing < 2 || rank == 0 {
-        return if racing < 2 { 1 } else { 0 };
-    }
-    if rank + 1 == racing {
-        return 2;
-    }
-    (rank * 3 / racing).min(2)
-}
+use jj_sim::items::odds::band;
 
 fn load(seed: u64) -> Option<(LoadedMap, f32)> {
     let p = jj_procgen::playtest::prepare(seed);
@@ -466,8 +545,10 @@ fn report(runs: &[RaceRun], ghosts: &[Vec<Vec<f32>>], cars: usize) -> Value {
                     .then(|| s.landed_in_range as f32 / s.uses_in_range as f32)),
                 "userGainS": by_band(&mut s.gain),
                 "victimLossS": by_band(&mut s.loss),
-                // What one use is worth: the seconds its user gains plus the seconds its hits cost the cars they hit.
-                "valueS": r2(Some(gain + per_use * loss)),
+                // What one use is worth: for a buff the seconds its user gains, for a weapon the seconds its hits cost
+                // the cars they hit. (A weapon doesn't move its user; what its user's lag did after throwing it is
+                // reported as userGainS and is the race around it: a car drops an esky because it is being caught.)
+                "valueS": r2(Some(if range(item).is_some() { per_use * loss } else { gain })),
             }),
         );
     }
@@ -538,7 +619,7 @@ fn markdown(v: &Value) -> String {
     ] {
         out += &format!("| {label} | {} |\n", n(&p[key]));
     }
-    out += "\n## Items\n\nGain: seconds the user gains per use. Loss: seconds a car it hits loses (median; p90). Value: gain + hits per use x loss.\n\n| item | draws f/m/b | uses | hits | hit rate | in range | gain (f/m/b) | loss (f/m/b) | loss p90 | value (s) |\n|---|---|---|---|---|---|---|---|---|---|\n";
+    out += "\n## Items\n\nGain: seconds the user gains per use. Loss: seconds a car it hits loses (median; p90). Value: a buff's gain; a weapon's hits per use x loss.\n\n| item | draws f/m/b | uses | hits | hit rate | in range | gain (f/m/b) | loss (f/m/b) | loss p90 | value (s) |\n|---|---|---|---|---|---|---|---|---|---|\n";
     if let Some(items) = v["items"].as_object() {
         for (id, s) in items {
             let bands = |k: &str| {
@@ -566,6 +647,19 @@ fn markdown(v: &Value) -> String {
             );
         }
     }
+    if let Some(rows) = v["envelopes"].as_array() {
+        out += "\n## Envelopes (assets/items/balance.json)\n\n| envelope | value | min | max | |\n|---|---|---|---|---|\n";
+        for r in rows {
+            out += &format!(
+                "| {} | {} | {} | {} | {} |\n",
+                r["name"].as_str().unwrap_or(""),
+                n(&r["value"]),
+                n(&r["min"]),
+                n(&r["max"]),
+                if r["ok"] == true { "ok" } else { "BROKEN" }
+            );
+        }
+    }
     out += "\n## Races\n\n| seed | laps | lap (m) | winner (s) | winner's pace | lead changes | overtakes | finish spread (s) | last gap median/worst (s) | last car's passes |\n|---|---|---|---|---|---|---|---|---|---|\n";
     for r in v["races"].as_array().into_iter().flatten() {
         out += &format!(
@@ -587,7 +681,8 @@ fn markdown(v: &Value) -> String {
 }
 
 pub fn command(args: &[String]) -> ExitCode {
-    let (mut cars, mut seeds, mut from, mut print) = (8usize, 20usize, 0u64, false);
+    let (mut cars, mut seeds, mut from, mut print, mut checking) =
+        (8usize, 20usize, 0u64, false, false);
     let mut out = PathBuf::from("target/jj-runs/balance");
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -610,6 +705,7 @@ pub fn command(args: &[String]) -> ExitCode {
                 None => return usage(),
             },
             "--print" => print = true,
+            "--check" => checking = true,
             _ => return usage(),
         }
     }
@@ -635,7 +731,14 @@ pub fn command(args: &[String]) -> ExitCode {
         handles.into_iter().filter_map(|h| h.join().ok()).collect()
     });
     let (runs, ghosts): (Vec<_>, Vec<_>) = results.into_iter().unzip();
-    let v = report(&runs, &ghosts, cars);
+    let mut v = report(&runs, &ghosts, cars);
+    let mut broken = false;
+    if checking {
+        let envelopes: Value = serde_json::from_str(ENVELOPES).unwrap_or(Value::Null);
+        let rows = check(&v, &envelopes);
+        broken = rows.iter().any(|r| r["ok"] != true);
+        v["envelopes"] = Value::Array(rows);
+    }
     let (md, js) = (
         markdown(&v),
         serde_json::to_string_pretty(&v).unwrap_or_default(),
@@ -656,7 +759,11 @@ pub fn command(args: &[String]) -> ExitCode {
             out.join("balance.json").display()
         );
     }
-    ExitCode::SUCCESS
+    if broken {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
 }
 
 fn usage() -> ExitCode {

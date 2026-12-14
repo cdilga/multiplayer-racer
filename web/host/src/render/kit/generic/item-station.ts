@@ -154,5 +154,23 @@ function piePrint() {
 }
 
 /** The ready stations holding a thong and a pie (br-pz5a.3). */
+/** A question mark on a red panel (br-654o.1): a race's box is a mystery until a car takes it, because what it gives
+ *  depends on where that car is in the race. */
+function mysteryPrint() {
+  const z = S / 2 + 0.006;
+  const y = S / 2 + 0.05;
+  const ink = '#f2c230';
+  return [
+    slab(0.66, -0.4, 0.4, 0.006, '#b3261e').translate(0, y, z - 0.003),
+    slab(0.32, 0.22, 0.31, 0.012, ink).translate(0, y, z),
+    slab(0.09, 0.13, 0.31, 0.012, ink).translate(-0.115, y, z),
+    slab(0.09, 0.04, 0.31, 0.012, ink).translate(0.115, y, z),
+    slab(0.2, -0.01, 0.08, 0.012, ink).translate(0.06, y, z),
+    slab(0.09, -0.14, 0.08, 0.012, ink).translate(0, y, z),
+    slab(0.1, -0.31, -0.21, 0.012, ink).translate(0, y, z),
+  ];
+}
+export const stationMystery = (): import('three').BufferGeometry => box(mysteryPrint).translate(0, -HALF_COLLIDER, 0);
+
 export const stationThong = (): import('three').BufferGeometry => box(thongPrint).translate(0, -HALF_COLLIDER, 0);
 export const stationPie = (): import('three').BufferGeometry => box(piePrint).translate(0, -HALF_COLLIDER, 0);

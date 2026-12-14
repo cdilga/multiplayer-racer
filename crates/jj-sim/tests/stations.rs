@@ -92,7 +92,15 @@ fn a_car_through_the_box_gets_its_item_and_the_station_recharges_for_5_s() {
     let map = station_map();
     let (mut sim, cars) = start(&map, 3);
     assert_eq!(sim.stations().len(), 1);
-    let item = sim.stations()[0].draw(3, 0);
+    // br-654o.1 (R134): a race's ready box is a mystery, and what it gives is drawn from the taking car's band of the
+    // odds table: the car ahead is the leader (front), the car behind is last (back).
+    assert_eq!(
+        sim.station_poses()[0].1,
+        jj_sim::items::stations::SNAPSHOT_KIND_READY_MYSTERY
+    );
+    assert_eq!((sim.item_band(cars[0]), sim.item_band(cars[1])), (0, 2));
+    let weights = *sim.item_odds().race(0);
+    let item = sim.stations()[0].draw(3, 0, &weights);
     let offered = drive_through(&mut sim, cars[0], SeatId(1));
     assert_eq!(offered.first(), Some(&item), "the box holds the draw");
     assert_eq!(
@@ -117,7 +125,12 @@ fn a_car_through_the_box_gets_its_item_and_the_station_recharges_for_5_s() {
     while !sim.stations()[0].ready(sim.tick()) {
         sim.step();
     }
-    let next = sim.stations()[0].draw(3, 0);
+    let weights = *sim.item_odds().race(2);
+    let next = sim.stations()[0].draw(3, 0, &weights);
+    assert!(
+        weights[next.index()] > 0,
+        "the last car's box is from the back table"
+    );
     assert_eq!(
         drive_through(&mut sim, cars[1], SeatId(2)).first(),
         Some(&next)
@@ -152,9 +165,10 @@ fn a_full_queue_leaves_the_box_for_the_next_car() {
 }
 
 #[test]
-fn draws_are_the_run_s_alone_not_the_race_order() {
+fn draws_are_the_run_s_and_the_taking_car_s_band() {
     let map = station_map();
-    // The same seed: the same sequence of draws whichever car takes them.
+    // The same seed and the same cars in the same order: the same sequence of draws (br-654o.1: until then the draw
+    // ignored who took the box; now the leader's and the last car's come from different tables).
     let draws = |seed: u64, first: usize| {
         let (mut sim, cars) = start(&map, seed);
         let mut got = Vec::new();
@@ -171,8 +185,15 @@ fn draws_are_the_run_s_alone_not_the_race_order() {
         }
         got
     };
-    assert_eq!(draws(11, 0), draws(11, 1));
-    // Every item comes out of the pool across seeds (spaced so no two seeds share a draw key: seed ^ boxes taken).
-    let all: Vec<_> = (0..16).flat_map(|s| draws(s * 16, 0)).flatten().collect();
-    assert!(ItemId::ALL.iter().all(|i| all.contains(i)), "{all:?}");
+    assert_eq!(draws(11, 0), draws(11, 0));
+    assert_eq!(draws(11, 1), draws(11, 1));
+    // Every item a race gives comes out across seeds (spaced so no two seeds share a draw key: seed ^ boxes taken); the
+    // roo bar is the derby's.
+    let all: Vec<_> = (0..40).flat_map(|s| draws(s * 16, 0)).flatten().collect();
+    assert!(
+        ItemId::ALL
+            .iter()
+            .all(|i| all.contains(i) != (*i == ItemId::RooBar)),
+        "{all:?}"
+    );
 }

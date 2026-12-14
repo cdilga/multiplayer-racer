@@ -28,8 +28,12 @@ pub const AIM_MAX_SPEED_MPS: f32 = 70.0;
 /// The thrower catches it on the way back within this.
 pub const CATCH_RADIUS_M: f32 = 2.5;
 /// The speed change one hit gives a car, m/s (inside the card's 10 m/s envelope), with a little lift.
-pub const HIT_DV_MPS: f32 = 6.0;
+/// br-654o.1: 6 -> 9, and always against the car's own motion (`Sim::against_motion`): thrown at a car ahead it pushed
+/// that car forward, and the report measured its hit at 0.1 s.
+pub const HIT_DV_MPS: f32 = 9.0;
 pub const HIT_LIFT: f32 = 0.25;
+/// br-654o.1: and a yaw kick, rad/s, away from the side it came in on: the knock back alone cost 0.6 s.
+pub const HIT_SPIN_RAD_S: f32 = 2.5;
 /// Damage to the struck part (S04).
 pub const HIT_DAMAGE: f32 = 25.0;
 /// How fast it spins as drawn: 8 turns a second, at 120 Hz.
