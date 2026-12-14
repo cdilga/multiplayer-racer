@@ -25,3 +25,12 @@
 - The TV's picture is of the canvases only (`canvas.jj-world`, and the reel on Results): the Lobby's paper and the HUD are page elements, so a Lobby picture shows the world under the paper. `world.invalidate()` before a capture makes a held or covered world draw the frame the picture takes.
 - Phone and TV pages can pass notes without the sim: a string sent on `cmd` arrives as `onText` (`shared/transport/peer.ts`); binary frames are gameplay as before.
 - To process what comes in: `node tools/feedback.mjs pull --game jammers` in the owner's `local-multiplayer-games` repo (its `docs/FEEDBACK.md`).
+
+## Live-room capture (br-654o.1.2.1, `web/tests/journeys/live-room-capture.mjs`)
+- A held clock with phones joined makes their input stale, the host takes the cars and staged throws hit nothing. Let the room run; pause only for the photograph.
+- On eris a SwiftShader screenshot of the 1080p TV with twelve cars takes about 2 to 8 s, and the callouts' and effects' lifetimes run on the page's clock, so a still taken after a queue shows none of them. Hold the sim (`__jjTest.hold`) the moment the fact arrives (in the page, not from node), then pause the page clock (`page.clock.install()` before `goto`, `pauseAt(<the page's own Date.now()>)`, `runFor(150)` so what the fact popped gets drawn, `resume()` after). Pass the page's time to `pauseAt`, not node's: the page clock falls behind the wall clock with every pause, and jumping it forward expires every callout.
+- A phone's toast arrives a moment after the fact and lasts 1.6 s of wall time: still the phones at once (250 ms after the fact), not in the queue behind the TV.
+- `JJ_CHROMIUM_GPU=1` on eris outside the CI container leaves the host short of the Lobby (a page with only "Join a game"), as gpu.yml's runs do. Use SwiftShader there.
+- A seat's car that the autopilot test command drives still needs deliberate phone input now and then (hold the throttle), or the host cues it idle after 15 s and drops it to the idle pace.
+- eris.sh refuses unpushed commits. Without a push: `rsync` eris's clone (no `target`, `.git`, `node_modules`, `web/dist*`) to `~/Work/runs/<id>/src`, lay `git archive HEAD -- <changed files>` over it, symlink both `node_modules`, build with `CARGO_TARGET_DIR=~/Work/runs/<id>/target scripts/build-host-wasm.sh`, run with `JJ_SERVER_BIN` set. eris's sshd drops connections after about six in half a minute: send files and run in one `ssh`.
+- `jj procgen --seed N --mix` prepares a seed as a race does (without `--mix` the recipe differs and so do the features).

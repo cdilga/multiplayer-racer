@@ -40,6 +40,23 @@ Notes for the run: `eris.sh` syncs eris's clean clone to your **pushed** HEAD (u
 it may print `RU_SYNC=skipped (runs in progress …)`, which is fine). The single quotes keep `$JJ_RUN_DIR` for eris
 (`~/Work/runs/<id>`); make the scratch dir before `scp`ing into it.
 
+## Stills of a live room, taken when things happen (br-654o.1.2.1)
+
+`web/tests/journeys/live-room-capture.mjs` plays whole rounds in real time (a TV at 1920x1080, bots from the Host menu,
+three phones through the Join page) and stills each fact as the room's own surfaces report it: a draw, `used:<item>`,
+`hit:<item>`, `refused` (the 3 s shield), a place won or lost, a lap, the final lap, a missed gate, a finish, the
+results, a derby hit, a car nearing a fork, bridge, jump or loop. For each still it pauses the sim and the host page's
+clock (Playwright's page clock), so a slow software-WebGL screenshot still shows the moment and its callouts. It writes
+`captures.jsonl` (what each still shows, with the tile's and the phone's words), `events.jsonl` and `summary.json`
+(which items were used and which landed). Choose tracks with `jj procgen --seed N --mix` (it names a seed's features;
+a room's first track is its session seed plus 1). eris.sh needs a pushed HEAD; for unpushed work copy eris's clone to a
+run dir, lay the changed files over it and build there (`docs/learnings/ui.md`, "live-room capture").
+
+```bash
+JJ_CAPTURE_DIR=$JJ_RUN_DIR/shots JJ_LIVE_ROUNDS=race:3,race:28,race:27,derby:3 node web/tests/journeys/live-room-capture.mjs
+JJ_BASE_URL=https://jammers-preview.dilger.dev/p/<id>/ JJ_CAPTURE_DIR=… node web/tests/journeys/live-room-capture.mjs   # a published preview
+```
+
 ## Rules
 
 - Browsers run on eris (or CI), not the Mac.

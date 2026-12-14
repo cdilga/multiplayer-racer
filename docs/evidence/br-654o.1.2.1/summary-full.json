@@ -1,0 +1,407 @@
+{
+  "base": "http://127.0.0.1:45011/p/live-room/",
+  "load": {
+    "start": [
+      2.01,
+      4.86,
+      6.39
+    ],
+    "end": [
+      12.11,
+      11.31,
+      11.15
+    ]
+  },
+  "rounds": [
+    {
+      "tag": "race3",
+      "mode": "race",
+      "seed": 3,
+      "track": {
+        "made": {
+          "preparation": 1,
+          "seed": 4,
+          "recipe": "",
+          "plan": "redrawn-2",
+          "ms": 895,
+          "attempts": 3,
+          "lengthM": 2383.956,
+          "reliefM": 49.952
+        },
+        "features": [
+          "crest",
+          "crest",
+          "set-piece",
+          "fork",
+          "set-piece",
+          "set-piece",
+          "crest"
+        ]
+      },
+      "ended": false,
+      "liveSeconds": 423,
+      "wallSeconds": 725,
+      "stills": 96,
+      "tally": {
+        "phase:Lobby": 2,
+        "phase:Preparing": 1,
+        "phase:Countdown": 1,
+        "observe": 1,
+        "phase:Running": 1,
+        "later:countdown": 1,
+        "passed": 78,
+        "later:just-started": 1,
+        "used:esky": 30,
+        "hit:esky": 15,
+        "used:boomerang": 34,
+        "hit:boomerang": 22,
+        "later:shield-after-hit:boomerang": 2,
+        "used:thong": 32,
+        "hit:thong": 26,
+        "takedown": 68,
+        "overtake": 74,
+        "later:shield-after-hit:thong": 2,
+        "used:tinnie": 30,
+        "landed:Bad": 25,
+        "inventory": 95,
+        "used:sanga": 19,
+        "later:used:sanga-flight": 2,
+        "later:used:boomerang-flight": 2,
+        "landed:Clean": 35,
+        "used:magpie": 27,
+        "landed:Ok": 78,
+        "later:used:magpie-flight": 2,
+        "hit:magpie": 24,
+        "used:pie": 23,
+        "hit:pie": 28,
+        "later:shield-after-hit:magpie": 2,
+        "used:bunger": 16,
+        "refused": 17,
+        "later:shield-after-hit:pie": 2,
+        "later:used:pie-flight": 2,
+        "later:used:tinnie-flight": 2,
+        "hit:bunger": 6,
+        "later:shield-after-hit:bunger": 2,
+        "wrecked": 8,
+        "later:wrecked-after": 2,
+        "later:shield-after-hit:esky": 2,
+        "later:used:thong-flight": 2,
+        "later:used:esky-flight": 2,
+        "landed:Crash": 2,
+        "later:landed:Crash-after": 2,
+        "final-lap": 3,
+        "later:used:bunger-flight": 1
+      },
+      "final": {
+        "results": null,
+        "bots": []
+      }
+    },
+    {
+      "tag": "race28",
+      "mode": "race",
+      "seed": 28,
+      "track": {
+        "made": {
+          "preparation": 1,
+          "seed": 29,
+          "recipe": "",
+          "plan": "redrawn-3",
+          "ms": 850,
+          "attempts": 4,
+          "lengthM": 2305.267,
+          "reliefM": 38.225
+        },
+        "features": [
+          "set-piece",
+          "bridge",
+          "set-piece",
+          "jump"
+        ]
+      },
+      "ended": false,
+      "liveSeconds": 420,
+      "wallSeconds": 409,
+      "stills": 22,
+      "tally": {
+        "phase:Lobby": 2,
+        "phase:Preparing": 1,
+        "phase:Countdown": 1,
+        "observe": 1,
+        "phase:Running": 1,
+        "passed": 15,
+        "later:countdown": 1,
+        "autopilot": 3,
+        "later:just-started": 1,
+        "used:tinnie": 22,
+        "used:esky": 23,
+        "hit:esky": 15,
+        "inventory": 31,
+        "used:sanga": 30,
+        "used:pie": 20,
+        "hit:pie": 30,
+        "used:thong": 26,
+        "used:boomerang": 25,
+        "hit:thong": 16,
+        "used:bunger": 12,
+        "hit:bunger": 5,
+        "hit:boomerang": 17,
+        "refused": 19,
+        "takedown": 34,
+        "wrecked": 7,
+        "landed:Bad": 6,
+        "landed:Ok": 37,
+        "later:wrecked-after": 2,
+        "landed:Crash": 6,
+        "later:landed:Crash-after": 2,
+        "used:magpie": 10,
+        "hit:magpie": 3,
+        "landed:Clean": 2,
+        "missed-gate": 1,
+        "later:missed-gate-after": 1
+      },
+      "final": {
+        "results": null,
+        "bots": []
+      }
+    },
+    {
+      "tag": "race27",
+      "mode": "race",
+      "seed": 27,
+      "track": {
+        "made": {
+          "preparation": 1,
+          "seed": 28,
+          "recipe": "",
+          "plan": "redrawn-1",
+          "ms": 735,
+          "attempts": 2,
+          "lengthM": 2237.907,
+          "reliefM": 41.708
+        },
+        "features": [
+          "whoops",
+          "crest",
+          "creek-dip",
+          "jump",
+          "loop",
+          "jump",
+          "crest",
+          "loop",
+          "fork",
+          "jump",
+          "crest",
+          "creek-dip"
+        ]
+      },
+      "ended": true,
+      "liveSeconds": 396,
+      "wallSeconds": 525,
+      "stills": 33,
+      "tally": {
+        "phase:Lobby": 1,
+        "phase:Preparing": 1,
+        "phase:Countdown": 1,
+        "observe": 1,
+        "phase:Running": 1,
+        "later:countdown": 1,
+        "passed": 45,
+        "later:just-started": 1,
+        "used:pie": 34,
+        "hit:pie": 35,
+        "refused": 10,
+        "takedown": 24,
+        "overtake": 41,
+        "used:esky": 30,
+        "hit:esky": 22,
+        "used:sanga": 36,
+        "wrecked": 5,
+        "later:wrecked-after": 2,
+        "inventory": 120,
+        "landed:Ok": 97,
+        "used:boomerang": 23,
+        "hit:boomerang": 7,
+        "landed:Clean": 109,
+        "landed:Crash": 4,
+        "later:landed:Crash-after": 2,
+        "used:thong": 32,
+        "hit:thong": 17,
+        "used:bunger": 15,
+        "missed-gate": 1,
+        "used:magpie": 13,
+        "later:missed-gate-after": 1,
+        "hit:magpie": 1,
+        "hit:bunger": 4,
+        "used:tinnie": 29,
+        "landed:Bad": 4,
+        "back-on-course": 1,
+        "final-lap": 3,
+        "finished": 2,
+        "phase:Intermission": 1,
+        "results": 1,
+        "later:after-results-5s": 1,
+        "later:after-results-12s": 1
+      },
+      "final": {
+        "results": [
+          {
+            "name": "Davo",
+            "number": 1,
+            "place": 1,
+            "points": 30,
+            "time_ms": 148000
+          },
+          {
+            "name": "Shazza",
+            "number": 2,
+            "place": 10,
+            "points": 23,
+            "time_ms": 192141
+          },
+          {
+            "name": "Kev",
+            "number": 3,
+            "place": 12,
+            "points": 15,
+            "time_ms": null
+          }
+        ],
+        "bots": [
+          {
+            "index": 0,
+            "place": 3,
+            "timeMs": 170975
+          },
+          {
+            "index": 1,
+            "place": 2,
+            "timeMs": 161591
+          },
+          {
+            "index": 2,
+            "place": 7,
+            "timeMs": 181366
+          },
+          {
+            "index": 3,
+            "place": 6,
+            "timeMs": 178566
+          },
+          {
+            "index": 4,
+            "place": 8,
+            "timeMs": 188216
+          },
+          {
+            "index": 5,
+            "place": 9,
+            "timeMs": 190975
+          },
+          {
+            "index": 6,
+            "place": 5,
+            "timeMs": 175316
+          },
+          {
+            "index": 7,
+            "place": 4,
+            "timeMs": 172675
+          },
+          {
+            "index": 8,
+            "place": 11,
+            "timeMs": null
+          }
+        ]
+      }
+    },
+    {
+      "tag": "derby3",
+      "mode": "derby",
+      "seed": 3,
+      "track": {
+        "made": {
+          "preparation": 1,
+          "seed": 4,
+          "plan": "arena:12",
+          "ms": 43
+        },
+        "features": [
+          "bowl"
+        ]
+      },
+      "ended": true,
+      "liveSeconds": 152,
+      "wallSeconds": 161,
+      "stills": 30,
+      "tally": {
+        "phase:Lobby": 1,
+        "phase:Preparing": 1,
+        "phase:Countdown": 1,
+        "observe": 1,
+        "later:countdown": 1,
+        "phase:Running": 1,
+        "inventory": 160,
+        "derby-hit": 104,
+        "used:bunger": 37,
+        "used:sanga": 30,
+        "used:thong": 29,
+        "hit:thong": 21,
+        "used:boomerang": 25,
+        "used:esky": 24,
+        "used:magpie": 31,
+        "hit:esky": 10,
+        "hit:boomerang": 13,
+        "hit:magpie": 29,
+        "hit:bunger": 41,
+        "later:just-started": 1,
+        "refused": 75,
+        "takedown": 145,
+        "landed:Clean": 12,
+        "landed:Ok": 44,
+        "used:roo-bar": 41,
+        "later:used:roo-bar-flight": 2,
+        "landed:Bad": 12,
+        "used:pie": 14,
+        "used:tinnie": 16,
+        "wrecked": 3,
+        "later:wrecked-after": 2,
+        "landed:Crash": 4,
+        "later:landed:Crash-after": 2,
+        "hit:pie": 5,
+        "phase:Intermission": 1,
+        "results": 1,
+        "later:after-results-5s": 1,
+        "later:after-results-12s": 1
+      },
+      "final": {
+        "results": [
+          {
+            "name": "Kev",
+            "number": 3,
+            "place": 1,
+            "points": 25,
+            "time_ms": null
+          },
+          {
+            "name": "Davo",
+            "number": 1,
+            "place": 2,
+            "points": 18,
+            "time_ms": null
+          },
+          {
+            "name": "Shazza",
+            "number": 2,
+            "place": 3,
+            "points": 15,
+            "time_ms": null
+          }
+        ],
+        "bots": []
+      }
+    }
+  ],
+  "errors": []
+}
