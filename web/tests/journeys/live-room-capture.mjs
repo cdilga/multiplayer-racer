@@ -7,16 +7,17 @@
 // hit, and a phone's car nearing a fork, bridge, jump or loop. Each kind is stilled a few times (JJ_LIVE_PER) and then
 // left alone: the phones of ours it involves, their seats' TV tiles at the TV's own pixels, or the whole TV.
 //
-// The watcher pauses the sim's clock the moment a fact it will still arrives and the script lets it go once the stills
-// are taken (software WebGL takes seconds to draw a 1080p frame of twelve cars, so an unpaused still shows the room
-// seconds after the fact). Between facts the room runs in real time; follow-up stills ("the flight 0.7 s later", "the
-// shield 1.3 s after the hit") are counted in sim ticks. `captures.jsonl` says what each still shows (the tile's and the
+// The watcher pauses the sim's clock the moment a fact it will still arrives, the script freezes the host page's own
+// clock (Playwright's page clock, so callouts and effects timed by the page don't run out), and both go on once the
+// stills are taken: a software-WebGL screenshot of a 1080p frame of twelve cars takes seconds, so an unpaused still
+// shows the room long after the fact. Between facts the room runs in real time; follow-up stills ("the flight 0.7 s
+// later", "the shield 1.3 s after the hit") are counted in sim ticks. `captures.jsonl` says what each still shows (the tile's and the
 // phone's own words), `events.jsonl` every fact with its time, `summary.json` the counts (which items were used, which
 // landed) and the machine's load.
 //
 // The phones' cars are driven by the sim's autopilot (the test surface's command, at full pace) and fire what they hold
 // through the test surface's `utility` command about 1.4 s after it arrives, so the phones' own toasts and chips are
-// real while nobody has to steer. The phones nudge their throttle every few seconds so the host never calls them idle.
+// real while nobody has to steer. The phones hold their throttle so the host never calls them idle.
 //
 //   JJ_CAPTURE_DIR=<dir> node web/tests/journeys/live-room-capture.mjs
 //   JJ_BASE_URL=https://jammers-preview.dilger.dev/p/<id>/   a published preview instead of a local build
@@ -192,6 +193,21 @@ async function round(mode, seed) {
   let chain = Promise.resolve();
   let over = false;
   const hold = (on) => host.evaluate((on) => window.__jjTest?.hold(on), on).catch(() => {});
+  // Freezing: the sim's clock held and the page's clock paused where it is. Thawing lets both go.
+  let frozen = null;
+  const freeze = () => (frozen ??= (async () => {
+    await hold(true);
+    await host.clock.pauseAt((await host.evaluate(() => Date.now())) + 20).catch(() => {});
+    // A few frames more of the page's own time, so what the fact just popped (a callout, a burst) is drawn.
+    await host.clock.runFor(150).catch(() => {});
+  })());
+  const thaw = async () => {
+    if (!frozen) return;
+    await frozen;
+    frozen = null;
+    await host.clock.resume().catch(() => {});
+    await hold(false);
+  };
   const shot = (page, name, clip) => page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 62, ...(clip ? { clip } : {}) });
   const tileOf = (p) => host.evaluate((n) => {
     const t = [...document.querySelectorAll('.hud-tile')].find((x) => x.textContent.includes(n));
@@ -205,20 +221,23 @@ async function round(mode, seed) {
     };
     return { toast: text('[data-hud=item-toast]'), chip: text('[data-hud=item]'), pos: text('[data-hud=pos]'), buff: text('[data-hud=buff]') };
   });
-  /** One still job, with the clock paused: the phones of `who` (their toasts last 1.6 s), their TV tiles, then the whole
+  /** One still job: the phones of `who` at once, then (queued, with the clock paused) their TV tiles and the whole
    *  TV when `tv`. The clock runs again once no job is left. */
   const still = (kind, fact, who, tv) => {
     if (over) return;
     queued++;
     const id = `${tag}-${String(++seq).padStart(3, '0')}-${kind.replace(/[^a-z0-9-]+/gi, '_')}`;
     const at = startedAt ? +((Date.now() - startedAt) / 1000).toFixed(1) : null;
+    const row = { id, kind, at, fact, tiles: {}, phones: {} };
+    // The phones are stilled at once, not in the queue: a toast reaches a phone a moment after the fact and lasts 1.6 s.
+    const phoneShots = sleep(250).then(() => Promise.all(who.map(async (p) => {
+      row.phones[p.name] = await phoneWords(p);
+      await shot(p.page, `${id}-phone-${p.name}-${p.size}`);
+    }))).catch(() => {});
+    void freeze();
     chain = chain.then(async () => {
-      await hold(true);
-      const row = { id, kind, at, fact, tiles: {}, phones: {} };
-      await Promise.all(who.map(async (p) => {
-        row.phones[p.name] = await phoneWords(p);
-        await shot(p.page, `${id}-phone-${p.name}-${p.size}`);
-      }));
+      await freeze();
+      await phoneShots;
       for (const p of who) {
         const t = await tileOf(p);
         if (!t) continue;
@@ -229,7 +248,7 @@ async function round(mode, seed) {
       record('captures.jsonl', row);
     }).catch((e) => record('events.jsonl', { tag, failed: id, why: String(e.message).slice(0, 160) })).finally(() => {
       queued--;
-      if (queued === 0) void hold(false);
+      if (queued === 0) return thaw();
     });
   };
   /** `fact` again as `later:<name>`, `ms` of sim time from now. */
@@ -266,7 +285,7 @@ async function round(mode, seed) {
       const p = phones.find((x) => x.seat === f.seat);
       if (p && (f.inventory.front || f.inventory.back) && take(kind, PER)) still('drawn', f, [p], false);
     } else {
-      const limits = { overtake: PER, passed: PER, lap: 1, 'final-lap': PER, finished: PER, 'missed-gate': PER, 'back-on-course': PER, takedown: PER, wrecked: PER, 'landed:Crash': PER, 'derby-hit': PER + 1, 'idle-cue': 1, results: 1 };
+      const limits = { overtake: PER, passed: PER, lap: 1, 'final-lap': PER, finished: PER, 'missed-gate': PER, 'back-on-course': PER, takedown: 1, wrecked: PER, 'landed:Crash': PER, 'derby-hit': PER + 1, 'idle-cue': 1, results: 1 };
       if (kind.startsWith('near:')) limits[kind] = PER;
       if (kind in limits && take(kind, limits[kind])) {
         const who = kind === 'results' ? phones : involved(f);
@@ -275,10 +294,11 @@ async function round(mode, seed) {
         if (kind === 'missed-gate' || kind === 'landed:Crash' || kind === 'wrecked') later(1500, `${kind}-after`, bare(f));
       }
     }
-    // The watcher paused the clock for this fact; if it gets no still and none is running, the room goes on.
-    if (queued === 0 && before === 0) void hold(false);
+    // The watcher paused the sim for this fact; if it gets no still and none is running, the room goes on.
+    if (queued === 0 && before === 0 && !frozen) void hold(false);
   };
 
+  await host.clock.install();
   await host.exposeFunction('__jjLive', (json) => onFact(JSON.parse(json)));
   const query = mode === 'derby' ? `&mode=derby&derbyMs=${DERBY_MS}` : `&laps=${LAPS}`;
   await host.goto(`${base}host?room&test=live&seed=${seed}${query}`);
@@ -310,10 +330,10 @@ async function round(mode, seed) {
   say(`running: ${phones.map((p) => `${p.name} seat ${p.seat} car ${p.car}`).join(', ')}; track ${JSON.stringify(track)}`);
 
   // Our phones' cars use what they hold about 1.4 s after it arrives (so the draw is stilled first), and the phones
-  // touch their throttle now and then so the host never cues them as idle.
+  // hold their throttle so the host never cues them as idle.
   let beat = 0;
   const driver = setInterval(async () => {
-    if (over || queued > 0) return;
+    if (over) return;
     try {
       const view = await host.evaluate(() => window.__jjRoom.view().seats.map((s) => ({ seat: s.seat, inventory: s.inventory ?? null })));
       for (const p of phones) {
@@ -325,18 +345,16 @@ async function round(mode, seed) {
           await host.evaluate(([car, forward]) => window.__jjTest.command({ cmd: 'utility', car, forward }), [p.car, !DROPPED.has(item)]);
         }
       }
-      if (++beat % 8 === 0) {
-        for (const p of phones) await p.page.evaluate(() => window.__jjController.setSticks({ x: 0, y: 1, touch: true }, { x: 0, y: 0, touch: false }));
-        await sleep(160);
-        for (const p of phones) await p.page.evaluate(() => window.__jjController.setSticks({ x: 0, y: 0, touch: false }, { x: 0, y: 0, touch: false }));
-      }
+      if (beat++ % 6 === 0) for (const p of phones) await p.page.evaluate(() => window.__jjController.setSticks({ x: 0, y: 1, touch: true }, { x: 0, y: 0, touch: false }));
     } catch {
       // The round closing under a tick.
     }
   }, 500);
 
   // The round is over when the results have been up long enough for their follow-up stills. Pauses stretch the wall
-  // clock, so the cap counts unpaused seconds.
+  // clock, so the cap counts the sim's own seconds.
+  const tickNow = () => host.evaluate(async () => (await window.__jjTest.observe()).tick).catch(() => null);
+  const tick0 = await tickNow();
   let live = 0;
   let resultsFor = 0;
   let ended = true;
@@ -344,12 +362,17 @@ async function round(mode, seed) {
     await sleep(1000);
     if (queued > 0) continue;
     const phase = await host.evaluate(() => window.__jjRoom.view().phase).catch(() => 'Disbanded');
-    if (phase === 'Intermission' || phase === 'Lobby' || phase === 'Disbanded') resultsFor++;
-    else if (++live === MAX_S) {
+    if (phase === 'Intermission' || phase === 'Lobby' || phase === 'Disbanded') {
+      resultsFor++;
+      continue;
+    }
+    live = Math.round(((await tickNow()) - tick0) / TICKS_PER_S);
+    if (live > MAX_S + 60) break;
+    if (ended && live >= MAX_S) {
       ended = false;
-      say(`not over after ${MAX_S} unpaused seconds: ending the round from the host`);
+      say(`not over after ${MAX_S} s of the sim's time: ending the round from the host`);
       await host.evaluate(() => window.__jjRoom.end());
-    } else if (live > MAX_S + 90) break;
+    }
   }
   clearInterval(driver);
   await chain;

@@ -83,8 +83,8 @@ const C = {
   blue: [0.5, 0.85, 1.0] as [number, number, number],
   blueEnd: [0.1, 0.3, 1.0] as [number, number, number],
   tail: [1.0, 0.1, 0.08] as [number, number, number],
-  shield: [0.85, 1.0, 1.0] as [number, number, number],
-  shieldEnd: [0.2, 0.75, 1.0] as [number, number, number],
+  shield: [0.6, 0.95, 1.0] as [number, number, number],
+  shieldEnd: [0.15, 0.6, 1.0] as [number, number, number],
   head: [1.0, 0.93, 0.7] as [number, number, number],
 };
 
@@ -328,13 +328,13 @@ export class Emitter {
       // ---- Shielded after a weapon's hit (br-654o.1.2): a ring of blue-white sparks round the car for the three seconds no
       // weapon can hit it, so whoever throws the next one at it (and the driver inside it) sees why nothing happened.
       if (flags & FLAG_SHIELDED) {
-        this.rate(st, 'shield', 110, dt, () => {
+        this.rate(st, 'shield', 160, dt, () => {
           const a = this.rand() * Math.PI * 2;
           const e = at(Math.cos(a) * 1.9, 0.35 + this.rand() * 1.5, Math.sin(a) * 2.9);
           this.spawn({
             family: 'sparks', blend: 'alpha', x: e[0], y: e[1], z: e[2],
-            vx: vel[0], vy: vel[1] + 0.9, vz: vel[2],
-            life: 0.24 + this.rand() * 0.08, size0: 0.55, size1: 0.18, c0: C.shield, c1: C.shieldEnd, alpha: 0.95, drag: 0, rim: HOT,
+            vx: vel[0], vy: vel[1] + 0.6, vz: vel[2],
+            life: 0.45 + this.rand() * 0.1, size0: 1.0, size1: 0.45, c0: C.shield, c1: C.shieldEnd, alpha: 0.95, drag: 0, rim: HOT,
           });
         });
       }

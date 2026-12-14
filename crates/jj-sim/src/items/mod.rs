@@ -236,13 +236,11 @@ impl Items {
     }
 
     /// Effect `effect` reached car `victim` inside its hit shield and did nothing: recorded once per effect and car (a
-    /// puddle or a flight overlaps a car for many ticks), so the TV can say the hit was refused.
+    /// puddle or a flight overlaps a car for many ticks), so the TV can say the hit was refused. Not when the same
+    /// effect made that shield: a boomerang's way back through the car it just hit is no refusal.
     pub fn note_shielded(&mut self, tick: u64, effect: u64, by: u32, victim: u32) {
-        if self
-            .shielded
-            .iter()
-            .any(|h| h.effect == effect && h.victim == victim)
-        {
+        let same = |h: &Hit| h.effect == effect && h.victim == victim;
+        if self.shielded.iter().any(same) || self.hits.iter().any(same) {
             return;
         }
         if let Some(hit) = self.hit_record(tick, effect, by, victim) {
