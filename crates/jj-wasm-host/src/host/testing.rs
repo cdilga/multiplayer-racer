@@ -850,6 +850,271 @@ mod tests {
         assert!(r.worlds[0].checkpoints.len() >= 4);
     }
 
+    const JN4: &str = include_str!("../../../../scenarios/crashes/jn4-crashes.json");
+
+    /// Journey JN4 (`web/tests/journeys/jn4-crashes.test.mjs`) step for step through the host, natively: the page's
+    /// live clock runs `live_ticks` before the journey holds it (in a browser that is however long the page took to
+    /// open its room), four fake controllers join, the staged crashes play, then everyone drives away. Returns each
+    /// car's drive-away row as the journey judges it, the cars it handed to the autopilot, and the tick the crashes
+    /// were over at (the journey's `stages[2].tick` in `browser-run.json`, which says what `live_ticks` a run had).
+    fn jn4(live_ticks: u64, trace: bool) -> (Vec<Value>, Vec<usize>, u64) {
+        use jj_protocol::abi::UiCommand;
+        use jj_protocol::state::{STATE_MINOR, StateBatch, StateFlags, StateRecord};
+        use jj_types::{CommandId, SourceHandle};
+        let sc: Value = serde_json::from_str(JN4).unwrap();
+        let mut h = host();
+        h.handle(
+            &MainToSim::Vehicles {
+                vehicles: roster_files(),
+            }
+            .encode(),
+        )
+        .unwrap();
+        h.handle(
+            &MainToSim::Ui {
+                command: CommandId(1),
+                ui: UiCommand::FreeDrive { on: true },
+            }
+            .encode(),
+        )
+        .unwrap();
+        cmd(&mut h, json!({ "cmd": "step", "ticks": live_ticks }));
+        cmd(&mut h, json!({ "cmd": "hold", "on": true }));
+        fn net(ep: &str, ch: Channel, bytes: Vec<u8>) -> Vec<u8> {
+            MainToSim::NetBytes {
+                endpoint: EndpointId(ep.into()),
+                channel: ch,
+                bytes,
+            }
+            .encode()
+        }
+        struct Fake {
+            ep: String,
+            source: u16,
+            seq: u16,
+            drive: Option<[i16; 2]>,
+            car: u64,
+        }
+        let mut fakes: Vec<Fake> = Vec::new();
+        for (k, name) in ["Ava", "Bree", "Cal", "Dee"].iter().enumerate() {
+            let ep = format!("fake-{k}");
+            let hello = ControllerCmd::Hello {
+                protocol: PROTOCOL_VERSION,
+                build: BuildId("harness".into()),
+                endpoint: EndpointId(ep.clone()),
+                resume: None,
+            };
+            let claim = ControllerCmd::Claim {
+                request: RequestId(1),
+                name: (*name).into(),
+            };
+            for c in [hello, claim] {
+                h.handle(&net(&ep, Channel::Cmd, c.encode())).unwrap();
+            }
+            cmd(&mut h, json!({ "cmd": "step", "ticks": 1 }));
+            let seen = cmd(&mut h, json!({ "cmd": "observe" }));
+            let seat = seen["host"]["seats"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|s| s["endpoint"] == ep)
+                .unwrap()
+                .clone();
+            fakes.push(Fake {
+                ep,
+                source: seat["source"].as_u64().unwrap() as u16,
+                seq: 0,
+                drive: None,
+                car: seat["car"].as_u64().unwrap(),
+            });
+        }
+        // The test surface's `untilFact(() => false, { maxTicks, every: 6 })`.
+        fn run(h: &mut Host, fakes: &mut [Fake], ticks: u64) {
+            let start = h.tick();
+            while h.tick() - start < ticks {
+                for f in fakes.iter_mut() {
+                    let Some(drive) = f.drive else { continue };
+                    f.seq = f.seq.wrapping_add(1);
+                    let batch = StateBatch {
+                        minor: STATE_MINOR,
+                        batch_seq: f.seq,
+                        sent_at_ms: 0,
+                        records: vec![StateRecord {
+                            source: SourceHandle(f.source),
+                            seq: f.seq,
+                            drive,
+                            action: [0, 0],
+                            flags: StateFlags(StateFlags::AVAILABLE | StateFlags::DRIVE_TOUCH),
+                        }],
+                    };
+                    h.handle(&net(&f.ep, Channel::State, batch.encode().unwrap()))
+                        .unwrap();
+                }
+                cmd(h, json!({ "cmd": "step", "ticks": 6 }));
+            }
+        }
+        run(&mut h, &mut fakes, 240);
+        let stick = |v: f64| (v * 32767.0).round() as i16;
+        for stage in sc["stages"].as_array().unwrap() {
+            for (k, f) in fakes.iter_mut().enumerate() {
+                let p = stage["place"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|q| q["car"] == k as u64);
+                let (x, z, heading, linvel) = match p {
+                    Some(p) => (
+                        p["x"].clone(),
+                        p["z"].clone(),
+                        p["headingDeg"].clone(),
+                        p["linvel"].clone(),
+                    ),
+                    None => (
+                        sc["park"][k][0].clone(),
+                        sc["park"][k][1].clone(),
+                        json!(90),
+                        json!([0, 0, 0]),
+                    ),
+                };
+                cmd(
+                    &mut h,
+                    json!({ "cmd": "place", "car": f.car, "pose": { "x": x, "y": 0.05, "z": z, "headingDeg": heading }, "linvel": linvel }),
+                );
+                f.drive = p.map(|_| [0, stick(stage["throttle"].as_f64().unwrap())]);
+            }
+            run(&mut h, &mut fakes, stage["ticks"].as_u64().unwrap());
+        }
+        let settled = cmd(&mut h, json!({ "cmd": "observe" }));
+        let settled_tick = settled["tick"].as_u64().unwrap();
+        let car_of = |obs: &Value, car: u64| {
+            obs["cars"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["car"] == car)
+                .unwrap()
+                .clone()
+        };
+        let respawns = |c: &Value| {
+            c["race"]["wrecks"].as_u64().unwrap_or(0)
+                + c["race"]["recoveries"].as_u64().unwrap_or(0)
+        };
+        let at0: Vec<(f64, f64, u64)> = fakes
+            .iter()
+            .map(|f| {
+                let c = car_of(&settled, f.car);
+                (
+                    c["position"][0].as_f64().unwrap(),
+                    c["position"][2].as_f64().unwrap(),
+                    respawns(&c),
+                )
+            })
+            .collect();
+        let da = &sc["driveAway"];
+        for f in fakes.iter_mut() {
+            f.drive = Some([0, stick(da["throttle"].as_f64().unwrap())]);
+        }
+        let hand = da["handToAutopilotAfterTicks"].as_u64().unwrap();
+        run(&mut h, &mut fakes, hand);
+        let o = cmd(&mut h, json!({ "cmd": "observe" }));
+        let moved = |obs: &Value, k: usize, car: u64| {
+            let c = car_of(obs, car);
+            (c["position"][0].as_f64().unwrap() - at0[k].0)
+                .hypot(c["position"][2].as_f64().unwrap() - at0[k].1)
+        };
+        let mut handed = Vec::new();
+        for (k, f) in fakes.iter_mut().enumerate() {
+            if moved(&o, k, f.car) < 3.0 {
+                handed.push(k);
+                f.drive = None;
+                cmd(
+                    &mut h,
+                    json!({ "cmd": "autopilot", "car": f.car, "on": true }),
+                );
+            }
+        }
+        let rest = da["ticks"].as_u64().unwrap() - hand;
+        if trace {
+            // The same run, a second at a time, with what each car is doing.
+            let mut left = rest;
+            while left > 0 {
+                let n = left.min(120);
+                run(&mut h, &mut fakes, n);
+                left -= n;
+                let obs = cmd(&mut h, json!({ "cmd": "observe" }));
+                for (k, f) in fakes.iter().enumerate() {
+                    let c = car_of(&obs, f.car);
+                    println!(
+                        "t+{:>4} car {k} at ({:.2}, {:.2}) heading {:.0} moved {:.2} fwd {:.2} up {:.2} wheels {} input {} autopilot {} race {}",
+                        hand + rest - left,
+                        c["position"][0].as_f64().unwrap(),
+                        c["position"][2].as_f64().unwrap(),
+                        c["headingDeg"].as_f64().unwrap_or(f64::NAN),
+                        moved(&obs, k, f.car),
+                        c["forwardSpeed"].as_f64().unwrap(),
+                        c["upY"].as_f64().unwrap(),
+                        c["wheelsInContact"],
+                        c["input"],
+                        c["autopilot"],
+                        c["race"],
+                    );
+                }
+            }
+        } else {
+            run(&mut h, &mut fakes, rest);
+        }
+        let after = cmd(&mut h, json!({ "cmd": "observe" }));
+        let rows = fakes
+            .iter()
+            .enumerate()
+            .map(|(k, f)| {
+                let c = car_of(&after, f.car);
+                json!({
+                    "car": k,
+                    "moved": (moved(&after, k, f.car) * 10.0).round() / 10.0,
+                    "wrecked": respawns(&c) > at0[k].2,
+                    "speed": (c["speed"].as_f64().unwrap() * 10.0).round() / 10.0,
+                    "held": c["race"]["held"],
+                })
+            })
+            .collect();
+        (rows, handed, settled_tick)
+    }
+
+    /// br-9wre: JN4's "nobody stays stuck" holds whatever tick the journey takes the clock at. The journey's page runs
+    /// live until the journey holds it, so every browser run starts on a different tick, and the autopilot's steering
+    /// noise picks its next target on each 30th tick of the sim's own count: thirty different runs of one journey. In
+    /// 11 of the 30 (3 to 13 ticks past a multiple of 30) the head-on's two cars, handed to the autopilot nose to nose,
+    /// shoved each other along the straight at about 1 m/s for the 9.5 s that were left, neither of them ever stuck:
+    /// the one going backwards counted as moving (CI 30286 and 30408: "car 2 stayed stuck: moved 4.5").
+    /// `JJ_JN4_TRACE=<ticks>` runs that one start and prints it a second at a time.
+    #[test]
+    fn jn4s_crashes_leave_nobody_stuck_whatever_tick_the_journey_takes_the_clock_at() {
+        let sc: Value = serde_json::from_str(JN4).unwrap();
+        let min = sc["driveAway"]["minTravelM"].as_f64().unwrap();
+        let only: Option<u64> = std::env::var("JJ_JN4_TRACE")
+            .ok()
+            .and_then(|v| v.parse().ok());
+        let mut stuck = Vec::new();
+        for live in only.map_or(0..30, |t| t..t + 1) {
+            let (rows, handed, tick) = jn4(live, only.is_some());
+            println!(
+                "live {live}: crashes done at tick {tick}, handed to the autopilot {handed:?}: {}",
+                serde_json::to_string(&rows).unwrap()
+            );
+            for r in &rows {
+                if r["wrecked"] != true && r["moved"].as_f64().unwrap() < min {
+                    stuck.push(format!("held at tick {live}: {r}"));
+                }
+            }
+        }
+        assert!(
+            stuck.is_empty(),
+            "a car stayed stuck:\n{}",
+            stuck.join("\n")
+        );
+    }
+
     #[test]
     fn bad_commands_say_why() {
         let mut h = host();

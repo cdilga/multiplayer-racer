@@ -510,3 +510,35 @@ not feel targets.
   the next gate). Neither adds hashed state: one reads the progress high-water mark and the hold, the other the race's
   own event log since the car's last gate.
 - **Test trap:** `Sim::set_gates_passed` is not journaled, so a test that uses it cannot compare a replay's hash.
+
+## 2026-12-15 · Two autopilots nose to nose were never stuck (JN4, br-9wre)
+
+JN4's "nobody stays stuck" failed in two of three batches (30286, 30408) with the same car and almost the same
+figures ("car 2 stayed stuck: moved 4.5, speed 0.5"), and passed in 30401 and 30424.
+
+- **The state.** After the head-on, cars 2 and 3 sit nose to nose on the greybox's main straight (x 55 to 64, z 0),
+  upright, four wheels down, car 2's bumper off. Neither gets 3 m in 3 s, so the journey hands both to the autopilot.
+  Both hold full throttle (target 43 m/s); on the road the autopilot never reverses. One shoves the other backwards at
+  1.0 to 1.2 m/s for a few seconds, they stop, then it goes the other way. Each car's stuck count (under 1 m/s for 360
+  ticks in a row) climbed past 240 and was thrown away whenever the pair crept over 1 m/s: rightly on the car pushing
+  forwards, and on the car going backwards too, because the test read the *absolute* forward speed. A car at full
+  throttle going backwards at 1.1 m/s counted as moving. At the journey's deadline car 2 had moved 4.5 m and its count
+  stood at 350, 10 ticks short.
+- **Why nothing else recovered them.** Free drive starts no race, so the race's own rules (put back after 6 s under
+  3 m/s, or 10 s without progress) do not run: both count from `started_at`. Only the autopilot's Recover was left.
+- **Why two runs in three.** The journey's page is `?test=live`: the clock runs until the journey holds it, so each
+  browser run starts on a different tick, and the autopilot's steering noise takes a new target on every 30th tick of
+  the sim's own count. One journey is thirty different runs. Stepped natively through the host
+  (`jn4s_crashes_leave_nobody_stuck_whatever_tick_the_journey_takes_the_clock_at`, jj-wasm-host `host/testing.rs`),
+  a hold 3 to 13 ticks past a multiple of 30 gave the jam (11 of 30, with CI's figures: 4.5 m at 0.5 m/s is tick 10,
+  4.6 m at 0.7 m/s tick 7) and the other 19 passed. The journey on eris at a787938a failed 2 of 12, and each of the
+  12 browser rows was the native row for the tick it had held at (`docs/evidence/br-9wre/`).
+- **Fix.** On the road the autopilot is stuck when its forward speed is under 1 m/s, signed. The car being shoved
+  backwards presses Recover after its 3 s and the other drives off: 30 of 30 starts natively, 20 of 20 browser runs
+  on eris. In a round this jam was already bounded by the race's 6 s rule (read from the code, not run); it now
+  clears at 3 s.
+- **Traps.** A `?test=live` journey inherits the live clock's phase, so anything keyed on the absolute tick (this
+  noise, the race's progress samples every `HISTORY_EVERY_TICKS`) differs from run to run: an "intermittent" failure
+  with the same figures each time is one of those runs, not load. `browser-run.json` has each stage's tick; step the
+  host natively from that tick to get the same run on a desk. And `abs()` on a speed says a car going the wrong way is
+  fine.

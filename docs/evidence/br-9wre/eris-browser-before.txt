@@ -1,0 +1,13 @@
+run 1 exit 0 47s load 12.33: crashes done at tick 661 (held at 57, phase 27) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 48.8m 20.2 t c3 11.3m 15.2 f]
+run 2 exit 0 49s load 15.01: crashes done at tick 691 (held at 87, phase 27) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 48.8m 20.2 t c3 11.3m 15.2 f]
+run 3 exit 0 41s load 14.52: crashes done at tick 687 (held at 83, phase 23) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 130.1m 13.5 f c3 124.9m 13.3 t]
+run 4 exit 0 40s load 12.79: crashes done at tick 688 (held at 84, phase 24) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 130.1m 13.5 f c3 124.9m 13.3 t]
+run 5 exit 0 41s load 13.79: crashes done at tick 694 (held at 90, phase 0) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 48.7m 20.2 t c3 11.1m 15.2 f]
+run 6 exit 0 40s load 12.86: crashes done at tick 692 (held at 88, phase 28) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 48.7m 20.1 t c3 11m 15.1 f]
+run 7 exit 0 41s load 13.36: crashes done at tick 692 (held at 88, phase 28) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 48.7m 20.1 t c3 11m 15.1 f]
+run 8 exit 0 41s load 12.21: crashes done at tick 696 (held at 92, phase 2) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 48.5m 20 t c3 10.2m 15.1 f]
+run 9 exit 1 37s load 12.67: crashes done at tick 677 (held at 73, phase 13) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 4.1m 0.4 f c3 3.5m 0.7 f]
+run 10 exit 0 57s load 15.27: crashes done at tick 652 (held at 48, phase 18) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 129.5m 13.5 f c3 124.9m 13.3 t]
+run 11 exit 0 42s load 15.50: crashes done at tick 656 (held at 52, phase 22) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 130.1m 13.5 f c3 124.9m 13.3 t]
+run 12 exit 1 36s load 14.45: crashes done at tick 705 (held at 101, phase 11) handed [2, 3] [c0 114m 20.7 t c1 31.6m 0 f c2 4.3m 0.7 f c3 3.6m 0.7 f]
+jn4-loop: 10 passed, 2 failed of 12

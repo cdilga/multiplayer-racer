@@ -1,0 +1,20 @@
+t+ 480 car 2 at (55.57, 0.19) heading 84 moved 0.13 fwd 0.45 up 1.00 wheels 4 autopilot steer 0.25 throttle 1.0 stuckTicks 120 recoveries 0
+t+ 480 car 3 at (59.41, 0.37) heading -84 moved 0.13 fwd -0.48 up 1.00 wheels 4 autopilot steer 0.08 throttle 1.0 stuckTicks 120 recoveries 0
+t+ 600 car 2 at (56.17, 0.23) heading 86 moved 0.64 fwd 0.71 up 1.00 wheels 4 autopilot steer 0.20 throttle 1.0 stuckTicks 240 recoveries 0
+t+ 600 car 3 at (60.02, 0.30) heading -82 moved 0.53 fwd -0.73 up 1.00 wheels 4 autopilot steer -0.51 throttle 1.0 stuckTicks 240 recoveries 0
+t+ 720 car 2 at (57.08, 0.29) heading 87 moved 1.54 fwd 1.11 up 1.00 wheels 4 autopilot steer 0.14 throttle 1.0 stuckTicks 0 recoveries 0
+t+ 720 car 3 at (60.90, 0.21) heading -79 moved 1.41 fwd -1.04 up 1.00 wheels 4 autopilot steer -0.74 throttle 1.0 stuckTicks 0 recoveries 0
+t+ 840 car 2 at (58.24, 0.32) heading 89 moved 2.70 fwd 1.16 up 1.00 wheels 4 autopilot steer 0.18 throttle 1.0 stuckTicks 0 recoveries 0
+t+ 840 car 3 at (62.00, 0.06) heading -74 moved 2.52 fwd -1.14 up 1.00 wheels 4 autopilot steer -0.41 throttle 1.0 stuckTicks 0 recoveries 0
+t+ 960 car 2 at (59.42, 0.31) heading 90 moved 3.87 fwd 1.05 up 1.00 wheels 4 autopilot steer 0.08 throttle 1.0 stuckTicks 0 recoveries 0
+t+ 960 car 3 at (63.10, -0.17) heading -68 moved 3.64 fwd -1.06 up 1.00 wheels 4 autopilot steer -0.35 throttle 1.0 stuckTicks 0 recoveries 0
+t+1080 car 2 at (60.08, 0.23) heading 92 moved 4.53 fwd 0.20 up 1.00 wheels 4 autopilot steer 0.02 throttle 1.0 stuckTicks 110 recoveries 0
+t+1080 car 3 at (63.76, -0.36) heading -67 moved 4.31 fwd -0.12 up 1.00 wheels 4 autopilot steer 0.11 throttle 1.0 stuckTicks 108 recoveries 0
+t+1200 car 2 at (60.60, 0.31) heading 90 moved 5.05 fwd 0.47 up 1.00 wheels 4 autopilot steer -0.31 throttle 1.0 stuckTicks 50 recoveries 0
+t+1200 car 3 at (64.15, -0.32) heading -59 moved 4.70 fwd -0.18 up 1.00 wheels 4 autopilot steer 0.31 throttle 1.0 stuckTicks 228 recoveries 0
+t+1320 car 2 at (60.21, 0.52) heading 80 moved 4.68 fwd -0.69 up 1.00 wheels 4 autopilot steer -0.53 throttle 1.0 stuckTicks 170 recoveries 0
+t+1320 car 3 at (63.66, 0.21) heading -55 moved 4.17 fwd 0.98 up 1.00 wheels 4 autopilot steer 0.02 throttle 1.0 stuckTicks 52 recoveries 0
+t+1440 car 2 at (59.75, 0.71) heading 72 moved 4.25 fwd 0.27 up 1.00 wheels 4 autopilot steer 0.07 throttle 1.0 stuckTicks 290 recoveries 0
+t+1440 car 3 at (63.11, 0.71) heading -53 moved 3.64 fwd -0.06 up 1.00 wheels 4 autopilot steer 0.33 throttle 1.0 stuckTicks 172 recoveries 0
+t+1500 car 2 at (60.04, 0.79) heading 74 moved 4.55 fwd 0.69 up 1.00 wheels 4 autopilot steer 0.41 throttle 1.0 stuckTicks 350 recoveries 0
+t+1500 car 3 at (63.37, 0.65) heading -48 moved 3.90 fwd -0.73 up 1.00 wheels 4 autopilot steer 0.69 throttle 1.0 stuckTicks 232 recoveries 0

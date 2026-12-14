@@ -12,7 +12,8 @@
 //!   takes each way, and each car alternates from one pass to the next (R29). It pursues the branch from the split and
 //!   rejoins the route at the merge. A car that recovers forgets its branch.
 //! - **Noise.** Small and seeded (its own RNG stream per car), drifting slowly so it reads as a driver, not jitter.
-//! - **Self-recovery.** Under 1 m/s for 3 s, it presses Recover. That's a consequence of the state, so it isn't journaled.
+//! - **Self-recovery.** Under 1 m/s forwards for 3 s (stopped, or pushed or rolling backwards at any speed: on the road
+//!   it never reverses), it presses Recover. That's a consequence of the state, so it isn't journaled.
 //! - **Handback.** When the player takes over, the controls blend from the autopilot's last output to the player's
 //!   input over [`HANDBACK_TICKS`], starting at a tick boundary, with no jolt. Deciding that input is fresh and
 //!   deliberate is the session's job (G03), and [`is_deliberate`] is the test it uses: a heartbeat or a noisy axis
@@ -1174,7 +1175,10 @@ impl Autopilot {
         } else {
             (0.0, 0.0)
         };
-        self.stuck = if car.forward_speed.abs() < STUCK_SPEED {
+        // Stuck is not getting forward: on the road it never reverses, so a car going backwards is being shoved or is
+        // rolling back, not driving. (Counting either direction as moving let two cars nose to nose push each other
+        // along at a little over 1 m/s with neither ever stuck, br-9wre.)
+        self.stuck = if car.forward_speed < STUCK_SPEED {
             self.stuck + 1
         } else {
             0
