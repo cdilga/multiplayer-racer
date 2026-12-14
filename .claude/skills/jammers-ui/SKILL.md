@@ -44,7 +44,8 @@ it may print `RU_SYNC=skipped (runs in progress …)`, which is fine). The singl
 
 `web/tests/journeys/live-room-capture.mjs` plays whole rounds in real time (a TV at 1920x1080, bots from the Host menu,
 three phones through the Join page) and stills each fact as the room's own surfaces report it: a draw, `used:<item>`,
-`hit:<item>`, `refused` (the 3 s shield), a place won or lost, a lap, the final lap, a missed gate, a finish, the
+`hit:<item>`, `refused` (the 3 s shield), the host's race calls (`call:final-lap`, `call:up`, `call:down`, `call:lead`,
+br-654o.2: made after its hold-off, so they are the moments a callout is on screen), a lap, a missed gate, a finish, the
 results, a derby hit, a car nearing a fork, bridge, jump or loop. For each still it pauses the sim and the host page's
 clock (Playwright's page clock), so a slow software-WebGL screenshot still shows the moment and its callouts. It writes
 `captures.jsonl` (what each still shows, with the tile's and the phone's words), `events.jsonl` and `summary.json`

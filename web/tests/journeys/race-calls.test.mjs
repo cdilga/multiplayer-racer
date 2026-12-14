@@ -1,7 +1,7 @@
 // br-654o.2.1, .2.4, .2.5 (owner 2026-12-14: "a clear way to have fun in races"): a race tells a player what is going on.
 // A real room (a TV, a phone through the Join page, a synthetic second seat) runs a two-lap race on the greybox loop:
-//   - the countdown says the race in one line on every TV tile, in the middle of the TV and on the phone, and the phone
-//     says what to do at the lights;
+//   - the countdown says the race in one line on every TV tile and on the phone, and the phone says what to do at the
+//     lights (the line in the middle of the TV is only for a view with no tiles);
 //   - a place lost and the lead taken are each called on the seat's tile and its phone (with who passed whom), after
 //     the host's hold-off;
 //   - the gap to the next car shows on both tiles and the phone;
@@ -68,7 +68,8 @@ test('a race says what it is at the lights, calls each place held and the final 
   // The start (br-654o.2.1). Both waits are armed before Ready, so a short countdown can't slip past them.
   const tvPlan = wait(host, () => {
     const tiles = [...document.querySelectorAll('.hud-tile:not([hidden]) [data-race-plan]')].filter((e) => !e.hidden && e.getClientRects().length).map((e) => e.textContent);
-    const middle = document.querySelector('.cd-tips[data-race-plan]')?.textContent;
+    const mid = document.querySelector('.cd-tips[data-race-plan]');
+    const middle = mid ? { text: mid.textContent, shown: mid.getClientRects().length > 0 } : null;
     const size = Math.min(...[...document.querySelectorAll('.hud-tile:not([hidden]) [data-race-plan]')].map((e) => parseFloat(getComputedStyle(e).fontSize)));
     return window.__jjRoom.view().phase === 'Countdown' && tiles.length === 2 && middle ? { tiles, middle, size } : null;
   }, undefined, 180_000).then((h) => h.jsonValue());
@@ -81,7 +82,7 @@ test('a race says what it is at the lights, calls each place held and the final 
   const [tv, ph] = await Promise.all([tvPlan, phonePlan]);
   await Promise.all([shot(host, 'countdown-tv'), shot(phone, 'countdown-phone-915x412')]);
   assert.deepEqual(tv.tiles.map((t) => t.toLowerCase()), [PLAN, PLAN], 'each tile says the race in one line');
-  assert.equal(tv.middle.toLowerCase(), PLAN, 'and the middle of the TV');
+  assert.deepEqual(tv.middle, { text: PLAN, shown: false }, 'the middle of the TV keeps the line for a view with no tiles');
   assert.ok(tv.size >= 20, `the tile's line is ${tv.size} px at 1080p`);
   assert.match(ph.count, /^Get ready: \d$/);
   assert.equal(ph.plan, PLAN, 'the phone says the race in one line');
@@ -94,7 +95,7 @@ test('a race says what it is at the lights, calls each place held and the final 
   const step = (ticks) => host.evaluate((n) => window.__jjTest.step(n), ticks);
   const drive = (car, on) => host.evaluate(([car, on]) => window.__jjTest.command({ cmd: 'autopilot', car, on }), [car, on]);
   const place = (name) => host.evaluate((n) => window.__jjRoom.view().seats.find((s) => s.name === n).position, name);
-  const calls = () => host.evaluate(() => window.__jjTest.raceCallsShown());
+  const calls = () => host.evaluate(() => window.__jjRender.raceCallsShown());
   const phoneCalls = () => phone.evaluate(() => window.__jjController.inspect().raceCalls.map((c) => `${c.text}|${c.sub}`));
   // Held and stepped. Nobody moves for five seconds: the host's opening four are over and the places are noted.
   await host.evaluate(async () => {

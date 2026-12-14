@@ -265,6 +265,8 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-call.pop { animation: race-call-pop .4s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes race-call-pop { from { transform: translateX(-50%) rotate(-2deg) scale(.4); opacity: 0; } }
 .hud-tile:has(.hud-call:not([hidden])) .hud-prompt:not(.card):not(.quiet), .hud-tile:has(.hud-plan:not([hidden])) .hud-prompt:not(.card):not(.quiet) { visibility: hidden; }
+/* Each tile says the race's plan before the lights; the line in the middle of the TV is for a view with no tiles (the Overview). */
+:root:has(.hud-tile:not([hidden]) > [data-race-plan]:not([hidden])) .cd-tips[data-race-plan] { display: none; }
 .hud-tile.compact .hud-gap { top: calc(var(--hud) * 1.95); right: calc(var(--hud) * .3); font-size: calc(var(--hud) * .7); }
 @media (prefers-reduced-motion: reduce) { .hud-call.pop { animation: none; } }
 :root[data-motion="reduced"] .hud-call.pop { animation: none; }

@@ -32,7 +32,7 @@ import { rosterProfiles } from './render/vehicles/registry';
 import { World } from './render/world';
 import { LANDING_SHOWN_MS, landingCallout, type LandingTier } from '../../shared/src/landing';
 import { TAKEDOWN_SHOWN_MS } from '../../shared/src/takedown';
-import { FINAL_LAP_WORDS, placeWords } from '../../shared/src/race';
+import { FINAL_LAP_WORDS, placeWords, type RaceCallWords } from '../../shared/src/race';
 import { itemCallout } from './ui/item-callouts';
 import { mountNameplates } from './identity/nameplates';
 import { mountOverviewUi } from './ui/overview/band';
@@ -188,6 +188,8 @@ async function boot(): Promise<void> {
     /** br-654o.2: the race calls showing on tiles now (seat, tone, words), and every one put up, oldest first. */
     raceCalls: () => roundScreens?.hud.raceCalls() ?? [],
     raceCallsShown: () => roundScreens?.hud.raceCallsShown() ?? [],
+    /** Puts a race call up on a seat's tile, as a FinalLap or PlaceChanged event would (settable state for layout checks). */
+    raceCall: (seat: number, words: RaceCallWords) => roundScreens?.hud.raceCall(seat, words),
     /** Cars being pointed back to a gate they missed now (car, gate x/y/z), and every one so far (br-8h3u.18). */
     missedGates: () => world.missedGates.active(),
     missedGatesShown: () => world.missedGates.shown.slice(),

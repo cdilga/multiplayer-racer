@@ -134,14 +134,14 @@ impl Host {
             return self
                 .seats
                 .seat(seat)
-                .map(|s| u32::from(s.number.0).min(u32::from(u16::MAX)) as u16);
+                .map(|s| s.number.0.min(u32::from(u16::MAX)) as u16);
         }
         let slot = self.round.bot_cars.iter().position(|c| c.0 == car)?;
         let top = self
             .seats
             .seats()
             .filter(|s| s.presence != jj_session::seats::Presence::Left && !s.is_leaving())
-            .map(|s| u32::from(s.number.0))
+            .map(|s| s.number.0)
             .max()
             .unwrap_or(0);
         Some((top + 1 + slot as u32).min(u32::from(u16::MAX)) as u16)

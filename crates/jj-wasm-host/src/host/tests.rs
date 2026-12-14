@@ -6100,7 +6100,8 @@ fn a_race_tells_the_tile_and_the_phone_its_laps_the_final_lap_each_place_held_an
     let mut countdown_laps = Vec::new();
     let mut finals = Vec::new();
     // Each place call: the tick, (place, was, other car), and the place the car held when it was popped.
-    let mut places: Vec<(u64, (u32, u32, Option<u32>), Option<u32>)> = Vec::new();
+    type Called = (u32, u32, Option<u32>);
+    let mut places: Vec<(u64, Called, Option<u32>)> = Vec::new();
     let mut phone = Vec::new();
     let mut hud_gaps = Vec::new();
     let mut room_gaps = 0;
