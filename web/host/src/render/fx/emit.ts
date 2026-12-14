@@ -328,13 +328,13 @@ export class Emitter {
       // ---- Shielded after a weapon's hit (br-654o.1.2): a ring of blue-white sparks round the car for the three seconds no
       // weapon can hit it, so whoever throws the next one at it (and the driver inside it) sees why nothing happened.
       if (flags & FLAG_SHIELDED) {
-        this.rate(st, 'shield', 160, dt, () => {
+        this.rate(st, 'shield', 120, dt, () => {
           const a = this.rand() * Math.PI * 2;
           const e = at(Math.cos(a) * 1.9, 0.35 + this.rand() * 1.5, Math.sin(a) * 2.9);
           this.spawn({
             family: 'sparks', blend: 'alpha', x: e[0], y: e[1], z: e[2],
             vx: vel[0], vy: vel[1] + 0.6, vz: vel[2],
-            life: 0.45 + this.rand() * 0.1, size0: 1.0, size1: 0.45, c0: C.shield, c1: C.shieldEnd, alpha: 0.95, drag: 0, rim: HOT,
+            life: 0.36 + this.rand() * 0.1, size0: 0.7, size1: 0.3, c0: C.shield, c1: C.shieldEnd, alpha: 0.95, drag: 0, rim: HOT,
           });
         });
       }

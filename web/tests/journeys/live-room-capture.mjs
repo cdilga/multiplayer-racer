@@ -24,6 +24,10 @@
 //   JJ_LIVE_ROUNDS=race:3,race:28,race:27,derby:3            mode:session seed (a track's seed is that plus its
 //                                                            preparation id; `jj procgen --seed N --mix` names its features)
 //   JJ_LIVE_BOTS=9 JJ_LIVE_LAPS=2 JJ_LIVE_PER=2 JJ_LIVE_MAX_S=420 JJ_LIVE_DERBY_MS=75000
+//   JJ_LIVE_SKIP='^(used|hit|refused|inventory)'             facts not to still this run (a regular expression on the kind)
+//   JJ_LIVE_HOST_QUERY='&look=on'                            more for the host page's URL. A software rasteriser (SwiftShader,
+//                                                            eris outside CI) draws the plain look with no particle effects
+//                                                            (render/backend.ts): `&look=on` shows what a GPU host shows.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { join } from 'node:path';
@@ -52,6 +56,7 @@ const FEATURES = ['fork', 'bridge', 'jump', 'loop', 'creek-dip', 'whoops'];
 /** Facts the watcher pauses the clock for (the script lets it go after its stills, or at once if it takes none). */
 const PAUSE_FOR = '^(used:|hit:|refused|inventory|overtake|passed|lap|final-lap|finished|missed-gate|back-on-course|takedown|wrecked|landed:Crash|derby-hit|near:|results|later:|phase:(Countdown|Running|Intermission))';
 const TICKS_PER_S = 60;
+const SKIP = process.env.JJ_LIVE_SKIP ? new RegExp(process.env.JJ_LIVE_SKIP) : null;
 
 const browser = await chromium.launch({ args: chromiumArgs, channel: process.env.JJ_CHROMIUM_CHANNEL || undefined });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -139,7 +144,7 @@ function watchRoom({ features: kinds, pauseFor }) {
         if (!at || !info?.features) continue;
         info.features.forEach((f, k) => {
           if (!kinds.includes(f.kind) || near.has(`${car}:${k}`)) return;
-          const far = Math.hypot(f.pose.x - at[0], f.pose.z - at[2]);
+          const far = Math.hypot(f.x - at[0], f.z - at[2]);
           if (far > 32) return;
           near.add(`${car}:${k}`);
           fire(`near:${f.kind}`, { car, feature: k, metres: Math.round(far) });
@@ -263,7 +268,9 @@ async function round(mode, seed) {
     record('events.jsonl', { tag, at: startedAt ? +((Date.now() - startedAt) / 1000).toFixed(1) : null, ...f });
     if (kind === 'phase:Running' && !startedAt) startedAt = Date.now();
     const before = queued;
-    if (kind.startsWith('later:')) {
+    if (SKIP?.test(kind.replace(/^later:/, ''))) {
+      // Not this run.
+    } else if (kind.startsWith('later:')) {
       const name = kind.slice(6);
       const who = /^(countdown|just-started|after-results)/.test(name) ? phones : involved(f);
       still(name, f, who, who.length === 0 || who.length === phones.length);
@@ -301,7 +308,7 @@ async function round(mode, seed) {
   await host.clock.install();
   await host.exposeFunction('__jjLive', (json) => onFact(JSON.parse(json)));
   const query = mode === 'derby' ? `&mode=derby&derbyMs=${DERBY_MS}` : `&laps=${LAPS}`;
-  await host.goto(`${base}host?room&test=live&seed=${seed}${query}`);
+  await host.goto(`${base}host?room&test=live&seed=${seed}${query}${process.env.JJ_LIVE_HOST_QUERY ?? ''}`);
   await wait(host, () => window.__jjNet?.code() && window.__jjRoom?.view()?.phase === 'Lobby').catch(async (e) => {
     await host.screenshot({ path: join(out, `${tag}-no-lobby.jpg`), type: 'jpeg', quality: 60 }).catch(() => {});
     throw new Error(`[${tag}] the host never reached the Lobby (${e.message.split('\n')[0]}); page said: ${errors.join(' | ') || 'nothing'}`);
@@ -346,6 +353,9 @@ async function round(mode, seed) {
         }
       }
       if (beat++ % 6 === 0) for (const p of phones) await p.page.evaluate(() => window.__jjController.setSticks({ x: 0, y: 1, touch: true }, { x: 0, y: 0, touch: false }));
+      // The host hands a car back to its phone when fresh input follows a dropout (seen once: three cars at full
+      // throttle with nobody steering never finished a lap), so the autopilot is asked for again on every tick.
+      await host.evaluate(() => window.__jjTest.command({ cmd: 'autopilot', on: true }));
     } catch {
       // The round closing under a tick.
     }
