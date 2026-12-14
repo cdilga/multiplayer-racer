@@ -88,6 +88,11 @@ async function phone(browser, { native = true, deny = false } = {}) {
     ({ native, deny }) => {
       if (!native) Object.defineProperty(window, 'BarcodeDetector', { value: undefined, configurable: true });
       window.__streams = [];
+      // The scanner's camera view, noted from inside the page: a scan that succeeds navigates away, and can do so before
+      // the test gets to look (CI 26419, a starved runner: the wait for the video outlived the page it was on).
+      new MutationObserver(() => {
+        if (document.querySelector('[data-overlay=scan] video')) sessionStorage.setItem('video', '1');
+      }).observe(document, { childList: true, subtree: true });
       const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = async (c) => {
         if (deny) throw new DOMException('Permission denied', 'NotAllowedError');
@@ -122,9 +127,9 @@ describe('the scanner decodes a recorded TV QR and joins', () => {
       const { page, foreign } = await phone(b, { native });
       await page.fill('#code', 'AB');
       await page.getByRole('button', { name: 'Scan QR code' }).click();
-      await page.waitForSelector('[data-overlay=scan] video');
       await page.waitForURL(joinUrl('K7QX'), { timeout: 30_000 });
-      const led = await page.evaluate(() => ({ req: JSON.parse(sessionStorage.getItem('camReq')), opened: +sessionStorage.getItem('opened'), stopped: +sessionStorage.getItem('stopped') }));
+      const led = await page.evaluate(() => ({ req: JSON.parse(sessionStorage.getItem('camReq')), opened: +sessionStorage.getItem('opened'), stopped: +sessionStorage.getItem('stopped'), video: sessionStorage.getItem('video') }));
+      assert.equal(led.video, '1', 'the scanner showed the camera before it joined');
       assert.equal(led.req.audio, false, 'video only');
       assert.ok(led.opened >= 1);
       assert.equal(led.stopped, led.opened, 'every track stopped on success');

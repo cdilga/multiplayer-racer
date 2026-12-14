@@ -40,18 +40,22 @@ async function openHost(mode) {
   return { host, joinUrl: await host.evaluate(() => window.__jjNet.joinUrl()) };
 }
 
-/** Emulated gamepads: `window.__pads[i]` is what navigator.getGamepads() returns (null = unplugged). `id` is the model. */
+/** Emulated gamepads: `window.__pads[i]` is what navigator.getGamepads() returns (null = unplugged). `id` is the model.
+ *  A pad counts each time the page samples its sticks (`reads`) and remembers the count at its last change (`setAt`). */
 const PADS = () => {
   window.__pads = [];
   navigator.getGamepads = () => window.__pads;
   window.__padAdd = (i, id = `Test pad ${i}`) => {
-    window.__pads[i] = { index: i, id, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    const pad = { index: i, id, connected: true, mapping: 'standard', sticks: [0, 0, 0, 0], reads: 0, setAt: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    Object.defineProperty(pad, 'axes', { enumerable: true, get() { this.reads++; return this.sticks; }, set(v) { this.sticks = v; } });
+    window.__pads[i] = pad;
     window.dispatchEvent(new Event('gamepadconnected'));
   };
   window.__padSet = (i, axes, buttons = {}) => {
     const p = window.__pads[i];
     if (!p) return;
     p.axes = axes;
+    p.setAt = p.reads;
     for (const [b, v] of Object.entries(buttons)) p.buttons[b] = { pressed: v, value: v ? 1 : 0 };
   };
   window.__padUnplug = (i) => {
@@ -68,6 +72,11 @@ async function joinPage(joinUrl, viewport = { width: 1100, height: 700 }) {
   await wait(page, () => window.__jjSources && window.__jjController?.inspect().phase === 'ready-to-join');
   return page;
 }
+/** Resolves once the page has sampled pad `i` as it is now. The page reads its pads on a 16 ms timer and steps a car pick on
+ *  the stick's edge, so a release it never sampled is no release: on a starved runner (CI 26419) a release and the next push
+ *  both landed inside one late tick, the stick read as held throughout and the pick never stepped. A player's release lasts
+ *  many ticks; the test's lasts until the page has seen it. */
+const padSeen = (page, i = 0) => wait(page, (i) => window.__pads[i].reads > window.__pads[i].setAt, i, 30_000);
 const src = (page) => page.evaluate(() => window.__jjSources.inspect());
 const one = async (page, id) => (await src(page)).find((s) => s.id === id);
 const seated = (page) => wait(page, () => window.__jjSources.inspect().filter((s) => s.kind !== 'touch' && s.seat !== null).length, undefined, 90_000);
@@ -488,6 +497,7 @@ test('a pad on a joined page is a first-class player: it picks its car on the pa
   // The joining press (stick held through the welcome) neither steps the car nor readies the seat.
   await until(host, async () => (await tv(n))?.vehicle === cars[0] && (await tv(n)).choosing === true, 'the pad seat opens on the first car, choosing');
   await phone.evaluate(() => window.__padSet(0, [0, 0, 0, 0]));
+  await padSeen(phone);
   let seat = await tv(n);
   assert.equal(seat.name, 'Davo’s pad', 'named after its carrier');
   assert.equal(seat.ready, false, 'the joining press is not Ready');
@@ -497,12 +507,14 @@ test('a pad on a joined page is a first-class player: it picks its car on the pa
   await phone.evaluate(() => window.__padSet(0, [0, 0, 1, 0]));
   await until(host, async () => (await tv(n))?.vehicle === cars[1], 'the right stick steps to the next car');
   await phone.evaluate(() => window.__padSet(0, [0, 0, 0, 0]));
+  await padSeen(phone);
   await phone.waitForTimeout(600);
   await shot(phone, 'c13-phone-pad-choosing-car');
   // Menu chooses it (not Ready); Menu again is Ready.
   await phone.evaluate(() => window.__padSet(0, [0, 0, 0, 0], { 9: true }));
   await until(host, async () => (await tv(n))?.choosing === false, 'Menu chooses the car');
   await phone.evaluate(() => window.__padSet(0, [0, 0, 0, 0], { 9: false }));
+  await padSeen(phone);
   await phone.waitForTimeout(300);
   seat = await tv(n);
   assert.equal(seat.vehicle, cars[1]);

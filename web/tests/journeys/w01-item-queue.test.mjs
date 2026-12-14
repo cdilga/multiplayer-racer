@@ -19,7 +19,7 @@ after(async () => {
   await server?.close();
 });
 
-test('W01/W03: real pickups fill the FIFO; Sanga ACTION consumes the front; boomerang ACTION throws it; round end resets it', { timeout: 120_000 }, async () => {
+test('W01/W03: real pickups fill the FIFO; Sanga ACTION consumes the front; boomerang ACTION throws it; round end resets it', { timeout: 300_000 }, async () => {
   const host = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await host.goto(`${server.origin}${BASE}host?room&test=live&laps=99`);
   await host.waitForFunction(() => window.__jjNet?.code() && window.__jjRoom?.view()?.phase === 'Lobby');
@@ -33,7 +33,9 @@ test('W01/W03: real pickups fill the FIFO; Sanga ACTION consumes the front; boom
   await confirmInitialVehicle(phone);
   await phone.getByRole('button', { name: 'Skip tutorial' }).click();
   await phone.getByRole('button', { name: /^Ready/ }).click();
-  await host.waitForFunction(() => window.__jjRoom.view().phase === 'Running');
+  // Ready to Running is the track's preparation and the countdown: 180 s, as g06 and the JN journeys give the same wait. The
+  // default 30 s ran out on a starved runner (CI 26419: this file took 175 s against its usual 15, 40 s of it before Ready).
+  await host.waitForFunction(() => window.__jjRoom.view().phase === 'Running', undefined, { timeout: 180_000 });
   await host.evaluate(async () => {
     await window.__jjTest.hold(true);
     await window.__jjTest.step(240);
