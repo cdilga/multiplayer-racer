@@ -1,6 +1,6 @@
 # Handoff: CI repair on `main` (br-oydg), IcyWolf, 2026-12-14
 
-Branch `main`. Commits aba4d58c, 967a8d99 and this handoff, pushed once. The full table of 30187, 30225 and 30244, job by
+Branch `main`. Commits aba4d58c, 967a8d99, 8ca7db10 (first push) and the 30252 fixes with this handoff (second push). The full table of 30187, 30225 and 30244, job by
 job, is the last section of `docs/learnings/ci.md`.
 
 ## What was wrong
@@ -20,7 +20,7 @@ job, is the last section of `docs/learnings/ci.md`.
 
 - `scripts/ci/run-slot.mjs`: the run's targets are one queue (a claim is the first upload of `c<index>` to the generic
   package `jj-ci-claims/<run id>`; Gitea answers 409 to the rest). A slot takes its own targets first, then the longest
-  untaken, and only while a new process on its host gets 0.8 of a core (`slot-fit:` lines). A busy host's slots wait and
+  untaken, and only while a new process on its host gets 0.9 of a core (`slot-fit:` lines). A busy host's slots wait and
   leave when the queue is empty. A rerun of one job runs again what it took. Checked: `scripts/ci/run-slot.test.mjs` (7
   pass on eris, with flock; 5 on the Mac) and three slots racing four targets on the real store (each ran once).
 - `scripts/ci/carry.mjs`: a target is proven by a pass line in any slot's log. Checked only by running `plan.mjs`.
@@ -31,12 +31,17 @@ job, is the last section of `docs/learnings/ci.md`.
 
 ## What is left
 
-- **The verdict of this push's batch**: see the manager's thread; it queued behind 30244.
-- **FL02 is open.** In 30244 on an eris GPU slot (not starved) only the early snapper's `StartLaunch` was recorded. It
-  skips without a GPU, so it runs only when it lands on `eris-browser`; nobody has seen it pass lately. Not reproduced.
+- **30252 (8ca7db10), the first batch with the queue, was red on five jobs**; rust, build and image were green, and eris
+  and TrueNAS ran 237 of the 270 targets while triton's slots waited. Fixed in the second push: `checks` (this repair's own
+  tests joined the real run's queue: they now drop the run id and tokens) and the share needed, 0.8 to 0.9 (triton's
+  targets taken at 0.81 to 0.94 ran at 2 to 2.6 times; r-foldable-host timed out). Not fixed: FL02 (P0 br-tlhn), and two
+  single failures not reproduced: c13-one-join carrier drop on eris, g07-remove-player lobby (`performance-stall`) on
+  TrueNAS. The second batch's verdict is in the manager's thread; there was no third push.
+- **FL02 is open (P0 br-tlhn).** In 30244 and 30252 on an eris GPU slot (not starved) only the early snapper's launch was
+  recorded; phones B and C sent their action and got no outcome. It skips without a GPU. Not reproduced by hand.
   Run it on a quiet eris: `JJ_CHROMIUM_GPU=1 node --test web/tests/journeys/fl02-gated-start.test.mjs` at e8571b40 and at
   HEAD; if only HEAD fails, bisect a8236409..587fc4df (the phone's countdown banner and `RaceCall` handling).
-- **The 0.8 threshold** stands on two measurements; read `slot-fit:` against `slot-timing` in the next batches.
+- **The 0.9 threshold** stands on 30252 alone; read `slot-fit:` against `slot-timing` in the next batches.
 - **gpu.yml** is still red (since 23 Nov), not touched.
 - `batch_pending` beads (16) close only on a green batch that contains them: `br list --status batch_pending`.
 
@@ -56,4 +61,5 @@ job, is the last section of `docs/learnings/ci.md`.
   `mh2` and `/tmp/mh-scan` on eris are still there (the shell guard refuses recursive deletes).
 - The test package version `jj-ci-claims/0-test` and `/1` were deleted; each run now leaves `jj-ci-claims/<run id>`
   (slot 1 prunes those more than 30 runs old).
-- Agent Mail identity IcyWolf; no reservations held. Nothing of this session is left running except the wait on the batch.
+- br-oydg (the repair) is claimed by IcyWolf and still open: the next agent takes it over (pickup returns it on a red batch).
+- Agent Mail identity IcyWolf; no reservations held. Nothing of this session is left running.

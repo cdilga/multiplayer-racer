@@ -10,7 +10,7 @@
 // Usage: node scripts/ci/run-slot.mjs <slot> '<slots JSON from plan>'   (env: JJ_SOAK_S for the SSE soak)
 // Env: GITHUB_RUN_ID with JJ_STORE_TOKEN or GITEA_TOKEN (the queue is in Gitea's package store), or JJ_CLAIM_DIR (a
 //   directory, for one host and the tests). With neither, the slot runs its own packed targets and nothing else.
-//   JJ_SLOT_MIN_SHARE (0.8): the share of a core a new process must get here before a target is taken.
+//   JJ_SLOT_MIN_SHARE (0.9): the share of a core a new process must get here before a target is taken.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -152,8 +152,10 @@ if (!gpuSlot && !process.env.JJ_SLOT_TURN && turns > 0) {
 
 // Spare CPU, measured: a few processes spin for a second and report the CPU time they got. On an idle host each gets
 // a whole core; on triton under another project's 28 solver ranks they got 0.5 to 0.6 (14 Dec 2026) and the journeys
-// there ran at 2 to 3.6 times their learned time and timed out. Under 0.8 the slot waits and leaves the queue alone.
-const minShare = Number(process.env.JJ_SLOT_MIN_SHARE ?? 0.8);
+// there ran at 2 to 3.6 times their learned time and timed out. In 30252 (the first batch with the queue) triton's one
+// failure was a target taken at 0.83 to 0.89 that ran at 4.9 times; its targets taken at 0.96 and over passed, as did
+// every target on hosts at 0.94 to 1.0. Under 0.9 the slot waits and leaves the queue alone.
+const minShare = Number(process.env.JJ_SLOT_MIN_SHARE ?? 0.9);
 let lastFit = { at: 0, got: 1 };
 function share() {
   if (Date.now() - lastFit.at < 30_000) return lastFit.got; // measured a moment ago, before the last target

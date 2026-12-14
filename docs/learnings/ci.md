@@ -422,3 +422,22 @@ waits that ran out), not by a rerun of each. 30244's triton slots were still run
   slows a batch, it no longer fails it. `triton-ci` `capacity: 8` to `4` still stands (a waiting slot holds a runner
   seat). (2) `eris-browser` `capacity: 2` to `4`, and give it a label of its own (`browser-gpu`) so GPU-only journeys can
   be sent there. (3) TrueNAS: find why rustc and LLVM fault there (memory test, or move `rust` jobs off it).
+
+### 30252 (8ca7db10), the first batch with the queue: red on five jobs, none of them a starved host's pile-up
+
+The queue did what it was for. Of 270 targets the two eris GPU slots ran 157 (103 of them other slots' share), TrueNAS's two
+ran 80 and triton's eight slots 33: three took none, the rest waited at 0.53 to 0.77 of a core and took targets between.
+rust-lint, the three rust-test partitions, build and image were green, with no compiler crash to rerun.
+
+| Job (runner) | Failing test | Error | Wall against learned | Class |
+|---|---|---|---|---|
+| checks (truenas-general-2) | run-slot.test.mjs, the two tests without a queue | `claim s1.0 answered 401` | 127 s each | c, this repair's own: the tests inherited the job's run id and a token that reads the package store but cannot write; they now drop both |
+| browser 5 (triton-ci) | r-foldable-host chromium | wait of 30 s ran out | 294 s / 60, taken at 0.83 of a core | a: 0.8 was too low. triton's targets taken at 0.81 to 0.94 ran at 2 to 2.6 times; hosts at 0.94 to 1.0 ran at 0.5 to 1.3. Now 0.9 |
+| browser 1 (eris-browser) | fl02-gated-start | no launch outcome for B or C in 30 s | 48 s; slot 0.5x, 1.00 of a core | c or b, open: P0 br-tlhn |
+| browser 10 (eris-browser) | c13-one-join carrier drop :399 | "every carried seat goes on autopilot" | 44 s / 18; slot 0.7x, 1.00 of a core | not classified: not reproduced, passed in 30187 |
+| browser 3 (truenas-ci) | g07-remove-player lobby :69 | "nothing paused": `['performance-stall']` | 11 s / 9; slot 1.1x, 0.94 to 1.00 | not classified: not reproduced, passed in 30187 |
+
+- The round-screens HUD fix held (the "Final lap" tests passed).
+- FL02 with its wait repaired says what happened: the early snapper's callout and item callouts only; phones B and C sent
+  their launch action and hold no outcome; the host's input was 8 ms old. So it is not the runner. br-tlhn has the rest.
+- A test that runs `run-slot.mjs` inside CI must not inherit `GITHUB_RUN_ID`: with it the slot joins the real run's queue.
