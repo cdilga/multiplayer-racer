@@ -449,3 +449,34 @@ restarts in a loop (192 times by 11:28Z, "dial tcp 192.168.11.12:55432: connect:
 not listening) and `truenas-ci-runner` with it. The run shows `in_progress` for ever. When every `tea api` call answers
 "connection refused", look at `sudo docker ps -a` on TrueNAS before anything else; a run cut this way may hold the branch's
 concurrency group until it is cancelled in the web UI.
+
+## Gitea down after a TrueNAS dead stop: its Postgres could not replay (CloudyMarsh, 2026-12-14)
+
+TrueNAS stopped dead at 09:37Z. Gitea then looped on `dial tcp 192.168.11.12:55432: connect: connection refused`.
+
+- **Where the database lives.** Gitea's `gitea` database is in the `peg-postgres` container (compose project
+  `professional-evening-gaming-stack`, volume `professional-evening-gaming-stack_peg_pgdata`, host port 55432), beside
+  that project's own `peg` database. It is not a TrueNAS app; `docker logs peg-postgres` shows the cause.
+- **Symptom.** Crash recovery ended on a bad WAL record, then `xlog flush request ... is not satisfied` and
+  `checkpoint request failed`, 109 restarts.
+- **Repair that worked** (rehearsed first on a scratch copy in a throwaway `--network none` container):
+  1. `docker stop peg-postgres`; cold copy of the data directory.
+  2. `pg_resetwal -f -x <n> -o <m>`. `-x` must be above every transaction id on disk: (largest `pg_xact` file name
+     + 1) x 1048576. With the default, an index rebuild sleeps forever on rows that look "in progress".
+  3. Offline: `DELETE FROM pg_statistic` (its index had duplicates and every planned query failed on it),
+     `REINDEX SYSTEM` and `REINDEX DATABASE gitea`, then blank the cells whose TOAST data was lost (found by hashing
+     every row: two `action_run.event_payload`, seven `dbfs_data.blob_data`).
+  4. Check: `amcheck` on every btree with `heapallindexed`, a full `pg_dumpall`.
+  5. Vacuum still failed (`uncommitted xmin ... needs to be frozen`), so the `gitea` database was rebuilt by
+     `pg_dump -Fc` and `pg_restore` into a new database and swapped by rename. 116 tables and 622,185 rows on both sides.
+- **What the lost transactions left in Actions.** Two runs created in the last seconds had no attempt and no jobs
+  (deleted; they also made the API answer `run attempt ... resource does not exist` and new runs fail on
+  `UQE_action_run_repo_index`). Four jobs of run 30274 were `running` with no `action_task` row: the zombie cleanup
+  works from tasks, so the run never ended, and with `concurrency: ci-<ref>, cancel-in-progress: false` every later run
+  on main waited behind it. This Gitea has no run-cancel API and refuses a job rerun on an unfinished run.
+- **Left on TrueNAS for the owner:** `/mnt/vessel/files/backups/peg-postgres-pgdata-before-resetwal-20261214` (the
+  data directory as it was), `/mnt/vessel/files/backups/peg-postgres-after-repair-20261214.sql` (a full dump after
+  step 4) and the database `gitea_damaged_20261214` inside `peg-postgres`.
+- **Not explained:** why WAL that Postgres had synced was missing. The same host logged a libLLVM general protection
+  fault and a rustc segfault earlier that day; nothing snapshots the docker dataset (newest snapshot: August).
+
