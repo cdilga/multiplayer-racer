@@ -16,8 +16,8 @@ unset jj_cargo_memory
 cargo() {
     local log rc=0
     log=$(mktemp)
-    command cargo "$@" 2> >(tee "$log" >&2) || rc=$?
-    wait $! 2>/dev/null || true
+    # stdout stays the caller's; stderr is copied to the log. The pipeline ends when tee has written all of it.
+    (set -o pipefail; command cargo "$@" 2>&1 >&3 | tee "$log" >&2) 3>&1 || rc=$?
     if [[ $rc -ne 0 ]] && grep -qE 'rustc interrupted by SIG|the compiler unexpectedly panicked' "$log"; then
         echo "::warning::the compiler crashed on $(hostname) ($(grep -m1 -oE 'rustc interrupted by SIG[A-Z]+|the compiler unexpectedly panicked' "$log")); once more: cargo $*" >&2
         rc=0
