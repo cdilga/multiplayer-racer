@@ -10,7 +10,7 @@ import { controlsData, localView, sourceOf } from '../input/controls-data';
 import { promptHtml } from '../ui/prompts/steps';
 import { ITEM_INFO, type ItemId } from '../../../shared/src/items';
 import { DERBY_HIT_SHOWN_MS, carDiagram, derbyHitText, derbyPoints } from '../../../shared/src/derby';
-import { RACE_CALL_RANK, RACE_CALL_SHOWN_MS, gapWords, isFinalLap, lapWords, racePlan, type RaceCallWords } from '../../../shared/src/race';
+import { RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, gapWords, isFinalLap, lapWords, placeCallNow, racePlan, type RaceCallWords } from '../../../shared/src/race';
 
 /** How long one first-drive step shows full size before it shrinks to a quiet caption (ms). */
 const QUIET_AFTER_MS = 10_000;
@@ -85,33 +85,45 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
   let room: RoomView | null = null;
   const cache = new WeakMap<HTMLElement, string>();
   // br-654o.2: each seat's race call showing now and the ones waiting behind it (keyed by seat id).
-  const calls = new Map<number, { now: { words: RaceCallWords; until: number } | null; waiting: Array<{ words: RaceCallWords; at: number }> }>();
+  const calls = new Map<number, { now: { words: RaceCallWords; until: number; at: number } | null; waiting: Array<{ words: RaceCallWords; at: number }> }>();
   const callsShown: Array<{ seat: number; tone: string; text: string; sub: string }> = [];
   let callTimer = 0;
-  /** The call a seat's tile shows now: the one up, or once it has run out the loudest still-fresh one waiting. */
-  const callFor = (seat: number): RaceCallWords | null => {
+  /** The call a seat's tile shows now: the one up, or once it has run out the loudest still-fresh one waiting. A place
+   *  call is held to the place the seat has now (`position`): reworded if the car has moved on the same way, taken down
+   *  if the place no longer holds. */
+  const callFor = (seat: number, position: number | null): RaceCallWords | null => {
     const c = calls.get(seat);
     if (!c) return null;
     const t = performance.now();
     if (c.now && t >= c.now.until) c.now = null;
+    if (c.now && t - c.now.at > RACE_CALL_CHECK_MS) {
+      const live = placeCallNow(c.now.words, position);
+      if (live) c.now.words = live;
+      else c.now = null;
+    }
     if (!c.now) {
       c.waiting = c.waiting.filter((w) => t - w.at < RACE_CALL_STALE_MS);
       c.waiting.sort((a, b) => RACE_CALL_RANK[b.words.tone] - RACE_CALL_RANK[a.words.tone] || a.at - b.at);
-      const next = c.waiting.shift();
-      if (next) putUp(seat, c, next.words);
+      while (!c.now && c.waiting.length) {
+        const next = c.waiting.shift()!;
+        // One that waited is checked before it goes up.
+        const live = t - next.at > RACE_CALL_CHECK_MS ? placeCallNow(next.words, position) : next.words;
+        if (live) putUp(seat, c, live);
+      }
     }
     return c.now?.words ?? null;
   };
   const putUp = (seat: number, c: NonNullable<ReturnType<typeof calls.get>>, words: RaceCallWords) => {
-    c.now = { words, until: performance.now() + RACE_CALL_SHOWN_MS[words.tone] };
-    callsShown.push({ seat, ...words });
+    const at = performance.now();
+    c.now = { words, until: at + RACE_CALL_SHOWN_MS[words.tone], at };
+    callsShown.push({ seat, tone: words.tone, text: words.text, sub: words.sub });
     if (callsShown.length > 500) callsShown.shift();
   };
   /** Repaints when the soonest call runs out (the room view may not change then). */
   const armCallTimer = () => {
     clearTimeout(callTimer);
     const t = performance.now();
-    const soonest = Math.min(...[...calls.values()].map((c) => c.now?.until ?? Infinity));
+    const soonest = Math.min(...[...calls.values()].map((c) => (c.now ? (t - c.now.at <= RACE_CALL_CHECK_MS ? c.now.at + RACE_CALL_CHECK_MS : c.now.until) : Infinity)));
     if (soonest !== Infinity) callTimer = window.setTimeout(paint, Math.max(0, soonest - t) + 20);
   };
   /** The number a car wears: its seat's, or a bot's after every seat's (as the world numbers them). */
@@ -201,7 +213,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       // br-654o.2.1: before the lights of a race, the race in one line (a derby's countdown has its own tips).
       const plan = room?.phase === 'Countdown' && room.mode !== 'derby' && total > 0 ? racePlan(total) : '';
       // br-654o.2.4/.2.5: the seat's race call (final lap, a place, the lead) and the gap to the next car.
-      const call = started && s && !derby ? callFor(s.seat) : null;
+      const call = started && s && !derby ? callFor(s.seat, s.position ?? null) : null;
       const gapTo = started && s?.gap && !s.finished ? numberOfCar(s.gap.car) : null;
       const gap = gapTo !== null && s?.gap ? gapWords(s.gap.m, gapTo, s.gap.ahead) : '';
       const key = JSON.stringify([plan, call, gap, s?.wreckBy ?? null, health, hitShown ? hitKey : '', inv, quiet, practising, held, src, controlsData(), started, s?.number, s?.name, s?.colourIndex, pos, lap, total, s?.finished, s?.finishMs ?? null, endsIn === null ? null : Math.ceil(endsIn / 1000), state, unplugged === null ? null : Math.floor(unplugged / 1000), s?.boost, s?.wreckMs ? Math.ceil(s.wreckMs / 1000) : null, s?.wreckWhy, started ? s?.prompt : null, s?.assist ?? 0, derby, derbyLeft === null ? null : Math.ceil(derbyLeft / 1000), !!s?.stuck]);
@@ -365,7 +377,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       paint();
     },
     raceCallsShown: () => callsShown.slice(),
-    raceCalls: () => [...calls].flatMap(([seat, c]) => (c.now && performance.now() < c.now.until ? [{ seat, ...c.now.words }] : [])),
+    raceCalls: () => [...calls].flatMap(([seat, c]) => (c.now && performance.now() < c.now.until ? [{ seat, tone: c.now.words.tone, text: c.now.words.text, sub: c.now.words.sub }] : [])),
     identify(seat) {
       if (layer.hidden) return false;
       const tile = [...boxes.keys()].find((t) => seatOf(t)?.seat === seat);

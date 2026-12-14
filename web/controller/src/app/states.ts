@@ -51,7 +51,7 @@ export function applyState(session: Session, p: URLSearchParams): void {
       session.countdownAt = performance.now();
     }
     session.hud = {
-      position: round === 'racing' ? (lead ? 1 : 3) : null,
+      position: round === 'racing' ? (lead ? 1 : p.get('call') === 'down' ? 4 : 3) : null,
       lap: round === 'racing' ? [lap, 3] : round === 'countdown' ? [0, 3] : null,
       boost: Number.parseInt(p.get('boost') ?? '0', 10),
       pause: phase === 'host-paused' ? (p.get('pause') ?? 'Host') : null,

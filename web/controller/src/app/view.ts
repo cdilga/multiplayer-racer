@@ -6,7 +6,7 @@ import { HIT_SHIELD_TEXT, ITEM_INFO, fireHint, type ItemEvent, type ItemId } fro
 import { DERBY_HIT_SHOWN_MS, DERBY_TIP_SHORT, carDiagram, derbyHitText, healthTone } from '../../../shared/src/derby';
 import { LAUNCH_SHOWN_MS, LAUNCH_TEXT } from '../../../shared/src/launch';
 import { TAKEDOWN_SHOWN_MS, TAKEDOWN_TEXT } from '../../../shared/src/takedown';
-import { RACE_CALL_BUZZ, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, gapWords, isFinalLap, lapWords, launchHow, racePlan, type RaceCallTone } from '../../../shared/src/race';
+import { RACE_CALL_BUZZ, RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, gapWords, isFinalLap, lapWords, launchHow, placeCallNow, racePlan, type RaceCallTone, type RaceCallWords } from '../../../shared/src/race';
 import { MISSED_GATE_HINT, MISSED_GATE_TEXT, missedGateDegrees } from '../../../shared/src/missed-gate';
 import { applySeatPattern, icon, paintKit, seatColor } from '../../../shared/ui';
 import { mountSound } from './sound';
@@ -505,6 +505,7 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
       gapEl.hidden = !g;
       gapEl.textContent = g ? gapWords(g.m, g.number, g.ahead) : '';
     }
+    checkRaceToast();
     paintItem();
     paintBuff();
     paintDerby();
@@ -612,14 +613,14 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
    *  louder one ends, unless it has gone stale by then. */
   const TOAST_RANK: Record<ToastTone, number> = { got: 1, used: 1, hit: 2, ouch: 2, ...RACE_CALL_RANK };
   const TOAST_STALE_MS = 3500;
-  let toastUp: { rank: number; until: number } | null = null;
-  let toastWaiting: { text: string; tone: ToastTone; buzz: number[]; sub: string; ms: number; at: number } | null = null;
-  const itemToast = (text: string, tone: ToastTone, buzz: number[], sub = '', ms = ITEM_TOAST_MS) => {
+  let toastUp: { rank: number; until: number; at: number; call: RaceCallWords | null } | null = null;
+  let toastWaiting: { text: string; tone: ToastTone; buzz: number[]; sub: string; ms: number; at: number; call: RaceCallWords | null } | null = null;
+  const itemToast = (text: string, tone: ToastTone, buzz: number[], sub = '', ms = ITEM_TOAST_MS, call: RaceCallWords | null = null) => {
     const screen = app.querySelector<HTMLElement>('.screen.play');
     if (!screen) return;
     const now = performance.now();
     if (toastUp && now < toastUp.until && TOAST_RANK[tone] < toastUp.rank) {
-      toastWaiting = { text, tone, buzz, sub, ms, at: now };
+      toastWaiting = { text, tone, buzz, sub, ms, at: now, call };
       return;
     }
     let t = screen.querySelector<HTMLElement>('[data-hud=item-toast]');
@@ -644,19 +645,44 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     t.classList.add('pop');
     const shown = performance.now();
     t.dataset.at = String(shown);
-    toastUp = { rank: TOAST_RANK[tone], until: shown + ms };
+    toastUp = { rank: TOAST_RANK[tone], until: shown + ms, at: shown, call };
     setTimeout(() => {
-      if (!t || t.dataset.at !== String(shown)) return;
-      t.hidden = true;
-      toastUp = null;
-      const w = toastWaiting;
-      toastWaiting = null;
-      if (w && performance.now() - w.at < TOAST_STALE_MS) itemToast(w.text, w.tone, w.buzz, w.sub, w.ms);
+      if (t && t.dataset.at === String(shown)) endToast();
     }, ms);
     if (prefsNow().value.vibration) navigator.vibrate?.(buzz);
   };
+  /** Takes the toast down and puts up the one that waited behind it, if it is still news (a place call that waited is
+   *  checked against the place held now). */
+  const endToast = () => {
+    const t = app.querySelector<HTMLElement>('[data-hud=item-toast]');
+    if (t) t.hidden = true;
+    toastUp = null;
+    const w = toastWaiting;
+    toastWaiting = null;
+    if (!w || performance.now() - w.at >= TOAST_STALE_MS) return;
+    const live = w.call ? placeCallNow(w.call, session.hud?.position, true) : null;
+    if (w.call && !live) return;
+    if (live) itemToast(live.text, live.tone, RACE_CALL_BUZZ[live.tone], live.sub, RACE_CALL_SHOWN_MS[live.tone], live);
+    else itemToast(w.text, w.tone, w.buzz, w.sub, w.ms);
+  };
   // br-654o.2.4/.2.5: the final lap, a place won or lost and the lead, in the weapon toasts' voice, each with its buzz.
-  session.onRaceCall = (w) => itemToast(w.text, w.tone, RACE_CALL_BUZZ[w.tone], w.sub, RACE_CALL_SHOWN_MS[w.tone]);
+  session.onRaceCall = (w) => itemToast(w.text, w.tone, RACE_CALL_BUZZ[w.tone], w.sub, RACE_CALL_SHOWN_MS[w.tone], w);
+  /** A place call's toast is held to the place the HUD shows: reworded if the car has moved on the same way, taken down
+   *  if the place no longer holds (so the toast never contradicts the place in the strip). */
+  const checkRaceToast = () => {
+    const up = toastUp;
+    const now = performance.now();
+    if (!up?.call || now >= up.until || now - up.at <= RACE_CALL_CHECK_MS) return;
+    const live = placeCallNow(up.call, session.hud?.position, true);
+    if (!live) return endToast();
+    if (live.text === up.call.text) return;
+    up.call = live;
+    const t = app.querySelector<HTMLElement>('[data-hud=item-toast]');
+    if (!t) return;
+    t.dataset.tone = live.tone;
+    t.textContent = live.text;
+    if (live.sub) t.append(Object.assign(document.createElement('small'), { textContent: live.sub }));
+  };
 
   /** What the phone shows for each item fact (br-pz5a.3). The event's owner is the seat whose item it is; a hit names the
    *  seat it hit, so the victim's phone sees the thrower's hit and says what got it. */

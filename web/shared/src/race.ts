@@ -32,6 +32,10 @@ export interface RaceCallWords {
   text: string;
   /** The line under it: who was passed, or who got past. */
   sub: string;
+  /** A place call's facts: the place called, the place held before, and the other car's number. */
+  place?: number;
+  was?: number;
+  other?: number | null;
 }
 
 /** How long a race call stays up on the TV tile and the phone, ms. */
@@ -46,11 +50,26 @@ export const FINAL_LAP_WORDS: RaceCallWords = { tone: 'final', text: 'FINAL LAP!
 /** A place won or lost. `other`: the number the car passed, or that got past, wears (null when no one car explains it).
  *  `you`: the phone's wording ("YOU'RE IN THE LEAD!"); the TV tile's is "INTO THE LEAD!". */
 export function placeWords(place: number, was: number, other: number | null, you = false): RaceCallWords {
+  const facts = { place, was, other };
   if (place < was) {
     const sub = other === null ? '' : `PASSED #${other}`;
-    return place === 1 ? { tone: 'lead', text: you ? 'YOU’RE IN THE LEAD!' : 'INTO THE LEAD!', sub } : { tone: 'up', text: `UP TO ${placeWord(place).toUpperCase()}!`, sub };
+    return place === 1 ? { tone: 'lead', text: you ? 'YOU’RE IN THE LEAD!' : 'INTO THE LEAD!', sub, ...facts } : { tone: 'up', text: `UP TO ${placeWord(place).toUpperCase()}!`, sub, ...facts };
   }
-  return { tone: 'down', text: `DOWN TO ${placeWord(place).toUpperCase()}`, sub: other === null ? '' : `#${other} GOT PAST` };
+  return { tone: 'down', text: `DOWN TO ${placeWord(place).toUpperCase()}`, sub: other === null ? '' : `#${other} GOT PAST`, ...facts };
+}
+
+/** A call is checked against the live place once it has been up this long (the room view and the HUD trail the call by
+ *  a beat). */
+export const RACE_CALL_CHECK_MS = 600;
+
+/** A place call against the place the seat holds now, so a callout never contradicts the place beside it (seen in a
+ *  live room: "INTO THE LEAD!" over a tile that read 2nd; "DOWN TO 3RD" over one that read 5th). The same call while the
+ *  place holds; reworded for the place held now when the car has moved further the same way; null once it no longer
+ *  holds (the place was lost again, or won back). Not a place call, or no place known: unchanged. */
+export function placeCallNow(w: RaceCallWords, position: number | null | undefined, you = false): RaceCallWords | null {
+  if (w.place === undefined || w.was === undefined || position === null || position === undefined || position === w.place) return w;
+  const sameWay = w.place < w.was ? position < w.was : position > w.was;
+  return sameWay ? placeWords(position, w.was, w.other ?? null, you) : null;
 }
 
 /** The gap in words: "12 m behind #5" chasing, "8 m ahead of #3" leading. */
