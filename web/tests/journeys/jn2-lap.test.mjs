@@ -2,7 +2,7 @@
 // (the test surface feeds its hello, claim and ready frames as a phone's would arrive; no WebRTC). The round runs on the
 // room's own Lobby -> Countdown -> Running phases; the journey then holds the clock and steps it, so every fact is exact:
 //  - the gates are passed one at a time, in order (each anchor is the next gate along the route), and the lap counter
-//    and the tile's HUD move from "Lap 1/2" to "Lap 2/2" when the last gate is crossed;
+//    and the tile's HUD move from "Lap 1/2" to "Final lap" (lap 2 of 2) when the last gate is crossed;
 //  - a shortcut doesn't count: a car dropped further round the route (a teleport never crosses a gate) drives past
 //    gates that aren't the next expected one and earns none;
 //  - no checkpoint graphic is drawn (R106): no gate or checkpoint model among the map's draws, no such text on the page
@@ -140,7 +140,8 @@ test('JN2: a lap completes with its gates in order, the HUD counts it, a shortcu
   assert.equal((await race(host, car)).laps, 1);
   await wait(host, () => window.__jjRoom.view().seats[0].laps === 1);
   await host.evaluate(() => window.__jjTest.step(30));
-  await wait(host, () => /Lap 2\/2/.test(document.querySelector('.hud-tile .hud-lap')?.textContent ?? ''), undefined, 15_000).catch(async (e) => {
+  // br-654o.2.4: the last lap of two reads "Final lap" (the pill's `data-lap` still carries its number).
+  await wait(host, () => { const l = document.querySelector('.hud-tile .hud-lap'); return l?.textContent === 'Final lap' && l.dataset.lap === '2'; }, undefined, 15_000).catch(async (e) => {
     throw new Error(`the HUD says ${JSON.stringify(await hud(host))}: ${e.message}`);
   });
   await shot(host, 'tv-lap2-hud');
