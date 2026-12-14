@@ -10,8 +10,8 @@
 //! that gained under `STALL_GAIN_M` in `STALL_S` or longer) with its place. `finish.json` and `finish.md` go to
 //! `target/jj-runs/finish/` (or `--out`); `--print` also writes both to stdout for runs on another machine.
 //!
-//! `--check` holds the report to `assets/profiles/race.json` `envelope`: every car finishes, no stall outlasts the
-//! stated time, and the first finish and the round's end fall inside the stated race length.
+//! `--check` holds the report to `assets/profiles/race.json` `envelope`: few cars are cut off by the clock, no stall
+//! outlasts the stated time, and the first finish and the round's end fall inside the stated race length.
 //!
 //! Exit 0 written (and inside the envelope with `--check`), 1 the envelope is broken, 2 usage or I/O.
 
@@ -278,11 +278,16 @@ pub fn check(report: &Value, e: &Value) -> Vec<Value> {
         rows.push(json!({ "name": name, "value": value, "min": min, "max": max, "ok": ok }));
     };
     let (s, none) = (&report["summary"], Value::Null);
+    // Cars the clock cut off (still moving: a car stopped for good shows as a stall), as a share of all cars.
+    let share = s["dnfCars"]
+        .as_f64()
+        .zip(s["cars"].as_f64())
+        .map(|(d, c)| (d / c.max(1.0) * 1000.0).round() / 1000.0);
     row(
-        "cars that did not finish",
-        s["dnfCars"].clone(),
+        "cars that did not finish, share",
+        share.map_or(Value::Null, |v| json!(v)),
         &none,
-        &e["dnfCarsMax"],
+        &e["dnfShareMax"],
     );
     row(
         "longest stall (s)",

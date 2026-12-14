@@ -61,12 +61,13 @@ played by a person: `docs/evidence/br-654o.2.9/self-review.md`.
 
 | What you will notice | What the build does now | Try it |
 |---|---|---|
-| A race always ends | Once the first car finishes, bot or player, the round ends on a clock: 30 s plus 10 s a lap after the first player's finish, and never more than 30 s beyond that after the first car's (2 laps: 80 s at most). Before, a room whose players never finished ran to a 10-minute deadline: of 30 measured tracks one ran 573 s and 10 of 360 cars never finished; now the longest is 264 s and every car finishes | Start a race with bots, put your phone down, and watch the round end |
+| A race always ends | Once the first car finishes, bot or player, the round ends on a clock: 30 s plus 10 s a lap after the first player's finish, and never more than 30 s beyond that after the first car's (2 laps: 80 s at most). Before, a room whose players never finished ran to a 10-minute deadline: of 30 measured tracks one ran 573 s and 10 of 360 cars never finished (9 stuck for good); now the longest is 283 s, and the 4 cars that did not finish were still driving when the clock ran out | Start a race with bots, put your phone down, and watch the round end |
 | You can see the end coming | From the first finish every unfinished TV tile shows "Race ends in 47 s", and every phone shows it under the lap ("Results in 47 s" once you have finished), in the final lap's yellow | Finish first and read your phone; or let a bot win and read your tile |
-| A slow car no longer falls into the same gap for ever | A phone left to the autopilot and the Easy bots now take a gap jump at the speed it is built for. A car that respawns three times in a row at the same spot is carried to the next gate instead of being put back a fourth time | Add Easy bots on a track with a gap jump (track seeds 4, 19 and 20 were the bad ones) |
+| A car no longer falls into the same gap for ever | A car that respawns three times in a row at the same spot is carried to the next gate instead of being put back a fourth time. (A phone left to the autopilot still comes to a long gap too slowly and falls in: it now loses about 25 s there instead of the rest of the race) | Put your phone down on a track with a long gap jump (track seeds 4, 19 and 20 were the bad ones) |
 | Going nowhere gets you put back | Ten seconds of holding the throttle without getting any further round the lap (the wrong way, circling, past a gate you missed) puts your car back on the road at the last gate, facing the right way. A car nobody is driving is left where it is | Turn round and drive the wrong way for ten seconds |
 | Bots never take your points | A player who does not finish is placed by how far they got, behind every finisher, and scores among the players only: the first player scores 25 even behind three bots (+5 only for finishing) | Let the bots beat you and read the results |
 
-Known gaps: a car can still lose 10 to 30 s at a gap jump before it is carried (br-654o.2.9.1). The race length is
-about 3 minutes to the first finish on every track length (141 to 227 s measured); the laps per track length are
+Known gaps: a car can still lose 20 to 30 s at a gap jump before it is carried, and a phone left to the autopilot
+on such a track can be cut off by the clock (br-654o.2.9.1). The race length is
+about 3 minutes to the first finish on every track length (150 to 227 s measured); the laps per track length are
 unchanged.

@@ -57,8 +57,6 @@ const SECOND: u64 = TICK_HZ as u64;
 pub const LOOK_AHEAD_S: f32 = 0.8;
 pub const MIN_LOOK_AHEAD_M: f32 = 6.0;
 pub const COOL_DOWN: f32 = 0.6;
-/// A car on a pace under 1 runs up to a gap leap at the plan's own speed from this far before it, m (br-654o.2.9).
-pub const LEAP_RUN_UP_M: f32 = 80.0;
 pub const STUCK_SPEED: f32 = 1.0;
 pub const STUCK_TICKS: u64 = 3 * SECOND;
 pub const HANDBACK_TICKS: u64 = SECOND / 4;
@@ -1164,30 +1162,7 @@ impl Autopilot {
             straight &= v >= plan.max_speed
         });
         self.straight = straight;
-        // A gap leap is built for a window of speeds, and a pace under 1 took the car under it: an idle seat's car (0.7)
-        // and an easy bot (0.8) fell into every gap they met, for the rest of the race (br-654o.2.9: seeds 4, 19 and 20).
-        // The pace does not slow the run-up: within LEAP_RUN_UP_M of a leap the car aims at the plan's own speed.
-        let mut leap = matches!(path.takeoff_at(start), RampCap::Leap(_));
-        let (mut c, mut gone) = (start, 0.0f32);
-        for _ in 0..n * 2 {
-            if leap {
-                break;
-            }
-            let next = path.next(c, takes);
-            let (p, q) = (path.at(c).0, path.at(next).0);
-            gone += libm::hypotf(q.0 - p.0, q.1 - p.1);
-            if gone > LEAP_RUN_UP_M {
-                break;
-            }
-            c = next;
-            leap = matches!(path.takeoff_at(c), RampCap::Leap(_));
-        }
-        let pace = if leap {
-            plan.scale.max(1.0)
-        } else {
-            plan.scale
-        };
-        let mut target_speed = cap * pace;
+        let mut target_speed = cap * plan.scale;
         if self.mode == Mode::CoolDown {
             target_speed *= COOL_DOWN;
         }

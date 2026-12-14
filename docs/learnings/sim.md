@@ -496,9 +496,11 @@ not feel targets.
 - **Measure a full grid, not one bot.** `jj finish` races 12 cars (three of them a player's car on the idle
   autopilot) over the bank's tracks and names every car that did not finish and where. One bot lapping alone
   (`bank.rs`) never showed any of this. `jj finish` starts its race at tick 0: do not use tick 0 as "unset".
-- **A pace under 1 must not scale a leap's take-off speed.** The autopilot multiplied its whole plan by the pace, so
-  idle seats (0.7) and easy bots (0.8) came to every gap under the window it is built for and fell in for the rest of
-  the race. Anything with a required speed (a leap) is exempt from the pace (`LEAP_RUN_UP_M`).
+- **The pace scales a leap's take-off speed too (open, br-654o.2.9.1).** The autopilot multiplies its whole plan by
+  the pace, so an idle seat's car (0.7) comes to a long gap under the window it is built for and falls in. Lifting the
+  pace on the run-up fixed that three different ways and each time flipped the host's skill-order fixture
+  (`bots_pick_up_and_use_items_and_pass_so_skill_decides_the_order`: 8 places a skill, strict order of the means),
+  even when only the idle seat's car changed. Run that test first after any change to how any car drives.
 - **A rule that waits for a seat can wait for ever.** "A bot's finish opens no window while a seat races" left a room
   whose seats were stuck running to the deadline (10 minutes on an epic track). Every such rule needs a bound that
   does not depend on a player doing something: the round now ends the window plus 30 s after the first car.

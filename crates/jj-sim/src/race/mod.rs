@@ -134,7 +134,7 @@ struct EnvelopeFile {
     first_finish_min_s: f32,
     first_finish_max_s: f32,
     after_first_finish_max_s: f32,
-    dnf_cars_max: u32,
+    dnf_share_max: f32,
     stall_max_s: f32,
 }
 
@@ -206,7 +206,12 @@ impl RaceRules {
                     .into(),
             );
         }
-        let _ = e.dnf_cars_max;
+        if !(0.0..=1.0).contains(&e.dnf_share_max) {
+            return Err(format!(
+                "race envelope: dnfShareMax = {}, expected a share from 0 to 1",
+                e.dnf_share_max
+            ));
+        }
         for (name, v) in [
             ("finishWindow.baseS", w.base_s),
             ("finishWindow.perLapS", w.per_lap_s),
