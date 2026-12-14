@@ -115,6 +115,7 @@ fn state_samples() -> Vec<(&'static str, StateMessage)> {
                     tick: Tick(7_200),
                     derby: None,
                     missed: None,
+                    gap: None,
                 },
             }),
         ),
@@ -131,6 +132,7 @@ fn state_samples() -> Vec<(&'static str, StateMessage)> {
                     tick: Tick(9),
                     derby: None,
                     missed: None,
+                    gap: None,
                 },
             }),
         ),
@@ -155,6 +157,7 @@ fn state_samples() -> Vec<(&'static str, StateMessage)> {
                         hit_what: crate::state::derby_hit::DOOR,
                     }),
                     missed: None,
+                    gap: None,
                 },
             }),
         ),
@@ -171,6 +174,11 @@ fn state_samples() -> Vec<(&'static str, StateMessage)> {
                     tick: Tick(8_400),
                     derby: None,
                     missed: Some(150),
+                    gap: Some(Gap {
+                        m: 12,
+                        number: 7,
+                        ahead: true,
+                    }),
                 },
             }),
         ),
@@ -356,6 +364,11 @@ fn host_samples() -> Vec<HostCmd> {
             flyover_left_ms: None,
         }),
         HostCmd::Practice { on: true },
+        HostCmd::RaceCall(RaceCall::Place {
+            place: 3,
+            was: 4,
+            other: Some(7),
+        }),
     ]
 }
 
@@ -377,9 +390,10 @@ fn host_variant(c: &HostCmd) -> &'static str {
         HostCmd::Takedown { .. } => "takedown",
         HostCmd::Between(_) => "between",
         HostCmd::Practice { .. } => "practice",
+        HostCmd::RaceCall(_) => "race-call",
     }
 }
-const HOST_VARIANTS: [&str; 16] = [
+const HOST_VARIANTS: [&str; 17] = [
     "welcome",
     "claim-rejected",
     "action-result",
@@ -396,6 +410,7 @@ const HOST_VARIANTS: [&str; 16] = [
     "takedown",
     "between",
     "practice",
+    "race-call",
 ];
 
 /// Extra goldens for the outcome and rejection enums inside `ActionResult` and `ClaimRejected`.
@@ -492,6 +507,15 @@ fn host_detail_samples() -> Vec<(&'static str, HostCmd)> {
         HostCmd::Inventory(Inventory {
             front: Some(ItemId::Sanga),
             back: None,
+        }),
+    ));
+    samples.push(("race-call-final-lap", HostCmd::RaceCall(RaceCall::FinalLap)));
+    samples.push((
+        "race-call-place-lost",
+        HostCmd::RaceCall(RaceCall::Place {
+            place: 5,
+            was: 3,
+            other: None,
         }),
     ));
     samples
@@ -750,6 +774,17 @@ fn event_samples() -> Vec<SimEvent> {
             victim: 5,
             item: ItemId::Pie,
         },
+        SimEvent::FinalLap {
+            car: 1,
+            seat: SeatId(1),
+        },
+        SimEvent::PlaceChanged {
+            car: 1,
+            seat: SeatId(1),
+            place: 1,
+            was: 2,
+            other: Some(4),
+        },
     ]
 }
 
@@ -916,7 +951,7 @@ fn every_variant_has_a_golden() {
     assert_eq!(ui_samples().len(), 15, "every UiCommand variant");
     assert_eq!(
         event_samples().len(),
-        19,
+        21,
         "every SimEvent variant, plus extra episode shapes"
     );
 }

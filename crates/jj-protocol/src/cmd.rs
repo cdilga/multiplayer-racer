@@ -15,8 +15,8 @@ use crate::DecodeError;
 /// The version byte in front of every command. 2: `InputThresholds` lost `launch_reverse_delay_ms` (R127, instant reverse).
 /// 3: `HostCmd::StartLaunch` (R127 gated start). 4: `InputThresholds` lost the `drift_*` fields (R128, no drift input).
 /// 5: `HostCmd::Takedown` (R134, P1-FL19). 6: `ControllerCmd::Vote`, `HostCmd::Between` (br-qw28). 7: `Practice` both ways
-/// (P1-C10).
-pub const CMD_VERSION: u8 = 7;
+/// (P1-C10). 8: `HostCmd::RaceCall` (br-654o.2: the final lap, a place won or lost).
+pub const CMD_VERSION: u8 = 8;
 
 /// First- or third-person camera for the seat's tile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -314,6 +314,25 @@ pub enum HostCmd {
     /// host ends it (the next round's countdown, or practice refused outside a running round).
     Practice {
         on: bool,
+    },
+    /// br-654o.2: what the race just did to this seat (its last lap began, a place won or lost): the phone toasts it and
+    /// buzzes, as the seat's TV tile calls it out.
+    RaceCall(RaceCall),
+}
+
+/// A race fact worth a callout on a seat's phone (br-654o.2.4, br-654o.2.5). The TV gets the same facts as
+/// `SimEvent::FinalLap` and `SimEvent::PlaceChanged`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "arbitrary"), derive(arbitrary::Arbitrary))]
+pub enum RaceCall {
+    /// The seat's car started its last lap (never sent in a one-lap race).
+    FinalLap,
+    /// The seat's car holds `place` (1-based) where it last held `was`, and has held it for the host's hold-off. `other`:
+    /// the number worn by the car it passed (a place won) or that passed it (a place lost), when one car explains it.
+    Place {
+        place: u16,
+        was: u16,
+        other: Option<u16>,
     },
 }
 

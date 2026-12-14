@@ -10,8 +10,11 @@
 //   &ready=1                            this seat is Ready
 //   &name=<text>                        the player's name
 //   &pause=Host|HostHidden|RenderLost|Fault   why host-paused holds the race (the HUD's PauseReason; default Host)
+//   &lap=<n>&lead=1                    racing: the lap of three (default 2; 3 is the final lap), and leading the race
+//   &call=final|lead|up|down           racing: a race call's toast (br-654o.2), as the host sends it
 import { seatColor } from '../../../shared/ui';
 import type { Phase, Session } from './session';
+import { FINAL_LAP_WORDS, placeWords } from '../../../shared/src/race';
 
 const PHASES: Phase[] = ['finding', 'no-such-room', 'room-ended', 'preview-expired', 'connecting', 'finding-relay', 'no-route', 'ready-to-join', 'joining', 'playing', 'reconnecting', 'host-gone', 'host-paused', 'another-tab', 'update-needed'];
 
@@ -39,7 +42,27 @@ export function applyState(session: Session, p: URLSearchParams): void {
     session.isReady = p.get('ready') === '1';
     // The launch's cooldown, 0 (ready) to 1 (just launched), so the pod's cooling look can be drawn (P1-FL14).
     if (p.has('cool')) session.launchCooldownFixture = Math.min(1, Math.max(0, Number(p.get('cool')) || 0));
-    session.hud = { position: round === 'racing' ? 3 : null, lap: round === 'racing' ? [2, 3] : null, boost: Number.parseInt(p.get('boost') ?? '0', 10), pause: phase === 'host-paused' ? (p.get('pause') ?? 'Host') : null, derby: null, missed: p.has('missed') ? Number(p.get('missed')) & 255 : null };
+    // br-654o.2: the countdown of a three-lap race (the HUD's lap 0 of 3, ten seconds on the clock); racing on lap
+    // `lap` of 3 (default 2), 12 m behind #5 (or with `lead=1`, first and 8 m ahead of #5).
+    const lap = Math.max(1, Number.parseInt(p.get('lap') ?? '2', 10) || 2);
+    const lead = p.get('lead') === '1';
+    if (round === 'countdown') {
+      session.countdownMs = 10_000;
+      session.countdownAt = performance.now();
+    }
+    session.hud = {
+      position: round === 'racing' ? (lead ? 1 : 3) : null,
+      lap: round === 'racing' ? [lap, 3] : round === 'countdown' ? [0, 3] : null,
+      boost: Number.parseInt(p.get('boost') ?? '0', 10),
+      pause: phase === 'host-paused' ? (p.get('pause') ?? 'Host') : null,
+      derby: null,
+      missed: p.has('missed') ? Number(p.get('missed')) & 255 : null,
+      gap: round === 'racing' ? { m: lead ? 8 : 12, number: 5, ahead: !lead } : null,
+    };
   }
   session.onChange();
+  // br-654o.2.4/.2.5: a race call as the host sends it, once the driving screen is up.
+  const call = p.get('call');
+  const words = call === 'final' ? FINAL_LAP_WORDS : call === 'lead' ? placeWords(1, 2, 5, true) : call === 'up' ? placeWords(3, 4, 5, true) : call === 'down' ? placeWords(4, 3, 7, true) : null;
+  if (words) setTimeout(() => session.onRaceCall(words), 400);
 }

@@ -249,6 +249,25 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-finished .wreck-back sup { font-size: .6em; vertical-align: .45em; }
 @media (prefers-reduced-motion: reduce) { .cd-num { animation: none; } }
 .hud-tr[hidden] { display: none; }
+/* br-654o.2: the race in one line before the lights, the seat's race call (final lap, a place won or lost, the lead)
+   in the tile's own lane under the name row, the gap to the next car under the place pill, and the last lap's pill. */
+.hud-tr[data-final] { background: var(--c-saffron); }
+.hud-gap { position: absolute; right: calc(var(--hud) * .55); top: calc(var(--hud) * 2.35); padding: .1em .55em .15em; background: var(--c-ink); color: var(--c-paper); border-radius: calc(var(--hud) * .25); font-size: calc(var(--hud) * .8); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.hud-gap[hidden], .hud-plan[hidden], .hud-call[hidden] { display: none; }
+.hud-plan { position: absolute; left: 50%; top: calc(var(--hud) * 2.7); transform: translateX(-50%) rotate(-1.5deg); width: max-content; max-width: 92%; box-sizing: border-box; padding: .25em .7em .3em; text-align: center; background: var(--c-paper); color: var(--c-ink); border: .12em solid var(--c-ink); border-radius: .3em; box-shadow: 0 .2em 0 var(--c-ink); font-size: calc(var(--hud) * .9); font-style: italic; line-height: 1.1; text-transform: uppercase; }
+.hud-call { position: absolute; left: 50%; top: calc(var(--hud) * 2.5); transform: translateX(-50%) rotate(-2deg); z-index: 4; width: max-content; max-width: 94%; box-sizing: border-box; padding: .12em .5em .18em; text-align: center; white-space: nowrap; border: .1em solid var(--c-ink); border-radius: .22em; box-shadow: 0 .14em 0 var(--c-ink); font-size: calc(var(--hud) * 1.5); line-height: 1; background: #2fbf71; color: #0d2416; }
+.hud-call b { display: block; font-style: italic; text-transform: uppercase; }
+.hud-call small { display: block; margin-top: .15em; font: 800 .5em/1.1 var(--font-body); letter-spacing: .02em; }
+.hud-call small:empty { display: none; }
+.hud-call[data-tone=lead] { font-size: calc(var(--hud) * 1.9); background: var(--c-saffron); color: var(--c-ink); }
+.hud-call[data-tone=final] { font-size: calc(var(--hud) * 1.9); background: var(--c-ink); color: var(--c-paper); border-color: var(--c-saffron); }
+.hud-call[data-tone=down] { font-size: calc(var(--hud) * 1.3); background: var(--c-danger); color: var(--c-white); }
+.hud-call.pop { animation: race-call-pop .4s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes race-call-pop { from { transform: translateX(-50%) rotate(-2deg) scale(.4); opacity: 0; } }
+.hud-tile:has(.hud-call:not([hidden])) .hud-prompt:not(.card):not(.quiet), .hud-tile:has(.hud-plan:not([hidden])) .hud-prompt:not(.card):not(.quiet) { visibility: hidden; }
+.hud-tile.compact .hud-gap { top: calc(var(--hud) * 1.95); right: calc(var(--hud) * .3); font-size: calc(var(--hud) * .7); }
+@media (prefers-reduced-motion: reduce) { .hud-call.pop { animation: none; } }
+:root[data-motion="reduced"] .hud-call.pop { animation: none; }
 /* br-bhkz.2: the derby's car from above (each zone toned by its health) under the place pill, and what the latest hit
    earned, popped beside it. */
 .hud-derby { z-index: 3; position: absolute; right: calc(var(--hud) * .55); top: calc(var(--hud) * 2.45); display: flex; flex-direction: row-reverse; align-items: flex-start; gap: calc(var(--hud) * .4); pointer-events: none; }

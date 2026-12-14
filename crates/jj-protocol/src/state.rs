@@ -21,7 +21,8 @@ pub const HUD_UPDATE: u8 = 0x20;
 /// 2: the HUD's derby facts (P1-S10).
 /// 3: the HUD's missed gate (br-8h3u.18).
 /// 4: the derby HUD's car health and latest scoring hit (br-bhkz.2).
-pub const STATE_MINOR: u8 = 4;
+/// 5: the HUD's gap to the next car, and the race's laps during the countdown (br-654o.2).
+pub const STATE_MINOR: u8 = 5;
 pub const BATCH_HEADER_LEN: usize = 7;
 pub const RECORD_LEN: usize = 13;
 /// The `count` field is a `u8`; more sources split into more batches (never truncated).
@@ -228,7 +229,8 @@ pub enum PauseReason {
 pub struct Hud {
     /// Race position, 1-based; `None` outside a race.
     pub position: Option<u32>,
-    /// `(current, total)` laps; `None` outside a race. `current > total` once the car has finished.
+    /// `(current, total)` laps; `None` outside a race. `current > total` once the car has finished. `current` is 0
+    /// during a race's countdown (br-654o.2.1): the phone says how many laps the race is before the lights.
     pub lap: Option<(u16, u16)>,
     /// Boost meter, 0..=255 for empty..full.
     pub boost: u8,
@@ -241,6 +243,20 @@ pub struct Hud {
     /// The car missed a gate and must go back (br-8h3u.18): the way to it, as a bearing from the car's heading in
     /// 1/256ths of a turn clockwise seen from above (0 straight ahead, 64 right, 128 behind, 192 left). `None`: on course.
     pub missed: Option<u8>,
+    /// The gap to the next car while racing (br-654o.2.5): the car ahead, or for the leader the car behind.
+    pub gap: Option<Gap>,
+}
+
+/// How far a seat's car is from the next one in the standings (br-654o.2.5), along the course.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "arbitrary"), derive(arbitrary::Arbitrary))]
+pub struct Gap {
+    /// Whole metres of legal progress between the two cars.
+    pub m: u16,
+    /// The number the other car wears on the TV (a seat's number, or a bot's after the seats').
+    pub number: u16,
+    /// The other car is ahead (this car is chasing it); `false`: this car leads and the other is the car behind.
+    pub ahead: bool,
 }
 
 /// A seat's derby standing on its phone (P1-S10, master §10.12): raw points, rank and the round's game time left.

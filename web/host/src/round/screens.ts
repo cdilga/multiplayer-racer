@@ -6,6 +6,7 @@
 // stays legible and never cap, scroll or page (fit.ts). Copy says room and round, never game (R112).
 import { set as setRule } from './rules';
 import { DERBY_TIPS } from '../../../shared/src/derby';
+import { racePlan } from '../../../shared/src/race';
 import roster from '../../../shared/src/roster.json' with { type: 'json' };
 import { controlsCard, installBrushSkins, paintKit, paperQrCard, paperQrSvg, tokenData } from '../../../shared/ui';
 import { controlsData, localView, sourceOf } from '../input/controls-data';
@@ -416,11 +417,12 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     const word = prep ? 'Get set…' : String(n);
     // br-bhkz.2: a derby's countdown says how to win (owner 2026-11-17: the winning strategy wasn't clear).
     const derby = room.mode === 'derby';
-    const key = `cd:${word}:${derby}`;
+    const key = `cd:${word}:${derby}:${room.laps}`;
     if (shown === key) return;
     shown = key;
     relayout = null;
-    const tips = derby ? `<ul class="cd-tips" data-derby-tips>${DERBY_TIPS.map((t) => `<li>${t}</li>`).join('')}</ul>` : '';
+    // br-654o.2.1: a race's countdown says the race in one line (each tile says it too, for a player watching their own).
+    const tips = derby ? `<ul class="cd-tips" data-derby-tips>${DERBY_TIPS.map((t) => `<li>${t}</li>`).join('')}</ul>` : room.laps > 0 ? `<ul class="cd-tips" data-race-plan><li>${racePlan(room.laps)}</li></ul>` : '';
     screen.innerHTML = `<div class="countdown ${prep ? 'prep' : ''}" data-screen="countdown" data-count="${prep ? '' : n}"><span class="display cd-num" key="${word}">${word}</span>${tips}</div>`;
   };
   const go = () => {

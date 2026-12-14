@@ -32,6 +32,7 @@ import { rosterProfiles } from './render/vehicles/registry';
 import { World } from './render/world';
 import { LANDING_SHOWN_MS, landingCallout, type LandingTier } from '../../shared/src/landing';
 import { TAKEDOWN_SHOWN_MS } from '../../shared/src/takedown';
+import { FINAL_LAP_WORDS, placeWords } from '../../shared/src/race';
 import { itemCallout } from './ui/item-callouts';
 import { mountNameplates } from './identity/nameplates';
 import { mountOverviewUi } from './ui/overview/band';
@@ -184,6 +185,9 @@ async function boot(): Promise<void> {
     /** Cars showing a gated-start callout now, and every callout put up (car, outcome), oldest first (R127). */
     launchCallouts: () => world.launchCallouts.active(),
     launchCalloutsShown: () => world.launchCallouts.shown.slice(),
+    /** br-654o.2: the race calls showing on tiles now (seat, tone, words), and every one put up, oldest first. */
+    raceCalls: () => roundScreens?.hud.raceCalls() ?? [],
+    raceCallsShown: () => roundScreens?.hud.raceCallsShown() ?? [],
     /** Cars being pointed back to a gate they missed now (car, gate x/y/z), and every one so far (br-8h3u.18). */
     missedGates: () => world.missedGates.active(),
     missedGatesShown: () => world.missedGates.shown.slice(),
@@ -348,6 +352,11 @@ async function boot(): Promise<void> {
       // Takedowns (R134, P1-FL19): over the car that wrecked or spun another (its boost just filled).
       const td = (e as { Takedown?: { attacker: number } }).Takedown;
       if (td) world.launchCallouts.pop(td.attacker, 'Takedown', TAKEDOWN_SHOWN_MS);
+      // br-654o.2: the seat's race calls (its last lap, a place won or lost, the lead), in its tile's own lane.
+      const fl = (e as { FinalLap?: { seat: number } }).FinalLap;
+      if (fl) roundScreens?.hud.raceCall(fl.seat, FINAL_LAP_WORDS);
+      const pc = (e as { PlaceChanged?: { seat: number; place: number; was: number; other: number | null } }).PlaceChanged;
+      if (pc) roundScreens?.hud.raceCall(pc.seat, placeWords(pc.place, pc.was, pc.other === null ? null : (world.vehicles?.numberOf(pc.other) ?? null)));
       // br-pz5a.3: every weapon use and hit, called out over the cars (who hit whom with what) with its burst.
       itemCallout(e as Record<string, unknown>, { callouts: world.launchCallouts, fx: () => world.vehicles?.fx, numberOf: (car) => world.vehicles?.numberOf(car) ?? car });
       // br-8h3u.18: a car that missed a gate is pointed back to it until it takes it (or the race ends).

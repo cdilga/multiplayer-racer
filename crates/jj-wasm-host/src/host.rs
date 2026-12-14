@@ -259,6 +259,8 @@ pub struct Host {
     seen_item_hits: usize,
     /// How many of the sim's shield refusals have gone to the TV (br-654o.1.2.1).
     seen_item_shielded: usize,
+    /// br-654o.2.5: each seat's place as last called out, and the hold-off's clocks.
+    place_calls: calls::PlaceCalls,
     /// br-bhkz.3: the life each car was last handed its derby spawn item for (one try per life).
     spawn_items: BTreeMap<u32, u32>,
     /// br-bhkz.2: how much of the derby ledger's score events has been read, and each car's latest scoring hit.
@@ -454,6 +456,7 @@ impl Host {
             seen_item_events: 0,
             seen_item_hits: 0,
             seen_item_shielded: 0,
+            place_calls: calls::PlaceCalls::default(),
             spawn_items: BTreeMap::new(),
             seen_derby_events: 0,
             derby_hits: BTreeMap::new(),
@@ -746,6 +749,15 @@ impl Host {
                     };
                     (position, Some((lap as u16, race.laps as u16)))
                 }
+                // br-654o.2.1: before the lights of a race the phone says how many laps it is (lap 0 of them).
+                None if !self.round.derby_now
+                    && self.phase() == jj_session::director::Phase::Countdown =>
+                {
+                    (
+                        None,
+                        Some((0, self.laps_now().min(u32::from(u16::MAX)) as u16)),
+                    )
+                }
                 None => (None, None),
             };
             // P1-S10: in a derby round the seat's raw points, rank and the round's game time left.
@@ -780,6 +792,8 @@ impl Host {
                 tick: Tick(tick),
                 derby,
                 missed,
+                // br-654o.2.5: how far the next car is.
+                gap: car.and_then(|c| self.hud_gap(c.0)),
             };
             out.push(SimToMain::Outbound {
                 endpoint,
@@ -970,6 +984,11 @@ impl Host {
             h.after_step(&self.sim, false);
         }
         self.collect_race_events();
+        // br-654o.2.5: places won and lost, at the HUD's beat.
+        let now = self.sim.tick();
+        if now.is_multiple_of(HUD_EVERY_TICKS) {
+            self.collect_place_calls(now);
+        }
         self.collect_utility_events();
         self.collect_damage_events();
         self.collect_derby_hits();
@@ -2080,6 +2099,11 @@ impl Host {
                             lap: laps as u16,
                         });
                     }
+                    // br-654o.2.4: one lap to go (a one-lap race is its last lap from the lights).
+                    let total = self.sim.race().laps;
+                    if total > 1 && laps + 1 == total && !self.round.derby_now {
+                        self.call_final_lap(car);
+                    }
                 }
                 Event::Finished { car } => {
                     if let Some(seat) = self.seat_of_car(car) {
@@ -2402,6 +2426,7 @@ impl Writer<'_> {
 }
 
 mod between;
+mod calls;
 mod items;
 mod practice;
 mod prompts;

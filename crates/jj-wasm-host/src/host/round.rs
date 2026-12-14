@@ -238,7 +238,7 @@ impl Host {
 
     /// The room view's laps: the running race's own count (a change mid-race is for the next round), else the next race's,
     /// else the current map's.
-    fn laps_now(&self) -> u32 {
+    pub(super) fn laps_now(&self) -> u32 {
         let race = self.sim.race();
         if race.started_at.is_some() && !self.round.derby_now && self.round.round.is_some() {
             return race.laps;
@@ -515,6 +515,7 @@ impl Host {
         self.seen_item_events = 0;
         self.seen_item_hits = 0;
         self.seen_item_shielded = 0;
+        self.place_calls.clear();
         self.spawn_items.clear();
         self.seen_derby_events = 0;
         self.derby_hits.clear();
@@ -830,6 +831,9 @@ impl Host {
                     "roundCar": round_car,
                     "laps": race.map(|r| r.laps),
                     "position": car.and_then(|c| order.iter().position(|&o| o == c)).map(|p| p + 1),
+                    // br-654o.2.5: how far the next car is along the course (m): the car ahead, or for the leader the
+                    // car behind (`ahead` false). Null outside a running race, once finished, or alone.
+                    "gap": car.filter(|_| practice.is_none()).and_then(|c| self.race_gap(c)).map(|(m, other, ahead)| serde_json::json!({ "m": m, "car": other, "ahead": ahead })),
                     "boost": car.and_then(|c| self.sim.action_state(CarId(c))).map(|a| (a.boost.clamp(0.0, 1.0) * 255.0).round() as u8),
                     "finished": race.and_then(|r| r.finished_at).is_some(),
                     // P1-S10: in a derby round, the seat's raw points and rank (ties share).

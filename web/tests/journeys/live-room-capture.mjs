@@ -6,6 +6,10 @@
 // (`refused`), a place won or lost, a lap, the final lap, a missed gate and the way back, a finish, the results, a derby
 // hit, and a phone's car nearing a fork, bridge, jump or loop. Each kind is stilled a few times (JJ_LIVE_PER) and then
 // left alone: the phones of ours it involves, their seats' TV tiles at the TV's own pixels, or the whole TV.
+// br-654o.2: the race's own calls are facts too, as the host makes them (after its hold-off): `call:final-lap`,
+// `call:up` (a place won), `call:down` (a place lost) and `call:lead`, from the room's FinalLap and PlaceChanged events.
+// The raw place swaps the room view shows (`overtake`, `passed`) are counted and no longer stilled: most are undone
+// inside the hold-off's second and are never called. The countdown's stills show the race's plan line.
 //
 // The watcher pauses the sim's clock the moment a fact it will still arrives, the script freezes the host page's own
 // clock (Playwright's page clock, so callouts and effects timed by the page don't run out), and both go on once the
@@ -54,7 +58,7 @@ const DROPPED = new Set(['esky', 'pie']);
 /** Track features a first-timer has to read: stilled as one of our cars comes up to each. */
 const FEATURES = ['fork', 'bridge', 'jump', 'loop', 'creek-dip', 'whoops'];
 /** Facts the watcher pauses the clock for (the script lets it go after its stills, or at once if it takes none). */
-const PAUSE_FOR = '^(used:|hit:|refused|inventory|overtake|passed|lap|final-lap|finished|missed-gate|back-on-course|takedown|wrecked|landed:Crash|derby-hit|near:|results|later:|phase:(Countdown|Running|Intermission))';
+const PAUSE_FOR = '^(used:|hit:|refused|inventory|call:|lap$|finished|missed-gate|back-on-course|takedown|wrecked|landed:Crash|derby-hit|near:|results|later:|phase:(Countdown|Running|Intermission))';
 const TICKS_PER_S = 60;
 const SKIP = process.env.JJ_LIVE_SKIP ? new RegExp(process.env.JJ_LIVE_SKIP) : null;
 
@@ -105,6 +109,8 @@ function watchRoom({ features: kinds, pauseFor }) {
       else if (name === 'ItemShielded') fire('refused', { by: d.by, victim: d.victim, item: d.item });
       else if (name === 'Landed') fire(`landed:${d.tier}`, { car: d.car });
       else if (name === 'StartLaunch') fire(`launch:${d.outcome}`, { seat: d.seat });
+      else if (name === 'FinalLap') fire('call:final-lap', { seat: d.seat, car: d.car });
+      else if (name === 'PlaceChanged') fire(`call:${d.place === 1 ? 'lead' : d.place < d.was ? 'up' : 'down'}`, { seat: d.seat, car: d.car, place: d.place, was: d.was, other: d.other });
       else if (NAMES[name]) fire(NAMES[name], { car: d.car ?? d.attacker ?? null, seat: d.seat ?? null });
     }
     for (const s of v.seats) {
@@ -224,7 +230,7 @@ async function round(mode, seed) {
       const e = document.querySelector(sel);
       return e && !e.hidden && e.getClientRects().length ? e.innerText.replace(/\s+/g, ' ').trim() : null;
     };
-    return { toast: text('[data-hud=item-toast]'), chip: text('[data-hud=item]'), pos: text('[data-hud=pos]'), buff: text('[data-hud=buff]') };
+    return { toast: text('[data-hud=item-toast]'), chip: text('[data-hud=item]'), pos: text('[data-hud=pos]'), buff: text('[data-hud=buff]'), lap: text('[data-hud=lap]'), gap: text('[data-hud=gap]'), banner: text('[data-round-banner]') };
   });
   /** One still job: the phones of `who` at once, then (queued, with the clock paused) their TV tiles and the whole
    *  TV when `tv`. The clock runs again once no job is left. */
@@ -292,12 +298,12 @@ async function round(mode, seed) {
       const p = phones.find((x) => x.seat === f.seat);
       if (p && (f.inventory.front || f.inventory.back) && take(kind, PER)) still('drawn', f, [p], false);
     } else {
-      const limits = { overtake: PER, passed: PER, lap: 1, 'final-lap': PER, finished: PER, 'missed-gate': PER, 'back-on-course': PER, takedown: 1, wrecked: PER, 'landed:Crash': PER, 'derby-hit': PER + 1, 'idle-cue': 1, results: 1 };
+      const limits = { 'call:final-lap': PER, 'call:up': PER, 'call:down': PER, 'call:lead': PER, lap: 1, finished: PER, 'missed-gate': PER, 'back-on-course': PER, takedown: 1, wrecked: PER, 'landed:Crash': PER, 'derby-hit': PER + 1, 'idle-cue': 1, results: 1 };
       if (kind.startsWith('near:')) limits[kind] = PER;
       if (kind in limits && take(kind, limits[kind])) {
         const who = kind === 'results' ? phones : involved(f);
         // A bot's own fall or wreck is only worth the whole TV; ours get the tile and the phone too.
-        still(kind, f, who, who.length === 0 || /^(results|finished|final-lap)/.test(kind));
+        still(kind, f, who, who.length === 0 || /^(results|finished|call:final-lap|call:lead)/.test(kind));
         if (kind === 'missed-gate' || kind === 'landed:Crash' || kind === 'wrecked') later(1500, `${kind}-after`, bare(f));
       }
     }

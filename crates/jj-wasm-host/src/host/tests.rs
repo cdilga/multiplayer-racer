@@ -6042,3 +6042,247 @@ fn a_weapon_use_and_its_hit_reach_the_tv_and_both_phones() {
         "the shield refuses the second thong, once, and nothing lands: {second:?}"
     );
 }
+
+/// br-654o.2.1, .2.4, .2.5 (owner 2026-12-14: "a clear way to have fun in races"): a race tells a seat's TV tile and its
+/// phone what is going on. Before the lights the phone's HUD carries the race's laps; the last lap starting is one event
+/// and one phone call; every place call is a place the car really holds, follows on from the last one called, obeys the
+/// hold-off, and reaches the phone with the number the other car wears; and the gap to the next car is in the HUD and the
+/// room view.
+#[test]
+fn a_race_tells_the_tile_and_the_phone_its_laps_the_final_lap_each_place_held_and_the_gap() {
+    use jj_protocol::abi::SimEvent;
+    use jj_protocol::cmd::RaceCall;
+    use jj_protocol::state::HudUpdate;
+    use jj_session::director::Phase;
+    let mut h = Host::new(&init()).unwrap();
+    let ui = |ui: UiCommand| {
+        MainToSim::Ui {
+            command: CommandId(1),
+            ui,
+        }
+        .encode()
+    };
+    h.handle(&ui(UiCommand::SetLaps { laps: 2 })).unwrap();
+    h.handle(&ui(UiCommand::SetBots { n: 6 })).unwrap();
+    for (i, skill) in [0u8, 0, 1, 1, 2, 2].into_iter().enumerate() {
+        h.handle(&ui(UiCommand::SetBotSkill {
+            id: i as u32,
+            skill,
+        }))
+        .unwrap();
+    }
+    for c in [
+        ControllerCmd::Hello {
+            protocol: PROTOCOL_VERSION,
+            build: BuildId("t".into()),
+            endpoint: EndpointId("p1".into()),
+            resume: Some("s".into()),
+        },
+        ControllerCmd::Claim {
+            request: RequestId(1),
+            name: "Ava".into(),
+        },
+    ] {
+        h.handle(&net("p1", Channel::Cmd, c.encode())).unwrap();
+    }
+    for _ in 0..4 {
+        h.step_one();
+    }
+    h.handle(&ui(UiCommand::StartRound)).unwrap();
+    let place_of = |h: &Host, car: u32| {
+        h.sim
+            .race()
+            .standings()
+            .iter()
+            .position(|r| r.car == car)
+            .map(|p| p as u32 + 1)
+    };
+    let mut countdown_laps = Vec::new();
+    let mut finals = Vec::new();
+    // Each place call: the tick, (place, was, other car), and the place the car held when it was popped.
+    let mut places: Vec<(u64, (u32, u32, Option<u32>), Option<u32>)> = Vec::new();
+    let mut phone = Vec::new();
+    let mut hud_gaps = Vec::new();
+    let mut room_gaps = 0;
+    let mut guard = 0u64;
+    let mut sunk = false;
+    while h.phase() != Phase::Intermission {
+        h.step_one();
+        guard += 1;
+        assert!(guard < 600 * 120, "the race ends");
+        let (phase, tick) = (h.phase(), h.sim.tick());
+        // The race is set up to change the seat's place both ways. The seat's car runs on the autopilot at full pace
+        // (the idle autopilot would crawl). The bots crawl for 20 s, so it passes them; then they run at full pace
+        // while the seat's car is wrecked every second and a quarter until it is last.
+        if let Some(go) = h.sim.race().started_at.filter(|_| phase == Phase::Running) {
+            let t = tick - go;
+            let mine = h.inputs.values().find_map(|i| i.car).unwrap();
+            if t == 1 {
+                h.sim.set_autopilot(mine, true);
+            }
+            if h.sim.bot_pace(mine) != Some(1000) {
+                h.sim.set_bot_pace(mine, 1000);
+            }
+            let bots = h.round.bot_cars.clone();
+            if t == 1 || t == 20 * 120 {
+                for &bot in &bots {
+                    h.sim.set_bot_pace(bot, if t == 1 { 300 } else { 1000 });
+                }
+            }
+            let last = place_of(&h, mine.0) == Some(bots.len() as u32 + 1);
+            if (20 * 120..120 * 120).contains(&t) && t.is_multiple_of(150) && !last && !sunk {
+                h.sim.wreck(mine);
+            } else if t > 20 * 120 && last {
+                sunk = true;
+            }
+        }
+        while let Some(m) = h.next_message() {
+            match m {
+                SimToMain::Events { batch } => {
+                    for e in batch {
+                        match e {
+                            SimEvent::FinalLap { car, seat } => {
+                                finals.push((car, seat, h.sim.race().laps_completed(car)));
+                            }
+                            SimEvent::PlaceChanged {
+                                car,
+                                place,
+                                was,
+                                other,
+                                ..
+                            } => places.push((tick, (place, was, other), place_of(&h, car))),
+                            _ => {}
+                        }
+                    }
+                }
+                SimToMain::Outbound {
+                    channel: Channel::Cmd,
+                    bytes,
+                    ..
+                } => {
+                    if let Ok(HostCmd::RaceCall(call)) = HostCmd::decode(&bytes) {
+                        phone.push(call);
+                    }
+                }
+                SimToMain::Outbound {
+                    channel: Channel::State,
+                    bytes,
+                    ..
+                } => {
+                    let hud = HudUpdate::decode(&bytes).unwrap().hud;
+                    if phase == Phase::Countdown {
+                        countdown_laps.push((hud.position, hud.lap));
+                    }
+                    hud_gaps.extend(hud.gap);
+                }
+                _ => {}
+            }
+        }
+        // Once a second while racing: the room view's gap is the next car in the standings and how far it is.
+        if phase == Phase::Running && tick.is_multiple_of(120) {
+            let room: serde_json::Value = serde_json::from_str(&h.room_json()).unwrap();
+            let seat = &room["seats"][0];
+            let car = seat["car"].as_u64().unwrap() as u32;
+            let order = h.sim.race().standings();
+            let at = order.iter().position(|r| r.car == car).unwrap();
+            if seat["gap"].is_null() {
+                continue;
+            }
+            room_gaps += 1;
+            let other = if at > 0 { order[at - 1] } else { order[1] };
+            assert_eq!(seat["gap"]["car"], other.car, "the next car: {seat}");
+            assert_eq!(seat["gap"]["ahead"], at > 0);
+            assert_eq!(
+                seat["gap"]["m"].as_u64().unwrap(),
+                (other.progress_m - order[at].progress_m).abs().round() as u64
+            );
+        }
+    }
+    let seat = h.seats.seats().next().unwrap().id;
+    let car = h.inputs[&seat].car.unwrap().0;
+    // The start: every HUD of the countdown carries the laps and no place.
+    assert!(!countdown_laps.is_empty(), "the countdown sends HUDs");
+    assert!(
+        countdown_laps.iter().all(|&l| l == (None, Some((0, 2)))),
+        "lap 0 of 2 before the lights: {countdown_laps:?}"
+    );
+    // The final lap: once, as the first lap of two ends, on the TV and the phone.
+    assert_eq!(finals, [(car, seat, 1)], "one FINAL LAP for the seat's car");
+    assert_eq!(
+        phone.iter().filter(|c| **c == RaceCall::FinalLap).count(),
+        1,
+        "the phone hears it once: {phone:?}"
+    );
+    // Places: each call is the place held then, follows the last one called, and obeys the hold-off.
+    assert!(!places.is_empty(), "a seat among six bots changes place");
+    let go = h.sim.race().started_at.unwrap();
+    for (k, &(tick, (place, was, other), held)) in places.iter().enumerate() {
+        assert_eq!(
+            held,
+            Some(place),
+            "call {k}: the car holds the place called"
+        );
+        assert_ne!(place, was, "call {k}: a change");
+        assert_ne!(other, Some(car));
+        assert!(
+            tick >= go + calls::OPENING_TICKS + calls::SETTLE_TICKS,
+            "call {k} at {tick}: nothing in the opening seconds (GO at {go})"
+        );
+        if k > 0 {
+            let (before, (last, ..), _) = places[k - 1];
+            assert_eq!(was, last, "call {k} follows the place last called");
+            assert!(
+                place == 1 || tick - before >= calls::QUIET_TICKS,
+                "call {k}: {} ticks after the last",
+                tick - before
+            );
+        }
+    }
+    assert!(
+        places
+            .iter()
+            .any(|&(_, (place, was, other), _)| place < was && other.is_some()),
+        "a place won names the car passed: {places:?}"
+    );
+    assert!(
+        places
+            .iter()
+            .any(|&(_, (place, was, other), _)| place > was && other.is_some()),
+        "a place lost names the car that got past: {places:?}"
+    );
+    assert!(
+        places
+            .iter()
+            .any(|&(_, (place, was, _), _)| place == 1 && was > 1),
+        "the lead taken is called: {places:?}"
+    );
+    // The phone gets each place call, with the number the other car wears (the seat is #1, the bots #2 to #7).
+    let on_phone: Vec<RaceCall> = phone
+        .iter()
+        .copied()
+        .filter(|c| *c != RaceCall::FinalLap)
+        .collect();
+    let expected: Vec<RaceCall> = places
+        .iter()
+        .map(|&(_, (place, was, other), _)| RaceCall::Place {
+            place: place as u16,
+            was: was as u16,
+            other: other.and_then(|c| h.worn_number(c)),
+        })
+        .collect();
+    assert_eq!(on_phone, expected);
+    assert!(
+        expected.iter().all(|c| match c {
+            RaceCall::Place { other, .. } => other.is_none_or(|n| (2..=7).contains(&n)),
+            RaceCall::FinalLap => false,
+        }),
+        "bots wear the numbers after the seat's: {expected:?}"
+    );
+    // The gap: on the phone's HUD and in the room view while racing.
+    assert!(room_gaps > 5, "the room view carries the gap: {room_gaps}");
+    assert!(
+        hud_gaps.len() > 50 && hud_gaps.iter().all(|g| (2..=7).contains(&g.number)),
+        "the HUD carries the gap to a numbered car: {} of them",
+        hud_gaps.len()
+    );
+}

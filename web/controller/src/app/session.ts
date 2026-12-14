@@ -11,6 +11,7 @@ import { ApiError, ControllerLink, type LinkState, type TransportOptions } from 
 import init, * as wasm from '../pkg/jj_wasm_input.js';
 import { LAUNCH_SHOWN_MS, type LaunchOutcome } from '../../../shared/src/launch';
 import { TAKEDOWN_SHOWN_MS } from '../../../shared/src/takedown';
+import { FINAL_LAP_WORDS, placeWords, type RaceCallWords } from '../../../shared/src/race';
 import { stickEventAt } from './sticks';
 
 export type Phase =
@@ -48,6 +49,9 @@ export interface Hud {
   derby: { half_points: number; rank: number; left_s: number; health: number[]; hit_seq: number; hit_half_points: number; hit_what: number } | null;
   /** br-8h3u.18: the car missed a gate; the way back to it (1/256ths of a turn clockwise from straight ahead). */
   missed: number | null;
+  /** br-654o.2.5: how far the next car is, in metres along the course: the car ahead (by the number it wears), or for
+   *  the leader the car behind (`ahead` false). */
+  gap: { m: number; number: number; ahead: boolean } | null;
 }
 
 interface Stored {
@@ -165,6 +169,10 @@ export class Session {
   lastItemEvent: ItemEvent | null = null;
   /** Every reliable event is delivered to W05's presentation; lastItemEvent is only the current probe fact. */
   onItemEvent: (event: ItemEvent) => void = () => {};
+  /** br-654o.2: a race call from the host (the final lap, a place won or lost, the lead): the view toasts it and buzzes.
+   *  `raceCalls` keeps the newest 50 for the probe. */
+  onRaceCall: (words: RaceCallWords) => void = () => {};
+  raceCalls: RaceCallWords[] = [];
 
   private endpoint: wasm.WasmEndpoint | null = null;
   /** The host's last `InputProfile` (owner tuning menu): whether the endpoint accepted it, and when it arrived. */
@@ -452,8 +460,8 @@ export class Session {
     if (ch === 'state') {
       const j = wasm.decodeHud(bytes);
       if (!j) return;
-      const h = (JSON.parse(j) as { hud: { position: number | null; lap: [number, number] | null; boost: number; pause: string | null; derby?: Hud['derby']; missed?: number | null } }).hud;
-      this.hud = { position: h.position, lap: h.lap, boost: h.boost, pause: h.pause, derby: h.derby ?? null, missed: h.missed ?? null };
+      const h = (JSON.parse(j) as { hud: { position: number | null; lap: [number, number] | null; boost: number; pause: string | null; derby?: Hud['derby']; missed?: number | null; gap?: Hud['gap'] } }).hud;
+      this.hud = { position: h.position, lap: h.lap, boost: h.boost, pause: h.pause, derby: h.derby ?? null, missed: h.missed ?? null, gap: h.gap ?? null };
       // Every reason the host holds the race shows on the phone (council review 2026-11-15: only a hidden host tab
       // did, so a menu pause left players jabbing live-looking sticks at a frozen car). The card stays up through the
       // host's resume countdown (no HUD rides it) and clears with the first HUD of the running race.
@@ -497,6 +505,14 @@ export class Session {
     if ('Inventory' in cmd) {
       this.inventory = cmd.Inventory as ItemInventory;
       this.onChange();
+      return;
+    }
+    if ('RaceCall' in cmd) {
+      const c = cmd.RaceCall as 'FinalLap' | { Place: { place: number; was: number; other: number | null } };
+      const words = c === 'FinalLap' ? FINAL_LAP_WORDS : placeWords(c.Place.place, c.Place.was, c.Place.other, true);
+      this.raceCalls.push(words);
+      if (this.raceCalls.length > 50) this.raceCalls.shift();
+      this.onRaceCall(words);
       return;
     }
     if ('ItemEvent' in cmd) {
@@ -881,6 +897,7 @@ export class Session {
       inventory: { ...this.inventory },
       itemUseRefusal: this.itemUseRefusal,
       lastItemEvent: this.lastItemEvent,
+      raceCalls: this.raceCalls.slice(),
       roomPhase: this.roomPhase,
       practising: this.practising,
       ready: this.isReady,

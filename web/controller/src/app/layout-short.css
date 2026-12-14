@@ -87,6 +87,12 @@
    the car takes the gate. Not tilted (the arrow's angle is the message). */
 .round-banner[data-launch=missed] { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 12px; align-items: center; transform: translate(-50%, -50%); background: var(--c-warning); --bz-fill: var(--c-warning); color: var(--c-ink); white-space: nowrap; }
 .round-banner[data-launch=missed][hidden] { display: none; }
+/* br-654o.2.1: the countdown of a race: the count, the race in one line, and what to do at the lights. */
+.round-banner[data-launch=plan] { display: grid; justify-items: center; gap: 3px; top: 40%; bottom: auto; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; padding: 8px 16px 10px; text-align: center; white-space: normal; }
+.round-banner[data-launch=plan][hidden] { display: none; }
+.round-banner[data-launch=plan] .cd-count { font-size: 26px; font-weight: 900; line-height: 1; }
+.round-banner[data-launch=plan] .cd-plan { font-size: 17px; font-weight: 800; line-height: 1.15; }
+.round-banner[data-launch=plan] .cd-how { font-size: 15px; font-weight: 700; line-height: 1.15; opacity: .9; }
 .round-banner[data-launch=missed] .missed-arrow { grid-row: 1 / span 2; width: 52px; height: 52px; fill: var(--c-ink); transition: transform 120ms linear; }
 .round-banner[data-launch=missed] .missed-text { font-size: 24px; font-weight: 900; line-height: 1.05; }
 .round-banner[data-launch=missed] .missed-hint { font-size: 15px; font-weight: 700; opacity: 0.85; }

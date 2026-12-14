@@ -6,6 +6,7 @@ import { HIT_SHIELD_TEXT, ITEM_INFO, fireHint, type ItemEvent, type ItemId } fro
 import { DERBY_HIT_SHOWN_MS, DERBY_TIP_SHORT, carDiagram, derbyHitText, healthTone } from '../../../shared/src/derby';
 import { LAUNCH_SHOWN_MS, LAUNCH_TEXT } from '../../../shared/src/launch';
 import { TAKEDOWN_SHOWN_MS, TAKEDOWN_TEXT } from '../../../shared/src/takedown';
+import { RACE_CALL_BUZZ, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, gapWords, isFinalLap, lapWords, launchHow, racePlan, type RaceCallTone } from '../../../shared/src/race';
 import { MISSED_GATE_HINT, MISSED_GATE_TEXT, missedGateDegrees } from '../../../shared/src/missed-gate';
 import { applySeatPattern, icon, paintKit, seatColor } from '../../../shared/ui';
 import { mountSound } from './sound';
@@ -223,7 +224,7 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     const you = session.you!;
     const colour = hex(you.rgb);
     app.innerHTML = `<section class="screen play" data-state="playing" style="--seat:${colour};--seat-on:${seatColor(you.number).on}">
-      <div class="strip" data-box="strip"><div class="who"><span class="seatno badge">#${you.number}</span><span class="nm">${esc(session.name)}</span></div><div class="race"><span class="conn" data-hud="conn" role="status"></span><span class="pos display" data-hud="pos"></span><span class="lap tnum" data-hud="lap"></span><span class="item display" data-hud="item" role="status" hidden></span><span class="item buff display" data-hud="buff" role="status" hidden></span></div>
+      <div class="strip" data-box="strip"><div class="who"><span class="seatno badge">#${you.number}</span><span class="nm">${esc(session.name)}</span></div><div class="race"><span class="conn" data-hud="conn" role="status"></span><span class="pos display" data-hud="pos"></span><span class="lap tnum" data-hud="lap"></span><span class="gap tnum" data-hud="gap" hidden></span><span class="item display" data-hud="item" role="status" hidden></span><span class="item buff display" data-hud="buff" role="status" hidden></span></div>
 </div>
     </section>`;
     // The pod (boost, utilities) sits between the sticks in landscape and in a row above them in portrait (POC1-18);
@@ -440,7 +441,7 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
       readyBtn.setAttribute('aria-pressed', String(session.isReady));
       readyBtn.disabled = session.roomPhase === 'Lobby' && chosenSeat !== session.you?.number;
     }
-    roundBanner(app, session);
+    roundBanner(app, session, prefsNow().value.controls);
     votePanel(app, session);
     practiceBar(app, session);
     // The race is starting: the tutorial (the controller's menu, G03) gets out of the way, or the car would start on
@@ -495,7 +496,15 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     if (h?.derby) {
       const pts = h.derby.half_points % 2 ? (h.derby.half_points / 2).toFixed(1) : String(h.derby.half_points / 2);
       set('lap', `${pts} pts · ${Math.floor(h.derby.left_s / 60)}:${String(h.derby.left_s % 60).padStart(2, '0')}`);
-    } else set('lap', h?.lap ? (h.lap[0] > h.lap[1] ? 'Finished' : `Lap ${h.lap[0]}/${h.lap[1]}`) : '');
+    } else set('lap', h?.lap ? (h.lap[0] > h.lap[1] ? 'Finished' : h.lap[0] === 0 ? `${h.lap[1]} ${h.lap[1] === 1 ? 'lap' : 'laps'}` : lapWords(h.lap[0], h.lap[1])) : '');
+    // br-654o.2.4: the lap line reads as the last lap; br-654o.2.5: the gap to the next car under it.
+    app.querySelector<HTMLElement>('[data-hud=lap]')?.toggleAttribute('data-final', !h?.derby && !!h?.lap && isFinalLap(h.lap[0], h.lap[1]));
+    const gapEl = app.querySelector<HTMLElement>('[data-hud=gap]');
+    if (gapEl) {
+      const g = !h?.derby && session.roomPhase === 'Racing' ? (h?.gap ?? null) : null;
+      gapEl.hidden = !g;
+      gapEl.textContent = g ? gapWords(g.m, g.number, g.ahead) : '';
+    }
     paintItem();
     paintBuff();
     paintDerby();
@@ -597,9 +606,22 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
   /** br-pz5a.3: a big comic shout over the driving screen for an item fact (picked, used, landed a hit, got hit), with
    *  its buzz, so a player never wonders whether they fired or what hit them. */
   const ITEM_TOAST_MS = 1600;
-  const itemToast = (text: string, tone: 'got' | 'used' | 'hit' | 'ouch', buzz: number[], sub = '') => {
+  type ToastTone = 'got' | 'used' | 'hit' | 'ouch' | RaceCallTone;
+  /** br-654o.2: one toast at a time. A landed hit and a hit taken outrank a draw, a use and a place; the lead outranks
+   *  everything. A quieter toast never covers a louder one still up: it waits (the newest one waiting) and shows when the
+   *  louder one ends, unless it has gone stale by then. */
+  const TOAST_RANK: Record<ToastTone, number> = { got: 1, used: 1, hit: 2, ouch: 2, ...RACE_CALL_RANK };
+  const TOAST_STALE_MS = 3500;
+  let toastUp: { rank: number; until: number } | null = null;
+  let toastWaiting: { text: string; tone: ToastTone; buzz: number[]; sub: string; ms: number; at: number } | null = null;
+  const itemToast = (text: string, tone: ToastTone, buzz: number[], sub = '', ms = ITEM_TOAST_MS) => {
     const screen = app.querySelector<HTMLElement>('.screen.play');
     if (!screen) return;
+    const now = performance.now();
+    if (toastUp && now < toastUp.until && TOAST_RANK[tone] < toastUp.rank) {
+      toastWaiting = { text, tone, buzz, sub, ms, at: now };
+      return;
+    }
     let t = screen.querySelector<HTMLElement>('[data-hud=item-toast]');
     if (!t) {
       t = document.createElement('div');
@@ -622,11 +644,19 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     t.classList.add('pop');
     const shown = performance.now();
     t.dataset.at = String(shown);
+    toastUp = { rank: TOAST_RANK[tone], until: shown + ms };
     setTimeout(() => {
-      if (t && t.dataset.at === String(shown)) t.hidden = true;
-    }, ITEM_TOAST_MS);
+      if (!t || t.dataset.at !== String(shown)) return;
+      t.hidden = true;
+      toastUp = null;
+      const w = toastWaiting;
+      toastWaiting = null;
+      if (w && performance.now() - w.at < TOAST_STALE_MS) itemToast(w.text, w.tone, w.buzz, w.sub, w.ms);
+    }, ms);
     if (prefsNow().value.vibration) navigator.vibrate?.(buzz);
   };
+  // br-654o.2.4/.2.5: the final lap, a place won or lost and the lead, in the weapon toasts' voice, each with its buzz.
+  session.onRaceCall = (w) => itemToast(w.text, w.tone, RACE_CALL_BUZZ[w.tone], w.sub, RACE_CALL_SHOWN_MS[w.tone]);
 
   /** What the phone shows for each item fact (br-pz5a.3). The event's owner is the seat whose item it is; a hit names the
    *  seat it hit, so the victim's phone sees the thrower's hit and says what got it. */
@@ -886,7 +916,7 @@ function votePanel(app: HTMLElement, session: Session): void {
 }
 
 /** The phone's view of the round: "Get ready: 3…" in the countdown, "Race on!" at GO, and your place on the results. */
-function roundBanner(app: HTMLElement, session: Session): void {
+function roundBanner(app: HTMLElement, session: Session, controls: 'dual' | 'classic' | 'buttons' = 'dual'): void {
   let b = app.querySelector<HTMLElement>('[data-round-banner]');
   const screen = app.querySelector('.screen.play');
   if (!screen) return;
@@ -939,6 +969,25 @@ function roundBanner(app: HTMLElement, session: Session): void {
   } else if (session.roomPhase === 'Countdown') {
     const left = (session.countdownMs ?? 0) - (performance.now() - session.countdownAt);
     text = left > 0 ? `Get ready: ${Math.ceil(left / 1000)}` : 'Go!';
+    // br-654o.2.1: before the lights of a race, the race in one line (the HUD's lap 0 of N carries its laps) and what to
+    // do at the lights, in the player's own controls. A derby's countdown has its own tip in the pod.
+    const laps = !session.hud?.derby && session.hud?.lap?.[0] === 0 ? session.hud.lap[1] : 0;
+    if (left > 0 && laps > 0) {
+      if (b.dataset.launch !== 'plan' || !b.querySelector('.cd-count')) {
+        b.innerHTML = '<b class="cd-count"></b><span class="cd-plan" data-race-plan></span><span class="cd-how" data-launch-how></span>';
+      }
+      b.dataset.launch = 'plan';
+      const put = (sel: string, t: string) => {
+        const e = b!.querySelector<HTMLElement>(sel)!;
+        if (e.textContent !== t) e.textContent = t;
+      };
+      put('.cd-count', text);
+      put('.cd-plan', racePlan(laps));
+      put('.cd-how', launchHow(controls));
+      b.removeAttribute('aria-label');
+      b.hidden = false;
+      return;
+    }
   } else if (session.roomPhase === 'Results' && session.results && session.you) {
     const me = session.results.find((r) => r.number === session.you?.number);
     text = me ? `You came ${me.place ? ordinal(me.place) : '–'} · ${me.points} points` : 'Round complete';

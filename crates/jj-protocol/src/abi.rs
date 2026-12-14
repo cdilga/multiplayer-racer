@@ -10,8 +10,8 @@ use crate::DecodeError;
 use crate::cmd::{CameraMode, ResultRow};
 
 /// Carried in `Init`; a worker built for another ABI refuses to start. 2: damage events carry their cause and instigator,
-/// `PartLoose` and the contact-episode records join (P1-S04a). 4: `SimEvent::Landed` joins (R129, P1-FL07); 5: it carries the car (every car's landing shows). 6: `SimEvent::Takedown` (R134, P1-FL19). 7: `MainToSim::PeerGone` (br-f3rz). 12: the host's bot and learner commands (br-8h3u.14). 13: `SimEvent::ItemUsed` and `SimEvent::ItemHit` (br-pz5a.3).
-pub const ABI_VERSION: u16 = 13;
+/// `PartLoose` and the contact-episode records join (P1-S04a). 4: `SimEvent::Landed` joins (R129, P1-FL07); 5: it carries the car (every car's landing shows). 6: `SimEvent::Takedown` (R134, P1-FL19). 7: `MainToSim::PeerGone` (br-f3rz). 12: the host's bot and learner commands (br-8h3u.14). 13: `SimEvent::ItemUsed` and `SimEvent::ItemHit` (br-pz5a.3). 14: `SimEvent::FinalLap` and `SimEvent::PlaceChanged` (br-654o.2).
+pub const ABI_VERSION: u16 = 14;
 
 /// Which data channel controller bytes came in on (or go out on).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -400,6 +400,22 @@ pub enum SimEvent {
         by: u32,
         victim: u32,
         item: crate::items::ItemId,
+    },
+    /// br-654o.2.4: seat `seat`'s car `car` started its last lap: its TV tile pops FINAL LAP (its phone gets
+    /// `HostCmd::RaceCall`). Never sent in a one-lap race.
+    FinalLap {
+        car: u32,
+        seat: SeatId,
+    },
+    /// br-654o.2.5: seat `seat`'s car `car` holds `place` (1-based, among every car) where it last held `was`, and has
+    /// held it for the host's hold-off (a swap undone inside it is never sent). `other`: the car it passed (a place won)
+    /// or that passed it (a place lost), when one car explains the change. Its TV tile calls it out.
+    PlaceChanged {
+        car: u32,
+        seat: SeatId,
+        place: u32,
+        was: u32,
+        other: Option<u32>,
     },
 }
 
