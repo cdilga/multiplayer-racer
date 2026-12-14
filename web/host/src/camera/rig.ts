@@ -54,6 +54,9 @@ export interface CarView {
   pos: Vector3;
   rot: Quaternion;
   life: number;
+  /** br-654o.2.3: the way on from where the car is (radians about +y; world.ts reads it from the map's road, its fork
+   *  branches and a missed gate), or null where there is none (an arena, a practice course). */
+  wayOn?: number | null;
 }
 
 interface SeatState {
@@ -97,6 +100,12 @@ interface SeatState {
   travelYaw: number;
   travelBlend: number;
   chaseYaw: number;
+  /** br-654o.2.3: the chase is turning to (1) or holding (0..1) the way on because the car is spun; how long it has
+   *  been (s), and whether this turn's time to face the way on has been logged. */
+  wayGoal: number;
+  wayBlend: number;
+  wayS: number;
+  wayLogged: boolean;
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -137,6 +146,8 @@ export class CameraRig {
     }
   }
   private loopShots: LoopShot[] = [];
+  /** br-654o.2.3 (R90): each time a spun car's chase turned to the way on, how long it took to face it (s). */
+  readonly wayOnShown: Array<{ seat: number; s: number }> = [];
   private fwd = new Vector3();
   private head = new Vector3();
   private v = new Vector3();
@@ -150,7 +161,7 @@ export class CameraRig {
   private seat(id: number): SeatState {
     let s = this.seats.get(id);
     if (!s) {
-      s = { id, mode: 'tp', distance: null, pos: new Vector3(), look: new Vector3(), heading: 0, headingRate: 0, life: -1, init: false, last: new Vector3(), speed: 0, cuts: 0, maxGapM: 0, pulledIn: false, rev: newReverse(), signedMps: 0, loop: null, lastLoop: null, loopIn: 0, gapM: 0, zoomM: 0, rollDeg: 0, groundLift: 0, groundLiftRate: 0, groundWant: 0, travelYaw: 0, travelBlend: 0, chaseYaw: 0 };
+      s = { id, mode: 'tp', distance: null, pos: new Vector3(), look: new Vector3(), heading: 0, headingRate: 0, life: -1, init: false, last: new Vector3(), speed: 0, cuts: 0, maxGapM: 0, pulledIn: false, rev: newReverse(), signedMps: 0, loop: null, lastLoop: null, loopIn: 0, gapM: 0, zoomM: 0, rollDeg: 0, groundLift: 0, groundLiftRate: 0, groundWant: 0, travelYaw: 0, travelBlend: 0, chaseYaw: 0, wayGoal: 0, wayBlend: 0, wayS: 0, wayLogged: true };
       this.seats.set(id, s);
     }
     return s;
@@ -217,6 +228,31 @@ export class CameraRig {
       s.speed = 0;
       s.rev = newReverse(); // a respawn cuts straight to the chase from behind
     } else stepReverse(s.rev, s.signedMps, step, profile.reverse);
+    // br-654o.2.3: a spun car's chase shows the way on. The chase follows the car's nose, so a car knocked round near a
+    // fork (or anywhere) showed its player the road behind, a cliff or open dirt, and nothing of where to go. While the
+    // nose points more than `wayOn.offDeg` off the way on and the car isn't driving off that way on purpose (under
+    // `wayOn.belowMps` along its nose: spinning, sliding, stopped or just setting off), the chase heading turns to the
+    // way on (time constant `inS`, and the heading spring stiffens to `follow`), and turns back (`outS`) once the nose
+    // is within `backDeg` of it or the car drives off faster. First person never turns: it is the driver's eyes.
+    const W = profile.wayOn;
+    const wayOn = s.mode === 'tp' ? (car.wayOn ?? null) : null;
+    if (wayOn === null) s.wayGoal = 0;
+    else {
+      const offDeg = (Math.abs(Math.atan2(Math.sin(bodyYaw - wayOn), Math.cos(bodyYaw - wayOn))) * 180) / Math.PI;
+      const noseMps = moved ? (moved.x * this.fwd.x + moved.z * this.fwd.z) / dt : 0;
+      const was = s.wayGoal;
+      s.wayGoal = offDeg > (was ? W.backDeg : W.offDeg) && noseMps < W.belowMps ? 1 : 0;
+      if (s.wayGoal && !was) {
+        s.wayS = 0;
+        s.wayLogged = false;
+      }
+    }
+    s.wayBlend = cut ? 0 : s.wayGoal + (s.wayBlend - s.wayGoal) * Math.exp(-step / (s.wayGoal ? W.inS : W.outS));
+    if (s.wayBlend < 1e-3) s.wayBlend = 0;
+    if (wayOn !== null && s.wayBlend > 0) {
+      const d = Math.atan2(Math.sin(wayOn - s.chaseYaw), Math.cos(wayOn - s.chaseYaw));
+      s.chaseYaw += s.wayBlend * d;
+    }
     s.last.copy(car.pos);
     if (s.mode === 'fp') this.firstPerson(s, cam, car);
     else this.chase(s, cam, car, step, cut);
@@ -289,13 +325,24 @@ export class CameraRig {
       s.headingRate = 0;
     } else {
       // Critically damped spring on the heading (the short way round): θ'' = ω²(θ* − θ) − 2ω θ'.
-      const om = R.follow;
+      const om = R.follow + (Math.max(R.follow, profile.wayOn.follow) - R.follow) * s.wayBlend;
       let err = want - s.heading;
       err = Math.atan2(Math.sin(err), Math.cos(err));
       s.headingRate += (om * om * err - 2 * om * s.headingRate) * dt;
       s.heading += s.headingRate * dt;
     }
-    const yaw = s.heading + reverseYaw(s.rev);
+    // The reversing camera's swing gives way to the way on (a spun car rolling backwards is going the right way).
+    const revYaw = reverseYaw(s.rev) * (1 - s.wayBlend);
+    const yaw = s.heading + revYaw;
+    // How long a spun car's chase took to face the way on (within `wayOn.shownDeg`): the log the 1 s is measured from.
+    if (s.wayGoal && !s.wayLogged && car.wayOn != null) {
+      s.wayS += dt;
+      if ((Math.abs(Math.atan2(Math.sin(yaw - car.wayOn), Math.cos(yaw - car.wayOn))) * 180) / Math.PI <= profile.wayOn.shownDeg) {
+        s.wayLogged = true;
+        this.wayOnShown.push({ seat: s.id, s: +s.wayS.toFixed(3) });
+        if (this.wayOnShown.length > 500) this.wayOnShown.shift();
+      }
+    }
     const dir = this.fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
     const target = this.w.copy(car.pos).addScaledVector(dir, -R.backM);
     target.y = car.pos.y + R.upM - this.airHold(car);
@@ -306,7 +353,7 @@ export class CameraRig {
     // goes, at the preset's pitch whatever the distance, so speed never tips the view up into the sky (R98); the pitch only
     // ever tips further down, below.
     const ahead = R.lookAheadM + Math.min(profile.rig.lookAheadMaxM, s.speed * profile.rig.lookAheadPerMps);
-    const lookYaw = want + reverseYaw(s.rev);
+    const lookYaw = want + revYaw;
     const lx = Math.sin(lookYaw), lz = Math.cos(lookYaw);
     // The car keeps its screen place whatever lifts the chase or turns the car over (br-8h3u.1, owner 2026-12-05: "the car
     // remains more in the screen when jumping"). The chase stands higher over its car than the preset whenever the ground
@@ -512,7 +559,7 @@ export class CameraRig {
     return Object.fromEntries(
       [...this.seats].map(([id, s]) => [
         id,
-        { mode: s.mode, distance: this.distance(id), cuts: s.cuts, loop: s.loop, loopIn: +s.loopIn.toFixed(3), gapM: +s.gapM.toFixed(2), zoomM: +s.zoomM.toFixed(2), rollDeg: +s.rollDeg.toFixed(2), maxGapM: +s.maxGapM.toFixed(2), speed: +s.speed.toFixed(2), pulledIn: s.pulledIn, travelBlend: +s.travelBlend.toFixed(3), liftM: +s.groundLift.toFixed(2),
+        { mode: s.mode, distance: this.distance(id), cuts: s.cuts, loop: s.loop, loopIn: +s.loopIn.toFixed(3), gapM: +s.gapM.toFixed(2), zoomM: +s.zoomM.toFixed(2), rollDeg: +s.rollDeg.toFixed(2), maxGapM: +s.maxGapM.toFixed(2), speed: +s.speed.toFixed(2), pulledIn: s.pulledIn, travelBlend: +s.travelBlend.toFixed(3), wayOn: +s.wayBlend.toFixed(3), liftM: +s.groundLift.toFixed(2),
           reverse: { reversing: s.rev.reversing, blend: +s.rev.t.toFixed(3), yawDeg: +((reverseYaw(s.rev) * 180) / Math.PI).toFixed(1), signedMps: +s.signedMps.toFixed(2) } },
       ]),
     );

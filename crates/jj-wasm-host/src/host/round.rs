@@ -857,6 +857,16 @@ impl Host {
                     // Council review round 3: the car has been crawling for `race.json` `recover.stuckAfterS` while racing;
                     // the tile says to tap Recover (the race recovers it itself at `autoAfterS`).
                     "stuck": car.is_some_and(|c| practice.is_none() && self.sim.race().is_stuck(c, tick)),
+                    // br-654o.2.6: a car that missed a gate is put back on the road by the race's own rule
+                    // (`recover.noProgressAfterS` with no legal progress while its driver presses to go). How long
+                    // until that is due, ms: the tile counts it down beside the arrow to the gate. Null unless the car
+                    // has missed a gate.
+                    "missedBackMs": car.filter(|_| practice.is_none()).and_then(|c| {
+                        let race = self.sim.race();
+                        race.missed_gate(c)?;
+                        let left = race.rules.no_progress_ticks.saturating_sub(race.no_progress_ticks(c, tick));
+                        Some(super::tick_ms(left))
+                    }),
                     // R119: how long this seat's pad has been unplugged (null while plugged); nothing expires the seat.
                     "unpluggedMs": self.inputs.get(&s.id).and_then(|i| i.unplugged_since_ms).map(|t| super::tick_ms(self.sim.tick()).saturating_sub(t)),
                     // R125: 0 Off, 1 Some, 2 Lots; the tile shows an L-plate while it isn't 0.

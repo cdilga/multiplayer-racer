@@ -12,6 +12,11 @@
 // the unfinished tiles and phones, "Results in N s" on a finished phone).
 // The raw place swaps the room view shows (`overtake`, `passed`) are counted and no longer stilled: most are undone
 // inside the hold-off's second and are never called. The countdown's stills show the race's plan line.
+// br-654o.2.3/.2.6: where to go is a fact too. `fork-cue` is the moment one of our tiles puts up its fork cue (the two
+// ways, at least 3 s before the split), `gate-guide` the moment a tile turns its arrow to a missed gate, and `way-on`
+// the moment a spun car's camera has turned to face the way on. Each round's summary carries `guide`: the map's forks
+// as the host reads them, the signs standing for them, every approach (the tick a cue went up, the tick its car
+// reached the split) and how long each camera took to show the way on.
 //
 // The watcher pauses the sim's clock the moment a fact it will still arrives, the script freezes the host page's own
 // clock (Playwright's page clock, so callouts and effects timed by the page don't run out), and both go on once the
@@ -60,7 +65,7 @@ const DROPPED = new Set(['esky', 'pie']);
 /** Track features a first-timer has to read: stilled as one of our cars comes up to each. */
 const FEATURES = ['fork', 'bridge', 'jump', 'loop', 'creek-dip', 'whoops'];
 /** Facts the watcher pauses the clock for (the script lets it go after its stills, or at once if it takes none). */
-const PAUSE_FOR = '^(used:|hit:|refused|inventory|call:|lap$|finished|missed-gate|back-on-course|takedown|wrecked|landed:Crash|derby-hit|near:|results|later:|phase:(Countdown|Running|Intermission))';
+const PAUSE_FOR = '^(used:|hit:|refused|inventory|call:|lap$|finished|missed-gate|back-on-course|takedown|wrecked|landed:Crash|derby-hit|near:|fork-cue|gate-guide|way-on|results|later:|phase:(Countdown|Running|Intermission))';
 const TICKS_PER_S = 60;
 /** The sim's tick rate (jj_sim::TICK_HZ). br-654o.2.9: the round's length was counted with TICKS_PER_S, so JJ_LIVE_MAX_S=420
  *  stopped a round after 210 s of game time and its summary said 423: the two rooms that "did not end" on 2026-12-14 were
@@ -137,6 +142,8 @@ function watchRoom({ features: kinds, pauseFor }) {
     if (v.results && !results) fire('results', { rows: v.results.length });
     results = !!v.results;
   }, 100);
+  const guideUp = new Set();
+  let wayOnSeen = 0;
   setInterval(async () => {
     if (busy || (phase !== 'Running' && due.length === 0)) return;
     busy = true;
@@ -150,6 +157,23 @@ function watchRoom({ features: kinds, pauseFor }) {
         if (o.tick < due[k].tick) continue;
         const [d] = due.splice(k, 1);
         fire(d.kind, d.detail);
+      }
+      // Our tiles' guides as they come up (tile k follows car follow[k - 1]), and each camera turn to the way on.
+      const follow = window.__jjRender?.follow?.() ?? [];
+      const live = new Set();
+      for (const g of window.__jjRender?.guides?.() ?? []) {
+        const car = follow[g.tile - 1];
+        const key = `${car}:${g.kind}`;
+        live.add(key);
+        if (guideUp.has(key) || !(window.__jjLiveCars ?? []).includes(car)) continue;
+        guideUp.add(key);
+        fire(g.kind === 'fork' ? 'fork-cue' : 'gate-guide', { car, tile: g.tile, says: g.text });
+      }
+      for (const key of [...guideUp]) if (!live.has(key)) guideUp.delete(key);
+      const turns = window.__jjRender?.wayOnShown?.() ?? [];
+      for (; wayOnSeen < turns.length; wayOnSeen++) {
+        const car = follow[turns[wayOnSeen].seat - 1];
+        if ((window.__jjLiveCars ?? []).includes(car)) fire('way-on', { car, tile: turns[wayOnSeen].seat, seconds: turns[wayOnSeen].s });
       }
       const info = window.__jjPrepare?.mapInfo?.();
       for (const car of window.__jjLiveCars ?? []) {
@@ -307,11 +331,15 @@ async function round(mode, seed) {
     } else {
       const limits = { 'call:final-lap': PER, 'call:up': PER, 'call:down': PER, 'call:lead': PER, lap: 1, finished: PER, 'missed-gate': PER, 'back-on-course': PER, takedown: 1, wrecked: PER, 'landed:Crash': PER, 'derby-hit': PER + 1, 'idle-cue': 1, results: 1 };
       if (kind.startsWith('near:')) limits[kind] = PER;
+      Object.assign(limits, { 'fork-cue': PER + 1, 'gate-guide': PER, 'way-on': PER + 1 });
       if (kind in limits && take(kind, limits[kind])) {
         const who = kind === 'results' ? phones : involved(f);
         // A bot's own fall or wreck is only worth the whole TV; ours get the tile and the phone too.
         still(kind, f, who, who.length === 0 || /^(results|finished|call:final-lap|call:lead)/.test(kind));
         if (kind === 'missed-gate' || kind === 'landed:Crash' || kind === 'wrecked') later(1500, `${kind}-after`, bare(f));
+        // br-654o.2.3: the same approach 2 s on (the signs nearer), and a missed gate's countdown 4 s in.
+        if (kind === 'fork-cue') later(2000, 'fork-cue-2s', bare(f));
+        if (kind === 'gate-guide') later(4000, 'gate-guide-4s', bare(f));
         // br-654o.2.9: the round's clock 2 s of game time after a finish, on the whole TV and every phone (finished or not).
         if (kind === 'finished') later(4000, 'race-ending', bare(f));
       }
@@ -403,7 +431,14 @@ async function round(mode, seed) {
   await chain;
   over = true;
   const final = await host.evaluate(() => ({ results: window.__jjRoom.view().results, bots: window.__jjRoom.view().botResults ?? null }));
-  summary.rounds.push({ tag, mode, seed, track, ended, liveSeconds: live, wallSeconds: startedAt ? Math.round((Date.now() - startedAt) / 1000) : null, stills: seq, tally, final });
+  // br-654o.2.3: the forks as the host read them and what it measured (approaches in sim ticks, camera turns in s).
+  const guide = await host.evaluate(() => {
+    const t = window.__jjRender;
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    return { forks: t.forkGuides?.() ?? null, signs: t.forkSigns?.() ?? null, approaches: t.forkApproaches?.() ?? null, wayOnShown: t.wayOnShown?.() ?? null, renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null };
+  }).catch(() => null);
+  summary.rounds.push({ tag, mode, seed, track, guide, ended, liveSeconds: live, wallSeconds: startedAt ? Math.round((Date.now() - startedAt) / 1000) : null, stills: seq, tally, final });
   say(`done: ${seq} still jobs in ${live} live s; ${Object.entries(tally).filter(([k]) => /^(used|hit|refused)/.test(k)).map(([k, n]) => `${k} ${n}`).join(', ')}`);
   for (const ctx of browser.contexts()) await ctx.close().catch(() => {});
 }

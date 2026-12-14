@@ -10,6 +10,8 @@ import { controlsData, localView, sourceOf } from '../input/controls-data';
 import { promptHtml } from '../ui/prompts/steps';
 import { ITEM_INFO, type ItemId } from '../../../shared/src/items';
 import { DERBY_HIT_SHOWN_MS, carDiagram, derbyHitText, derbyPoints } from '../../../shared/src/derby';
+import { MISSED_GATE_TV, missedGateWay } from '../../../shared/src/missed-gate';
+import type { TileGuide } from '../render/world';
 import { RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, endsInWords, gapWords, isFinalLap, lapWords, placeCallNow, racePlan, type RaceCallWords } from '../../../shared/src/race';
 
 /** How long one first-drive step shows full size before it shrinks to a quiet caption (ms). */
@@ -38,7 +40,14 @@ type SeatView = RoomView['seats'][number] & {
   /** From `room_json` (br-654o.2.5): how far the next car is along the course, m: the car ahead, or for the leader the
    *  car behind (`ahead` false). */
   gap?: { m: number; car: number; ahead: boolean } | null;
+  /** From `room_json` (br-654o.2.6): a car that missed a gate is put back on the road in this long (ms) if it keeps
+   *  driving and doesn't take the gate; null unless it has missed one. */
+  missedBackMs?: number | null;
 };
+
+/** An arrow pointing up the screen (the guide turns it to a bearing). */
+const UP_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 22.5 13.5h-6.2v9h-8.6v-9H1.5z"/></svg>';
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /** m:ss.t */
 const raceTime = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}.${Math.floor((ms % 1000) / 100)}`;
@@ -66,6 +75,11 @@ export interface Hud {
   /** Every race call put up (seat, tone, words), oldest first, and the ones showing now: introspection (R90). */
   raceCallsShown(): Array<{ seat: number; tone: string; text: string; sub: string }>;
   raceCalls(): Array<{ seat: number; tone: string; text: string; sub: string }>;
+  /** br-654o.2.3/.2.6: what each tile tells its player about where to go (the fork ahead with both ways marked, or the
+   *  way back to a missed gate), from the renderer (`World.onGuides`). */
+  guides(list: TileGuide[]): void;
+  /** The guides showing now, as the tiles word them (R90). */
+  guidesNow(): Array<{ tile: number; kind: 'fork' | 'gate'; text: string }>;
 }
 
 /** A round clock, m:ss. */
@@ -88,6 +102,8 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
   const calls = new Map<number, { now: { words: RaceCallWords; until: number; at: number } | null; waiting: Array<{ words: RaceCallWords; at: number }> }>();
   const callsShown: Array<{ seat: number; tone: string; text: string; sub: string }> = [];
   let callTimer = 0;
+  // br-654o.2.3: each tile's guide (keyed by tile number, as the renderer numbers them).
+  let guideOf = new Map<number, TileGuide>();
   /** The call a seat's tile shows now: the one up, or once it has run out the loudest still-fresh one waiting. A place
    *  call is held to the place the seat has now (`position`): reworded if the car has moved on the same way, taken down
    *  if the place no longer holds. */
@@ -149,6 +165,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       <div class="hud-gap" data-gap hidden></div>
       <div class="hud-plan display" data-race-plan hidden></div>
       <div class="hud-call" data-race-call hidden><b class="display"></b><small></small></div>
+      <div class="hud-guide" data-guide hidden></div>
       <div class="hud-prompt" data-prompt hidden></div>
       <div class="hud-centre" hidden><div class="display wreck-word">Wrecked!</div><div class="wreck-back">Back in <b class="cd"></b> s</div></div>
       <div class="hud-centre hud-finished" data-finished hidden><div class="display wreck-word">Finished!</div><div class="wreck-back" data-finish-line></div></div>`;
@@ -216,7 +233,12 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       const call = started && s && !derby ? callFor(s.seat, s.position ?? null) : null;
       const gapTo = started && s?.gap && !s.finished ? numberOfCar(s.gap.car) : null;
       const gap = gapTo !== null && s?.gap ? gapWords(s.gap.m, gapTo, s.gap.ahead) : '';
-      const key = JSON.stringify([plan, call, gap, s?.wreckBy ?? null, health, hitShown ? hitKey : '', inv, quiet, practising, held, src, controlsData(), started, s?.number, s?.name, s?.colourIndex, pos, lap, total, s?.finished, s?.finishMs ?? null, endsIn === null ? null : Math.ceil(endsIn / 1000), state, unplugged === null ? null : Math.floor(unplugged / 1000), s?.boost, s?.wreckMs ? Math.ceil(s.wreckMs / 1000) : null, s?.wreckWhy, started ? s?.prompt : null, s?.assist ?? 0, derby, derbyLeft === null ? null : Math.ceil(derbyLeft / 1000), !!s?.stuck]);
+      // br-654o.2.3/.2.6: where to go. Not under a wreck's countdown or a finish, and a derby has no road.
+      const wrecked = s?.wreckMs !== undefined && s?.wreckMs !== null && s.wreckMs > 0;
+      const guide = started && s && !derby && !practising && !s.finished && !wrecked ? guideOf.get(r.seat) ?? null : null;
+      const backS = guide?.gate && s?.missedBackMs != null ? Math.ceil(s.missedBackMs / 1000) : null;
+      const guideKey = guide ? (guide.fork ? `f${guide.fork.fork}:${guide.fork.side}:${Math.ceil(guide.fork.aheadM / 10)}` : `g${Math.round((guide.gate!.bearing * 18) / Math.PI)}:${Math.round(guide.gate!.m / 5)}:${backS}`) : '';
+      const key = JSON.stringify([guideKey, plan, call, gap, s?.wreckBy ?? null, health, hitShown ? hitKey : '', inv, quiet, practising, held, src, controlsData(), started, s?.number, s?.name, s?.colourIndex, pos, lap, total, s?.finished, s?.finishMs ?? null, endsIn === null ? null : Math.ceil(endsIn / 1000), state, unplugged === null ? null : Math.floor(unplugged / 1000), s?.boost, s?.wreckMs ? Math.ceil(s.wreckMs / 1000) : null, s?.wreckWhy, started ? s?.prompt : null, s?.assist ?? 0, derby, derbyLeft === null ? null : Math.ceil(derbyLeft / 1000), !!s?.stuck]);
       // Visibility is applied every paint, not only when the contents changed: a box's hidden flag must always match whether
       // its tile has a seat now, whatever the cache last saw.
       box.hidden = !s;
@@ -314,6 +336,32 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
         callEl.classList.add('pop');
       }
       callEl.dataset.key = callKey;
+      const guideEl = box.querySelector<HTMLElement>('[data-guide]')!;
+      guideEl.hidden = !guide;
+      // The fork's middle chip shares the race call's lane: a call showing takes it, and the two ways still stand.
+      guideEl.toggleAttribute('data-under-call', !!call);
+      if (guide?.fork) {
+        const f = guide.fork;
+        const way = (which: 'branch' | 'road', at: 'left' | 'right') =>
+          `<div class="g-way g-${at}" data-way="${which}"${f.shorter === which ? ' data-shorter' : ''}>${UP_ARROW}<span><b class="display">${esc(which === 'branch' ? f.branch : f.road)}</b><small>${esc(which === 'branch' ? f.branchSub : f.roadSub)}</small></span></div>`;
+        const fresh = guideEl.dataset.guide !== `fork:${f.fork}`;
+        guideEl.dataset.guide = `fork:${f.fork}`;
+        guideEl.dataset.side = f.side;
+        guideEl.dataset.ahead = String(Math.round(f.aheadM));
+        guideEl.innerHTML = `${way(f.side === 'left' ? 'branch' : 'road', 'left')}<div class="g-mid"><b class="display">Fork</b><small>${f.aheadM > 0 ? `${Math.ceil(f.aheadM / 10) * 10} m` : 'now'}</small></div>${way(f.side === 'right' ? 'branch' : 'road', 'right')}`;
+        if (fresh) {
+          guideEl.classList.remove('pop');
+          void guideEl.offsetWidth;
+          guideEl.classList.add('pop');
+        }
+      } else if (guide?.gate) {
+        const g = guide.gate;
+        const deg = Math.round((g.bearing * 180) / Math.PI);
+        guideEl.dataset.guide = 'gate';
+        guideEl.dataset.bearing = String(deg);
+        guideEl.dataset.back = backS === null ? '' : String(backS);
+        guideEl.innerHTML = `<div class="g-gate"><i class="g-arrow" style="transform:rotate(${deg}deg)">${UP_ARROW}</i><span><b class="display">${MISSED_GATE_TV}</b><small>${esc(missedGateWay(g.bearing, g.m))}</small>${backS === null ? '' : `<small class="g-back">${backS > 0 ? `Or keep driving: back on the road in <b class="cd">${backS}</b> s` : 'Press go: back on the road'}</small>`}</span></div>`;
+      } else guideEl.dataset.guide = '';
       // The first-drive prompt (C06): the next control in the sky below the HUD, above the cars and road.
       const pr = box.querySelector<HTMLElement>('[data-prompt]')!;
       const covered = !!s.finished || (s.wreckMs !== undefined && s.wreckMs !== null && s.wreckMs > 0) || endsIn !== null;
@@ -376,6 +424,11 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       else c.waiting.push({ words, at: t });
       paint();
     },
+    guides(list) {
+      guideOf = new Map(list.map((g) => [g.tile, g]));
+      paint();
+    },
+    guidesNow: () => [...layer.querySelectorAll<HTMLElement>('[data-guide]:not([hidden])')].filter((e) => !e.closest<HTMLElement>('.hud-tile')!.hidden && e.dataset.guide).map((e) => ({ tile: Number(e.closest<HTMLElement>('.hud-tile')!.dataset.tile), kind: e.dataset.guide === 'gate' ? ('gate' as const) : ('fork' as const), text: (e.textContent ?? '').replace(/\s+/g, ' ').trim() })),
     raceCallsShown: () => callsShown.slice(),
     raceCalls: () => [...calls].flatMap(([seat, c]) => (c.now && performance.now() < c.now.until ? [{ seat, tone: c.now.words.tone, text: c.now.words.text, sub: c.now.words.sub }] : [])),
     identify(seat) {

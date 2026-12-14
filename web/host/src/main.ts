@@ -193,6 +193,14 @@ async function boot(): Promise<void> {
     /** Cars being pointed back to a gate they missed now (car, gate x/y/z), and every one so far (br-8h3u.18). */
     missedGates: () => world.missedGates.active(),
     missedGatesShown: () => world.missedGates.shown.slice(),
+    /** br-654o.2.3 (R90): the map's forks as the guide reads them, the signs standing for them, what the tiles say now,
+     *  every approach (the tick a tile's fork cue went up and the tick its car reached the split) and how long each
+     *  spun car's camera took to face the way on. */
+    forkGuides: () => (world.way?.forks ?? []).map(({ branch, ...f }) => ({ ...f, branchPoints: branch.length })),
+    forkSigns: () => world.forkSigns?.placed.slice() ?? [],
+    guides: () => roundScreens?.hud.guidesNow() ?? [],
+    forkApproaches: () => world.way?.approaches.slice() ?? [],
+    wayOnShown: () => world.rig.wayOnShown.slice(),
     /** Per tile: on-screen size of the other cars (the far car's N px). */
     farCars: () => world.farCars(),
     /** Per tile: which of the world points (x, y, z) its camera has in view (P1-G05: is the debris visible there). */
@@ -520,6 +528,8 @@ async function openRoom(client: SimClient, world: World, params: URLSearchParams
     });
     bridge.onText = (endpoint, text) => feedback.note(endpoint, text);
   }
+  // br-654o.2.3/.2.6: each tile's guide (the fork ahead, the way back to a missed gate) goes to its HUD box.
+  world.onGuides = (guides) => roundScreens?.hud.guides(guides);
   world.onLayout = (layout, scale) => {
     overlay.render(layout, scale);
     // The arena Overview (P1-R11) has no tiles: the per-tile HUD goes with them.

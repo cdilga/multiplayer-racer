@@ -377,6 +377,57 @@ fn a_car_on_another_part_of_the_lap_is_told_it_missed_a_gate_until_it_goes_back(
     assert_eq!(s.race().car(0).unwrap().gates_passed, 2);
 }
 
+/// br-654o.2.6: the TV tells a car that missed a gate "back on the road in N s". That is the no-progress rule: past the
+/// gate it missed the car gains nothing however far it drives, so `noProgressAfterS` after its last gain it is put back
+/// on its anchor (the gate before the one it missed), still owing the gate, and taking it puts it back on course.
+#[test]
+fn a_car_that_missed_a_gate_and_drives_on_is_put_back_before_it_in_the_stated_time() {
+    let map = greybox();
+    let mut s = sim(&map, 3);
+    let car = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    s.start_race(3);
+    steps(&mut s, S);
+    drive_through(&map, &mut s, car, 0);
+    let anchor = s.race().car(0).unwrap().anchor;
+    let far = s.race().course.gate_count() / 2;
+    drive_through(&map, &mut s, car, far);
+    assert_eq!(s.race().missed_gate(0), Some(1));
+    let rules = s.race().rules;
+    let missed_at = s.tick();
+    let mut back_at = None;
+    while back_at.is_none() && s.tick() < missed_at + 2 * rules.no_progress_ticks {
+        s.set_input(
+            car,
+            DriveInput {
+                throttle: 9_000,
+                ..Default::default()
+            },
+        );
+        s.step();
+        if respawns(&s, car.0, Respawned::Recover) > 0 {
+            back_at = Some(s.tick());
+        }
+    }
+    let at = back_at.expect("put back on the road");
+    assert!(
+        at - missed_at <= rules.no_progress_ticks,
+        "within noProgressAfterS of missing the gate: {} ticks",
+        at - missed_at
+    );
+    let st = s.car_state(car).unwrap();
+    assert!(
+        (st.position[0] - anchor.x).hypot(st.position[2] - anchor.z) < 1.0,
+        "on the anchor before the gate it missed: {:?} vs {anchor:?}",
+        st.position
+    );
+    assert_eq!(s.race().missed_gate(0), Some(1), "it still owes the gate");
+    // The respawn holds the car on its anchor first; then it is free to take the gate.
+    steps(&mut s, 2 * S);
+    drive_through(&map, &mut s, car, 1);
+    assert_eq!(s.race().missed_gate(0), None);
+    assert_eq!(s.race().car(0).unwrap().gates_passed, 2);
+}
+
 fn finish(map: &LoadedMap, s: &mut Sim, car: CarId) -> u64 {
     let n = s.race().course.gate_count();
     let from = s.race().car(car.0).unwrap().gates_passed as usize;

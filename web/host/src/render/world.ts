@@ -35,6 +35,8 @@ import { FrameBudget, stepBelow, type AutoEvent, type Source } from './resolutio
 import { IdentifyMarks } from './identify';
 import { LaunchCallouts } from './launch-callout';
 import { MissedGates } from './missed-gate';
+import { ForkSigns } from './map/fork-signs';
+import { Wayfinder, bearingFrom, type ForkCue } from './map/wayfinding';
 import { OVERVIEW, OverviewRig, type OverviewPose } from '../camera/overview/rig';
 import { OverviewRings } from '../ui/overview/rings';
 import { Flyover } from '../camera/flyover';
@@ -157,13 +159,29 @@ export interface CameraTraceFrame {
   speed: number;
 }
 
+/** br-654o.2.3/.2.6: what one tile tells its player about where to go: the fork ahead, or the gate it missed (the
+ *  bearing against the tile's own camera, radians, + to the right; and how far, m). */
+export interface TileGuide {
+  tile: number;
+  car: number;
+  fork?: ForkCue;
+  gate?: { bearing: number; m: number };
+}
+
 export class World {
   readonly scene = new Scene();
   /** Identify's number over the car, in every view (P1-R06). */
   readonly identifyMarks = new IdentifyMarks(this.scene);
   readonly launchCallouts = new LaunchCallouts(this.scene);
-  /** br-8h3u.18: the way back to a missed gate (a beacon on the gate, an arrow over the car). */
+  /** br-8h3u.18: the way back to a missed gate: a beacon on the gate (the arrow is the tile's guide, br-654o.2.6). */
   readonly missedGates = new MissedGates(this.scene, (car) => this.vehicles?.paintOf(car) ?? '#FF7A1A');
+  /** br-654o.2.3: the committed map's road and forks as a guide (null before a map, empty on an arena), its fork signs,
+   *  and what each tile tells its player now: the fork it is coming up to, or the way back to a gate it missed. */
+  way: Wayfinder | null = null;
+  forkSigns: ForkSigns | null = null;
+  onGuides: (guides: TileGuide[]) => void = () => {};
+  private guideKey = '';
+  private readonly guideSpeed = new Map<number, { x: number; z: number; tick: number; mps: number }>();
   readonly camera = new PerspectiveCamera(50, 16 / 9, 0.5, 2000);
   readonly interp = new Interpolator();
   vehicles: VehicleRenderer | null = null;
@@ -354,6 +372,12 @@ export class World {
     // A new track: no car is being pointed back to a gate of the old one.
     this.missedGates.clearAll();
     this.map = staged.renderer.addTo(this.scene);
+    // br-654o.2.3: the new map's forks, signed from its own data.
+    this.forkSigns?.dispose();
+    // A derby arena has no way on: its cameras and tiles are left alone.
+    this.way = map.features.some((f) => f.kind === 'bowl') ? null : new Wayfinder(map);
+    this.forkSigns = this.way ? new ForkSigns(this.scene, this.way, this.map.groundAt) : null;
+    this.guideSpeed.clear();
     this.props = new PropRenderer(this.scene, map);
     this.mapObstacles = this.map.obstacles();
     this.practiceChanged();
@@ -686,7 +710,7 @@ export class World {
     this.identifyMarks.update(drawn);
     this.launchCallouts.flat = this.overviewOn && !fly;
     this.launchCallouts.update(drawn);
-    this.missedGates.update(drawn);
+    this.missedGates.update();
     const r = this.backend.renderer;
     const st = this.stats;
     r.shadowMap.needsUpdate = true;
@@ -703,6 +727,8 @@ export class World {
         this.onLayout(null, this.stats.dpr * this.scale);
         this.arrowKey = '';
         this.onArrows([], this.stats.dpr * this.scale);
+        if (this.guideKey) this.onGuides([]);
+        this.guideKey = '';
       } else this.layoutMoving = true;
     }
     if (!overview || fly) this.overviewRings.hide();
@@ -713,7 +739,6 @@ export class World {
       r.setScissorTest(false);
       r.setViewport(0, 0, st.width, st.height);
       this.launchCallouts.fit(this.camera);
-      this.missedGates.fit(this.camera);
       this.backend.render(this.scene, this.camera, this.replayCamera || fly ? undefined : { hazeBeyond: this.overviewDepth });
       if (!fly && this.nameplatesOn) this.nameplates(s, this.camera, { x: 0, y: 0, w: st.width, h: st.height }, 0, -1, overview);
       st.lods = [lod];
@@ -786,6 +811,7 @@ export class World {
     this.lastFrame = now;
     this.rig.players = view.count;
     const arrows: { x: number; y: number; w: number; h: number; angle: number }[] = [];
+    const guides: TileGuide[] = [];
     // P1-C10: tiles on a practice course draw last, each after moving the sun's shadow box over its car and redrawing the
     // shadow map (one extra shadow pass per practising tile, of the practice course alone); the round's tiles before them
     // share the frame's one shadow pass as always.
@@ -813,7 +839,27 @@ export class World {
           this.target.set(0, view.orbitTargetHeight ?? 0.6, 0).applyQuaternion(this.q).add(this.v);
           cam.lookAt(this.target);
         } else {
-          this.rig.update(t.seat, cam, { pos: this.v.clone(), rot: this.q.clone(), life: s.life[i]! }, dt);
+          // br-654o.2.3: the way on for this car: back to a gate it missed, else along the road or the fork branch it is on.
+          const [cx, cz] = [this.v.x, this.v.z];
+          const racing = !!this.way && !isPractice(s.flags[i]!);
+          const missed = racing ? this.missedGates.gateOf(i) : null;
+          const wayOn = !racing ? null : missed ? Math.atan2(missed[0] - cx, missed[2] - cz) : this.way!.wayOn(cx, cz);
+          this.rig.update(t.seat, cam, { pos: this.v.clone(), rot: this.q.clone(), life: s.life[i]!, wayOn }, dt);
+          if (racing) {
+            const was = this.guideSpeed.get(i);
+            const ticks = was ? s.tick - was.tick : 0;
+            const raw = was && ticks > 0 ? (Math.hypot(cx - was.x, cz - was.z) / ticks) * TICK_HZ : (was?.mps ?? 0);
+            // A respawn's jump is not speed.
+            const mps = raw > 120 ? 0 : was && ticks > 0 ? was.mps + (raw - was.mps) * 0.25 : raw;
+            if (!was || ticks !== 0) this.guideSpeed.set(i, { x: cx, z: cz, tick: s.tick, mps });
+            if (missed) {
+              const view = cam.getWorldDirection(this.target);
+              guides.push({ tile: t.seat, car: i, gate: { bearing: bearingFrom(cx, cz, Math.atan2(view.x, view.z), missed[0], missed[2]), m: Math.hypot(missed[0] - cx, missed[2] - cz) } });
+            } else {
+              const fork = this.way!.cue(i, cx, cz, mps, s.tick);
+              if (fork) guides.push({ tile: t.seat, car: i, fork });
+            }
+          }
           if (this.cameraTrace && t.seat === 1) {
             const p = cam.position;
             this.cameraTrace.push({ now, vsync: this.lastRaf, tick: s.tick, mode, cam: [p.x, p.y, p.z], fov: cam.fov, car: [this.v.x, this.v.y, this.v.z], speed: this.rig.inspect()[1]?.speed ?? 0 });
@@ -843,7 +889,6 @@ export class World {
         this.stats.practiceShadowPasses = (this.stats.practiceShadowPasses ?? 0) + 1;
       }
       this.launchCallouts.fit(cam);
-      this.missedGates.fit(cam);
       this.backend.render(this.scene, cam);
       if (this.nameplatesOn) this.nameplates(s, cam, t, t.seat, i);
       if (mode === 'fp' && i >= 0) {
@@ -861,6 +906,12 @@ export class World {
         this.launchCallouts.fit(this.mirrorCam);
         this.backend.render(this.scene, this.mirrorCam);
       }
+    }
+    // The tiles' guides go to the HUD when what they say changes (the distance in 10 m steps, the bearing in 10° ones).
+    const gk = guides.map((g) => `${g.tile}:${g.fork ? `f${g.fork.fork}:${Math.ceil(g.fork.aheadM / 10)}` : `g${Math.round((g.gate!.bearing * 18) / Math.PI)}:${Math.round(g.gate!.m / 5)}`}`).join('|');
+    if (gk !== this.guideKey) {
+      this.guideKey = gk;
+      this.onGuides(guides);
     }
     const key = arrows.map((a) => `${a.x},${a.y},${a.angle.toFixed(1)}`).join('|');
     if (key !== this.arrowKey) {

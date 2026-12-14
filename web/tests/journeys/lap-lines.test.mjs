@@ -438,6 +438,11 @@ test('an infield cut earns nothing and the TV points the car back to the gate it
   // The phone's HUD flag is on the same state; the TV's marks are in the scene: look at them.
   await host.evaluate(() => window.__jjTest.untilFact(() => false, { maxTicks: 12, every: 6 }));
   await shot(host, `cut-2-missed-gate-on-the-tv`);
+  // br-654o.2.6: the car's own tile turns an arrow to the gate on its screen, says how far it is and counts down to the
+  // race putting the car back on the road (the no-progress rule), as a wreck's callout counts down.
+  const guide = (await host.evaluate(() => window.__jjRender.guides())).find((g) => g.kind === 'gate');
+  assert.ok(guide, 'the tile points the car back to the gate');
+  assert.match(guide.text, /^Missed gate!(Gate ahead · \d+ m|Gate to your (left|right) · \d+ m|Turn round · gate \d+ m behind you)(Or keep driving: back on the road in \d+ s|Press go: back on the road)$/, guide.text);
   const beyond = Math.min(line.pos.length, i + 240);
   await drive(host, lines, i, beyond);
   await shot(host, `cut-3-driving-on`);
