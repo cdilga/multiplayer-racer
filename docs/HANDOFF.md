@@ -1,60 +1,55 @@
-# Handoff: CI triage of the red batches on main (br-cjko, br-620t), SilverCitadel, 2026-12-15
+# Handoff: weapon balance, one hit bounded (br-654o.1.1), BeigeEagle, 2026-12-15
 
-Branch `main`. One task, one worker session. The table, the measurements and the traps are in `docs/learnings/ci.md`,
-"Four red batches were triton under another project's solver, and the gate measured the wrong thing".
+Branch `main`. One task, one worker session. Tables, passes and what is out: `docs/evidence/br-654o.1.1/README.md`.
+The trap and the fix: `docs/learnings/sim.md`, "A yaw kick on an arcade-controlled car is a steer, not a spin".
 
-## What was making the batches red
+## What was wrong and what changed
 
-- **triton under another project's solver** (load 33 to 41 on 20 hardware threads, not ours to stop): 8 of the 17
-  failed targets in 30459 to 30535, each at 1.8 to 7 times its learned seconds on a wait or limit that ran out, each
-  green on another runner. Every CI container there shares half the host; one new thread got 0.99 of a core, twelve got
-  0.33 each, no hardware thread was idle. The slot gate measured five threads and read 0.90 to 0.94.
-- **Tests and pages, already fixed by LilacCedar and DustyGrove:** race-calls, owner-lobby-settings, round-screens (two).
-- **One game fault, fixed here:** Retry on "No track this time" lost the screen on a fast host (m08a on an eris slot).
-- **Unknown, 2:** worker.test's two hashes (once), c13 carrier drop on eris slots (twice: br-cjko.2).
-- **30539 (f2067368) is green**, the first since 30452: its three carried targets landed on eris and TrueNAS.
-
-## What changed (this push)
-
-- `scripts/ci/run-slot.mjs`: a slot takes a target only with 4 hardware threads idle on its host (then 0.9 of a core as
-  before); prints `slot-host:` (idle threads, CPU pressure, its own cores) for failures and long targets; a failure
-  on a host with under one idle thread is `STARVED`, goes back to the queue, and a slot with spare CPU gives the
-  verdict; if none can, the slot ends `::error::RUNNER STARVED, not a test failure`. Tests: `run-slot.test.mjs` (11).
-- `scripts/ci/pickup.py`: a batch red for starved runners alone answers `runner_starved`, with no repair bead.
-- `web/host/src/worker/core.ts`: main's answer to a preparation always gets a room view back (the Retry fault).
-- `web/tests/journeys/fl03-feel-lab.test.mjs`: the "cars keep moving" message names the room's phase when they are not.
-  No assertion, wait or limit changed anywhere.
+- A weapon's spin was a yaw kick, and the arcade controller turned the car's travel with its nose at full speed. One
+  magpie wrecked a Cruz on a flat straight, a pie cost 3 s, a thong or an esky 0.1 s; worst hits cost 6 to 8 s.
+- `Sim::knock` (`crates/jj-sim/src/sim/weapons.rs`): a hit takes a share of the car's speed against its motion, or the
+  item's own shove if that is more (parked cars, the derby).
+- `items::spin_out` + `vehicle::arcade::spun`: a spun car keeps its line, turns once round in about a second with no
+  drive or steering, scrubs at 0.8 g, and is caught pointing the way it was. Magpie, thong, pie and the inner two
+  thirds of a bunger's ring spin out; boomerang and esky wobble.
+- Strengths (share of speed): magpie 0.6, bunger 0.6, thong 0.4, pie 0.3, esky 0.65 (no cap), boomerang 0.45.
+  Odds, the 3 s shield and the buffs are unchanged.
+- `crates/jj-fixture`: a baseline row's `baselineAtTick` (a cost in time) and `baselines.every`.
+- `jj balance --bank` and `assets/items/balance.json` `oneHit` and `bank`.
 
 ## How it was checked
 
-- `run-slot.test.mjs` 11 of 11 on eris (node 26, flock); the two pickup tests in `scripts/agents/test_workflow.py`;
-  `tsc --noEmit` (web) on the Mac.
-- In `jj-ci:d161a07c0df4` on eris, through the new `run-slot.mjs`, the CI build of cf00a6cc with the edited files laid
-  over it: fl03 1080p unheld 101 s (6.8 cores mean, 9.1 at most), held to 2 cores 297 s pass, to 1.5 cores timed out
-  at 300 s; the bare fl03 race ends about 300 s after its start and the car then reads 0 m/s in Intermission;
-  m08a with `JJ_CHROMIUM_GPU=render` failed before the fix (184 s) and passed 2 of 2 after, SwiftShader 1 of 1.
-- triton: read-only probes at 03:12 to 03:16Z (one-second spins of 1 to 20 threads in a `jj-ci` container and in
-  the ssh session, `/proc/stat`, `/proc/pressure/cpu`, the cgroup weights).
+- `scenarios/items/one-hit-<item>.json` (six, written by `scenarios/items/one_hit.py`): one hit costs magpie 2.17 s,
+  bunger 1.60, thong 1.51, pie 1.33, esky 1.12, boomerang 0.88; control back in 1.15 s at most; within 2.7 m of its
+  line. Asserted: 0.3 to 3.0 s, driving forward at 1.5 s, 18 m/s at 3 s, never wrecked or put back.
+- `jj balance --check --print` on eris through RCH, 20 tracks, before (04b53540) and after: esky 0.13 to 0.37 s a use,
+  magpie hit 3.82 to 1.46 s, every value in 0.3 to 4.0, lead changes 6.35 to 4.7, last car's gap 21.1 to 20.4 s.
+- `cargo test --release` through RCH: jj-sim, jj-fixture, jj-tools (scenario bank, `balance_cli`, finish), jj-session,
+  jj-contracts, jj-wasm-host with and without `testing`. clippy on the three changed crates. Nothing re-blessed.
+- A live room on eris at b4b5039e (fresh WASM, SwiftShader): two races, nine bots, three phones, 0 page errors.
 
 ## What is left
 
-- **This push's batch is the first with the new gate and runs every suite** (a `scripts/ci/` change). Read it with
-  `python3 scripts/ci/pickup.py`; in the logs `slot-host:` and `slot-verdict:` say what each slot met. Not yet seen in
-  a real batch: the give-back through Gitea's package store (names `x<i>.<n>`, `c<i>.2`, `p<i>`, `f<i>`).
-- With triton under the solver its eight seats take nothing: the batch rides on eris (2 seats) and TrueNAS.
-- br-cjko.2 (c13 carrier drop, P1, open). br-cjko.1 (the NaN) still open for the manager.
-- Not run: any Rust (none changed), the workspace matrix, WebKit, fl03 or r09-reel on a triton slot.
-- For the owner, exactly: (1) triton: the solver and CI apart, or the solver on part of the host; (2) `eris-browser`
-  `capacity: 2` to `4`; (3) `triton-ci` `capacity: 8` to `4`. Reasons and numbers in the learnings section.
+- **br-654o.1.1.1 (P1, open)**: `jj balance --check` still exits 1 on three rows: the fastest bot wins 6 of 20
+  (floor 10; 7, 7, 8, 6 over four passes: not the items), the bunger lands 0.45 in range (floor 0.5), the last car
+  passed someone in 17 of 20 (floor 0.9). And a hit in a corner still has a 6 to 8 s tail (p90).
+- **jj-procgen `the_autopilot_laps_three_seeds_and_the_bot_playtest_flags_any_softlock` failed on RCH (release):
+  softlock on seed 27**, one recovery. It is a lone car with no items, which this change does not reach; not run at
+  the commit before. If CI shows it too, it is a repair bead of its own (the 10 s put-back of 8e7c8c80 is the suspect).
+- Every spin-out is a takedown: about 80 a race in a 12-car room, each filling its thrower's boost. Not compared with
+  before. If it is too many calls, `assets/profiles/takedown.json` is where a weapon's spin could be told from a ram's.
+- Not run: the workspace matrix, WASM parity (`wasm_parity`), WebKit, a GPU host, a person.
+- For the owner: how much pace should decide. With about nine hits a car a race the fastest bot's 3.4 % is inside the
+  noise; fewer magpies gave one more win for 1.2 fewer lead changes.
 
 ## State
 
-- Beads: br-620t and br-cjko handed off `batch_pending` on this push. LilacCedar's br-cjko handoff (9178bb2a) is
-  inside the green 30539.
-- eris, mine: `~/Work/runs/silvercitadel` (the probes' scripts and the runs' logs, 268 KB, kept as the evidence;
-  deletable). The container `sc-fl03` and its volume are removed. eris's clone is clean at f2067368.
-- eris, others', left as found: `~/Work/runs/dustygrove*`, `/tmp/rch-broken-dustygrove`. RCH's cargo cache on eris was
-  not touched (no Rust was needed).
-- triton: nothing left (the probes ran from stdin and wrote nothing).
+- Commits: b4b5039e (the change), then this handoff's commit. br-654o.1.1 handed off `batch_pending` by `close.sh`.
+- CI: run 30554 (04b53540) was still in progress at every check this session; br-620t and br-cjko not finalised.
+- RCH on eris works again: the damaged extracted sources were moved to `/tmp/rch-broken-beigeeagle-registry-src`
+  (167 MB, deletable; recipe in `docs/learnings/ci.md`). The cache is still under `/tmp`.
+- eris, mine: `~/Work/runs/beigeeagle` (two scripts, traces), `~/Work/runs/beigeeagle-live` (250 stills, logs),
+  `target/jj-runs/sim-one-hit-*` in RCH's synced tree. See the final message for what was removed.
+- eris's LAN sshd refused once at the end (`ERIS_HOST=eris-remote` is the way round).
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
-- Identity SilverCitadel; no file reservations taken (one worker session, the manager's brief).
+- Identity BeigeEagle; no file reservations taken.

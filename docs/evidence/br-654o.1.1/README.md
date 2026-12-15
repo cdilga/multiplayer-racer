@@ -113,3 +113,21 @@ Lead changes fell against this head's before (6.35) and are up against br-654o.1
 subset, finish), jj-session, jj-contracts, jj-wasm-host with and without `--features testing` (its
 `bots_pick_up_and_use_items_and_pass_so_skill_decides_the_order` passes unchanged). clippy on jj-sim, jj-fixture and
 jj-tools. No fixture or golden was re-blessed. Not run: jj-procgen's tests, the workspace matrix, WASM parity.
+
+## A real room (eris, b4b5039e, fresh WASM)
+
+`web/tests/journeys/live-room-capture.mjs`, Chromium with SwiftShader (not a GPU, not a device): a TV, nine bots and
+three phones' cars on the autopilot, two races in real time, 0 page errors. Not a playtest.
+
+| Race | Live time | Weapon hits (12 cars) | Refused by the shield | Takedowns | Wrecks | Finished |
+|---|---|---|---|---|---|---|
+| Session seed 3 (track seed 4) | 274 s | 105 | 14 | 80 | 1 | ended on the clock; the phones' cars 10th to 12th |
+| Session seed 28 (track seed 29) | 181 s | 92 | 14 | 79 | 4 | 12 of 12, 2:22.9 to 3:02.9 |
+
+About nine hits a car a race, one every 25 to 30 s. In the second race Davo was hit 10 times ("Magnet for trouble")
+and finished second, 8 s behind the winner; Shazza made 11 takedowns from 10th. **Every spin-out is a takedown**
+(the victim's heading turns right round), so pies, thongs, magpies and bungers now fill their thrower's boost meter and
+are called on the TV about 80 times a race in a 12-car room. Whether that is more than before was not measured (no
+earlier capture's counts are committed). Stills: `live-hit-magpie-tile.jpg` (the thrower's tile: SWOOPED #4!),
+`live-results-tv.jpg`. Seen in another still and not this bead's: two callouts overlapping on a tile at the start
+("BOOMERANGED BY #4" over a boost call). Track seed 4 is the one the phones' autopilot cars have not finished before (br-654o.2.9).
