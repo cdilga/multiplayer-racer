@@ -1,52 +1,57 @@
-# Handoff: half a thumb turns the car at speed (br-654o.3.6), MistyCardinal, 2026-12-16
+# Handoff: a held stick measures from the glass (br-654o.3.6.2), BoldPuma, 2026-12-16
 
-Branch `main`. One task, one worker session. **The steer stick's response to speed landed on the default build**
-(c6b08c13). The car's own turn, grip, slides and the bots are untouched. Record: `docs/evidence/br-654o.3.6/README.md`
-(sections 1 to 5; CoralBasin's record of the wide candidate is kept below them) and its `self-review.md`.
+Branch `main`. One task, one worker session. **It was the game, and it is older than 16 Dec.** Record:
+`docs/evidence/br-654o.3.6.2/README.md` (the table of cases, three stills); cause and traps in `docs/learnings/ui.md`,
+"A held stick measures from the glass".
+
+## What was wrong
+
+- A stick kept its origin in its zone's coordinates. The zones sit under the strip, and the strip changes height while
+  a round runs: the item chip adds a row (47 px on 915x412, 31 px on 412x915), a buff chip 33 px more, and both go
+  again. A thumb that had not moved read 0.86 of the throw upward (0.57 upright), on both sticks; with two chips, all
+  of it. Upright, thumbs rested from Ready through GO read 0.66 of the way down (brake and reverse) at GO.
+- Measured on the previews of 24 Nov, 15 Dec and 16 Dec alike. The 15 Dec record read "throttle 0" because it was made
+  on `?map=skidpad`, which has no item boxes. Holding through GO sideways was never the fault.
 
 ## What landed
 
-- `assets/profiles/steer.json` + `crates/jj-sim/src/steer.rs`, used in `Arcade::grip_yaw`: above 25 m/s the share of
-  the turn a hand's stick asks for moves toward a curve (calm to 0.08 of the stick, 0.70 of the turn at 0.39, 0.90 at
-  0.78), full from 46 m/s. Half a phone thumb at top speed: the Cruz 29 to 52 deg/s; the rim is unchanged. One copy,
-  in the sim, so pads and keyboards get it. Driving help mixes turns, not sticks (`assist.rs`).
-- `jj feel`: thumb-travel columns, `JJ_STEER_JSON` for a candidate curve (or the plain share: every "before" here),
-  and the comfortable thumb on real roads (`--road`, hand `comfortable`; the reference bend held by targets).
-- `web/tests/journeys/steer-thumb-capture.mjs`: `JJ_STEER_THUMB=comfortable`, several filmed bends, and a lift that
-  finds the stick's real centre (a thumb back where it landed still sent 0.86 throttle on the 16 Dec builds).
+- `web/controller/src/app/sticks.ts`: the origin is a point on the glass from touch-down to release; the base is
+  redrawn there when the zone resizes or moves. Floating and fixed sticks, and the Buttons layout's steer stick.
+- `web/tests/journeys/c02-held-thumb.test.mjs`: sideways and upright, thumbs down after Ready, held through GO, an
+  item picked up under them, then the journey's own 40 px strip change. Fails on the old `sticks.ts` both ways.
+- `web/tests/journeys/steer-thumb-capture.mjs`: its lift is the plain slide back to where the thumb landed again
+  (on previews up to `v02-7cfbfc9c` that lift does not lift once an item chip is up).
 
-## How it was checked
+## How it was checked (eris, scratch copies of the clone at c6b08c13 with these files laid over)
 
-- Native, eris, release, final tree: `cargo test --no-fail-fast -p jj-sim -p jj-fixture -p jj-session -p jj-procgen
-  -p jj-wasm-host` (93 binaries ok), `-p jj-tools` (9 ok), `-p jj-wasm-host --features testing` (103 passed, the
-  mixed-host hash not re-blessed), clippy clean. Red and known: bank bot playtest seed 27 (br-o8wh, release only).
-- Restated: the arcade unit test (half the stick at 50 m/s), `scenarios/assist/novice-laps.json` (35 to 30), the
-  half-stick and 90 % feel targets. Nothing else moved; bots do not read the curve.
-- Real pages on eris (RTX, Playwright Chromium, CDP touch): held thumbs and a slow roll on the skidpad, three fast
-  bends with the comfortable thumb, before (preview `v02-273c8382`) and after. Ten journeys that steer (26 tests)
-  passed under SwiftShader and on the RTX, none restated. **In the browser the scripted thumb took the reference
-  bend flat at 48 m/s and ran out of road on the way out** (thumb at 0.4 to 0.6: it had turn and did not use it);
-  natively it stayed 3.9 m from the middle. Flat there is at the edge for a thumb that does not add stick.
+- A probe (not committed) through the real host and controller pages with CDP touches: thumbs down before GO, in the
+  preparing phase, after GO, lifted and down again, each stick, a seat that joined mid-race, a generated track with
+  the chip up; 915x412 and 412x915; previews `v02-a22455b0` and `v02-7cfbfc9c` against the fix. The table is in the
+  README.
+- `tsc --noEmit` in `web/`: clean.
+- The new journey as committed: 4 of 4 under SwiftShader, 3 of 3 on the RTX; against c6b08c13's `sticks.ts` it fails
+  both ways every time (3 runs). The twelve journeys that use the sticks (c02-wire, c02-controller, c02b-fullscreen,
+  c07-settings, c07-tilt-join, fl13-buttons, c06-tutorial, drop-in, jn2-lap, fl02-gated-start, c03-resume,
+  fl17-latency): all pass once each, SwiftShader and RTX.
 
-## What is left: br-654o.3.6.1 (open, unassigned, acceptance moved over verbatim)
+## What is left
 
-1. The car's own turn above about 35 m/s without holding a slide's tail (step 3 of the manager's direction): not
-   attempted. The Tradie Ute and AU Hawk still push (53 and 52 deg/s flat out; half a thumb 37, was 41 and 39
-   before 15 Dec) and the comfortable thumb still lifts to 30 and 34 m/s for the reference bend.
-2. The bots' bend plan (a 51 m bend at 23 to 26 m/s): untouched.
-3. The comfortable thumb's bank count is no better after (135 of 175 on the road, 146 before; it moves by 5 either
-   way with the thumb's own `lookS`): the quicker middle doubles what thumb noise does mid-stick at speed. If the
-   owner finds fast bends twitchy, the three numbers are in `steer.json`.
-4. The browser route (`__jjPrepare.mapInfo().route`) carries detours, so a scripted thumb only reaches the first
-   fast bend of a lap before a jump ends its run; three tracks were used for three bends.
-5. br-654o.3.6.2 (open): a scripted left thumb back where it landed still sends 0.86 throttle on the 16 Dec builds
-   (0 on 15 Dec). The capture works round it; whether a real thumb held through GO has it was not checked.
+- br-654o.3.6.3 (open, P2, visual): the zones themselves still move mid-race (outline, tags, resting bases), and the
+  top 47 to 80 px of where a zone was becomes strip, so a thumb that comes down there takes no stick.
+- A real phone: not tried. A CDP touch has no touch radius, palm or phone browser.
+- On the old `sticks.ts` the journey's right thumb at the rim on the grid gave steer 0.785, not 1, every run: not
+  traced (the README says what it is consistent with). Gone with the fix; the cause may be one more thing that moves
+  a zone, which br-654o.3.6.3 should look at.
+- br-654o.3.6.1 (open, unassigned) is unchanged: the car's own turn above 35 m/s, the bots' bend plan.
 
 ## State
 
-- br-654o.3.6: handed off with `scripts/beads/close.sh` (batch pending). br-654o.3.6.1 and .2 created.
+- br-654o.3.6.2: handed off with `scripts/beads/close.sh` (batch pending). br-654o.3.6.3 created.
+- CI: run 30835 (c6b08c13) green. Run 30845 (7cfbfc9c, docs and a capture script only) red on one test,
+  `owner-lobby-settings.test.mjs::webkit` (30 s waiting for the input drawer's Add button): not a stick journey, not
+  repaired or rerun here. `pickup.py --claim` reassigned br-6p3z to this session for it; it is back as it was
+  (batch pending, SilverBison's handoff 2735d6e1) with a comment. This session's push was not waited on.
 - Uncommitted and not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`,
   `P1-M-presets/workspace-matrix.txt`.
-- CI: run 30819 (273c8382) was in progress at pickup; my pushes were not waited on.
-- eris: `~/Work/runs/mistycardinal` (scripts, logs, captures, a scratch copy of the journeys folder in `src/`).
-  RCH's synced tree on eris holds this commit's tree. Nothing of mine is left running.
+- eris: `~/Work/runs/boldpuma` (probe, logs, three scratch copies `src`, `src-gpu`, `src-old`, about 0.7 GiB; the
+  shell guard refuses a recursive delete from here). Nothing of mine is left running.

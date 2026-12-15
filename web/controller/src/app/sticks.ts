@@ -2,6 +2,10 @@
 // with one pointer per zone, so two thumbs drive two sticks independently; the base floats to where the thumb lands
 // (kept inside the zone), the knob is clamped to the base's radius, release springs back to centre. Values are
 // −1..1 with y down-positive, as the screen; the session flips y for the wire.
+//
+// A held stick measures from a place on the glass, not a place in its zone (br-654o.3.6.2). The page re-lays the zones
+// out under held thumbs (in landscape the strip above them grows a row when an item chip or a buff chip shows and
+// loses it when they go), and a thumb that has not moved must not read as a push because its zone did.
 import { THROW_SHARE } from './prefs-data';
 import type { Stick } from './session';
 
@@ -37,16 +41,27 @@ export function attachStick(z: HTMLElement, onChange: (v: Stick) => void, fixed 
   const value: Stick = { x: 0, y: 0, touch: false };
   let home = { x: 0, y: 0 };
   let pid: number | null = null;
+  // Where the held touch measures from, in viewport coordinates: fixed from touch-down to release, whatever the page
+  // does to the zone meanwhile.
   let origin = { x: 0, y: 0 };
+  // Where the zone was when the base was last drawn for the held touch.
+  let drawnAt = { x: 0, y: 0, w: 0, h: 0 };
   const R = () => base.offsetWidth * THROW_SHARE;
   const place = (x: number, y: number) => {
     base.style.left = `${x}px`;
     base.style.top = `${y}px`;
   };
+  /** Draw the base where the held touch measures from, wherever the zone is now; only the art is kept inside the zone. */
+  const follow = (r: DOMRect) => {
+    const rad = R();
+    drawnAt = { x: r.left, y: r.top, w: r.width, h: r.height };
+    place(Math.min(Math.max(origin.x - r.left, rad + 8), r.width - rad - 8), Math.min(Math.max(origin.y - r.top, rad + 8), r.height - rad - 8));
+  };
   const setHome = () => {
     const r = z.getBoundingClientRect();
     home = { x: r.width / 2, y: r.height * 0.58 };
     if (pid === null) place(home.x, home.y);
+    else follow(r);
   };
   new ResizeObserver(setHome).observe(z);
   setHome();
@@ -80,24 +95,25 @@ export function attachStick(z: HTMLElement, onChange: (v: Stick) => void, fixed 
       // Capture is a nicety; zone events still arrive.
     }
     const r = z.getBoundingClientRect();
-    const rad = R();
     // A floating stick measures from where the thumb landed, so touching down reads neutral wherever it lands; only the
     // base art is kept inside the zone. (Measuring from the clamped base made a touch in the outer ~71 px of a 375 px
-    // phone's zone brake or steer before the thumb moved: council review 2026-11-15.) A fixed stick measures from home.
-    const at = { x: e.clientX - r.left, y: e.clientY - r.top };
-    origin = fixed ? { ...home } : at;
-    place(fixed ? home.x : Math.min(Math.max(at.x, rad + 8), r.width - rad - 8), fixed ? home.y : Math.min(Math.max(at.y, rad + 8), r.height - rad - 8));
+    // phone's zone brake or steer before the thumb moved: council review 2026-11-15.) A fixed stick measures from where
+    // its home is on the glass at that moment.
+    origin = fixed ? { x: r.left + home.x, y: r.top + home.y } : { x: e.clientX, y: e.clientY };
+    follow(r);
     z.classList.add('active');
     if (vibrate()) navigator.vibrate?.(8);
     stamp(e);
-    move(at.x - origin.x, at.y - origin.y);
+    move(e.clientX - origin.x, e.clientY - origin.y);
   });
   const onMove = (ev: Event) => {
     const e = ev as PointerEvent;
     if (e.pointerId !== pid) return;
     stamp(e);
+    // A zone that only moved (no resize, so no observer call) still gets its base redrawn under the thumb.
     const r = z.getBoundingClientRect();
-    move(e.clientX - r.left - origin.x, e.clientY - r.top - origin.y);
+    if (r.left !== drawnAt.x || r.top !== drawnAt.y || r.width !== drawnAt.w || r.height !== drawnAt.h) follow(r);
+    move(e.clientX - origin.x, e.clientY - origin.y);
   };
   for (const type of MOVES) z.addEventListener(type, onMove);
   const end = (e: PointerEvent) => {
