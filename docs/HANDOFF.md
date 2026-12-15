@@ -1,58 +1,59 @@
-# Handoff: weapon balance, one hit bounded (br-654o.1.1), BeigeEagle, 2026-12-15
+# Handoff: weapon spin-outs are not takedowns (br-654o.1.3), OliveHarbor, 2026-12-15
 
-Branch `main`. One task, one worker session. Tables, passes and what is out: `docs/evidence/br-654o.1.1/README.md`.
-The trap and the fix: `docs/learnings/sim.md`, "A yaw kick on an arcade-controlled car is a steer, not a spin".
+Branch `main`. One task, one worker session. Tables, the live room and stills: `docs/evidence/br-654o.1.3/README.md`.
+CI causes: `docs/learnings/ci.md`, last section. The trap: `docs/learnings/sim.md`, last section.
 
 ## What was wrong and what changed
 
-- A weapon's spin was a yaw kick, and the arcade controller turned the car's travel with its nose at full speed. One
-  magpie wrecked a Cruz on a flat straight, a pie cost 3 s, a thong or an esky 0.1 s; worst hits cost 6 to 8 s.
-- `Sim::knock` (`crates/jj-sim/src/sim/weapons.rs`): a hit takes a share of the car's speed against its motion, or the
-  item's own shove if that is more (parked cars, the derby).
-- `items::spin_out` + `vehicle::arcade::spun`: a spun car keeps its line, turns once round in about a second with no
-  drive or steering, scrubs at 0.8 g, and is caught pointing the way it was. Magpie, thong, pie and the inner two
-  thirds of a bunger's ring spin out; boomerang and esky wobble.
-- Strengths (share of speed): magpie 0.6, bunger 0.6, thong 0.4, pie 0.3, esky 0.65 (no cap), boomerang 0.45.
-  Odds, the 3 s shield and the buffs are unchanged.
-- `crates/jj-fixture`: a baseline row's `baselineAtTick` (a cost in time) and `baselines.every`.
-- `jj balance --bank` and `assets/items/balance.json` `oneHit` and `bank`.
+- A weapon's hit is in the damage log as an episode from its thrower's car, so the takedown ledger read the spin after
+  it as a ram's: 26 takedowns a race in an 8-car bot pack before the balance change (15 of them weapon spins), 51 with
+  it. A car running into a spun-out car was paid for the rest of the scripted turn as well.
+- `EpisodeRecord.weapon` (`crates/jj-sim/src/damage/mod.rs`, set by `Sim::weapon_hit`): the ledger
+  (`crates/jj-sim/src/takedown.rs`) opens no spin for it. `Sim::step_takedowns` passes no heading for a spun-out car.
+  A weapon hit that wrecks the car (a wheel, or a flip or off-course within 10 s) is still its thrower's takedown.
+- `assets/profiles/takedown.json` `what` says so. `jj balance` reports takedowns a race by how and after what, and
+  the boost they paid.
 
 ## How it was checked
 
-- `scenarios/items/one-hit-<item>.json` (six, written by `scenarios/items/one_hit.py`): one hit costs magpie 2.17 s,
-  bunger 1.60, thong 1.51, pie 1.33, esky 1.12, boomerang 0.88; control back in 1.15 s at most; within 2.7 m of its
-  line. Asserted: 0.3 to 3.0 s, driving forward at 1.5 s, 18 m/s at 3 s, never wrecked or put back.
-- `jj balance --check --print` on eris through RCH, 20 tracks, before (04b53540) and after: esky 0.13 to 0.37 s a use,
-  magpie hit 3.82 to 1.46 s, every value in 0.3 to 4.0, lead changes 6.35 to 4.7, last car's gap 21.1 to 20.4 s.
-- `cargo test --release` through RCH: jj-sim, jj-fixture, jj-tools (scenario bank, `balance_cli`, finish), jj-session,
-  jj-contracts, jj-wasm-host with and without `testing`. clippy on the three changed crates. Nothing re-blessed.
-- A live room on eris at b4b5039e (fresh WASM, SwiftShader): two races, nine bots, three phones, 0 page errors.
+- Takedowns a race, same 20 tracks and seeds, 8 cars: 25.7 (04b53540), 50.9 (b4b5039e), **10.5** now; 12 cars: 48.1,
+  95.3, **24.6**. The older two were built in scratch clones on eris with only this bead's `balance.rs` copied in.
+- `crates/jj-sim/tests/takedown.rs`: a magpie's spin-out pays nothing, a magpie that takes a wheel pays, a ram pays
+  (existing). Both new tests fail against b4b5039e's sim.
+- `cargo test --release` through RCH, green: jj-sim, jj-fixture, jj-session, jj-contracts, jj-tools, jj-wasm-host with
+  and without `testing`; clippy on jj-sim, jj-tools, jj-wasm-host. Nothing re-blessed.
+- `jj balance --bank` exits 0. `--check` exits 1 on the same three rows as before (br-654o.1.1.1): the pack rows are
+  the same numbers as BeigeEagle's after table, because bots never spend boost.
+- A live room on eris at cfee7a3a (fresh WASM, SwiftShader): 19 and 24 takedowns a race (80 and 79 before), 0 page
+  errors; a weapon hit calls "SWOOPED #3!" and no takedown.
 
 ## What is left
 
-- **br-654o.1.1.1 (P1, open)**: `jj balance --check` still exits 1 on three rows: the fastest bot wins 6 of 20
-  (floor 10; 7, 7, 8, 6 over four passes: not the items), the bunger lands 0.45 in range (floor 0.5), the last car
-  passed someone in 17 of 20 (floor 0.9). And a hit in a corner still has a 6 to 8 s tail (p90).
-- **jj-procgen `the_autopilot_laps_three_seeds_and_the_bot_playtest_flags_any_softlock` failed on RCH (release):
-  softlock on seed 27**, one recovery. It is a lone car with no items, which this change does not reach; not run at
-  the commit before. If CI shows it too, it is a repair bead of its own (the 10 s put-back of 8e7c8c80 is the suspect).
-- Every spin-out is a takedown: about 80 a race in a 12-car room, each filling its thrower's boost. Not compared with
-  before. If it is too many calls, `assets/profiles/takedown.json` is where a weapon's spin could be told from a ram's.
-- Not run: the workspace matrix, WASM parity (`wasm_parity`), WebKit, a GPU host, a person.
-- For the owner: how much pace should decide. With about nine hits a car a race the fastest bot's 3.4 % is inside the
-  noise; fewer magpies gave one more win for 1.2 fewer lead changes.
+- **Boost from takedowns was not measured**: bots never spend boost, so the report's "boost paid" is 0 at all three
+  commits. It needs a person or a bot that boosts.
+- **br-654o.1.3.1 (P2, owner's call)**: a landed weapon hit gives its thrower feedback only (toast, buzz, TV call,
+  "Most hits"); a part-meter of boost per hit is proposed, not built.
+- **br-42ht (P1)**: G07's `performance-stall` at a round's start (CI 30554). Read from the code: the worker's clock is
+  not restarted after `reset_world`, so a world build over 0.5 s reads as a stall. Not reproduced, not fixed.
+- **br-jzwi (P1)**: gpu.yml red since 2026-12-14 on r11-overview (camera acceleration 619 m/s2) and lap-lines'
+  missed-gate text; br-fahy is the third (no fork on seed 2). None from the balance commits.
+- **br-o8wh (P2)**: bank seed 27 needs one put-back in the release bot playtest; fails at fac942d5 already, so older
+  than the put-back change and the balance change. First failing commit not found.
+- br-654o.1.1.1 (the three pack rows) is untouched.
+- The TV tile showed a place call over a takedown call (`live-takedown-tile.jpg`): two calls at once, no bead filed.
+- 18 ram spins in one live race is more than the 12-car bot packs show (7 a race); not traced hit by hit.
+- Not run: the workspace matrix, WASM parity, WebKit, a GPU host, a person.
 
 ## State
 
-- Commits: b4b5039e (the change), then this handoff's commit. br-654o.1.1 handed off `batch_pending` by `close.sh`.
-- CI: run 30554 (04b53540) is red, 17 of 18 jobs green: `browser (3)` on truenas-ci, G07 remove-player, "nothing
-  paused" saw `performance-stall` (the slot had 9 of 24 threads idle: not starved). br-620t and br-cjko are not
-  finalised and no repair bead exists for it. Runs 30577/30578 (4904c5c4) were waiting when this was written.
-- eris scratch was not removed: the shell guard refuses a recursive delete over ssh.
-- RCH on eris works again: the damaged extracted sources were moved to `/tmp/rch-broken-beigeeagle-registry-src`
-  (167 MB, deletable; recipe in `docs/learnings/ci.md`). The cache is still under `/tmp`.
-- eris, mine: `~/Work/runs/beigeeagle` (two scripts, traces), `~/Work/runs/beigeeagle-live` (250 stills, logs),
-  `target/jj-runs/sim-one-hit-*` in RCH's synced tree. See the final message for what was removed.
-- eris's LAN sshd refused once at the end (`ERIS_HOST=eris-remote` is the way round).
+- Commits: cfee7a3a (the fix, pushed), then the evidence and handoff commit pushed by `close.sh`. br-654o.1.3 handed
+  off `batch_pending`. **CI run 30593 on cfee7a3a is green** (18 of 18; preview v02-cfee7a3a published, smoke ok);
+  gpu.yml 30595 on it is red on the three older failures (br-fahy, br-jzwi). The evidence commit's run had no verdict.
+- CI before this work: 30569 (b4b5039e) and 30579 (ef16e46b) green, so br-654o.1.1's handoff can be finalised by the
+  manager. `pickup.py --claim` gave no repair bead.
+- eris, mine, not removed (the shell guard refuses a recursive delete over ssh): `~/Work/runs/oliveharbor` (3.6 GB:
+  `target` 3.5 GB, scratch clones `src-before` and `src-at`, six `out-*` report folders, logs, five small scripts) and
+  `~/Work/runs/oliveharbor-live` (24 MB: 411 stills, `captures.jsonl`, `events.jsonl`, logs). All deletable.
+- RCH's synced tree on eris holds this session's build; nothing of mine is running anywhere.
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
-- Identity BeigeEagle; no file reservations taken.
+- Identity OliveHarbor; no file reservations taken.

@@ -688,3 +688,35 @@ and `JJ_CHROMIUM_GPU=render`, unless a line says otherwise. Logs: eris `~/Work/r
   enough to hide the Retry fault. The same commit would have been red again with m08a on an eris slot.
 - **Not done:** fl03 and r09-reel were not run on a triton slot with the new gate (the push's batch is that test);
   the c13 failure was not reproduced (br-cjko.2); the worker.test hashes stay unexplained.
+
+## What CI said about the weapon balance commits, and reds that were not theirs (OliveHarbor, br-654o.1.3, 2026-12-15)
+
+Read from the job logs (`slot-host:` lines for starvation). ci.yml was **green on both balance commits**: 30569
+(b4b5039e) and 30579 (ef16e46b), 18 of 18 jobs; 30577 (4904c5c4) was cancelled by the next push.
+
+| Run | Target | What failed | Class | What was done |
+|---|---|---|---|---|
+| 30554 (04b53540) ci.yml, browser (3), truenas-ci | g07-remove-player "nothing paused" | `['performance-stall']` as the phase became Countdown; slot-host 13.0 of 24 threads idle, 2 % CPU wait, 8.6 s against a learned 9 s | older (18990 and 19020 on 2026-11-17 failed the same way); not starved | br-42ht filed with the cause read from the code; not fixed |
+| 30555, 30570, 30578 gpu.yml, eris-gpu | lap-lines "the track has a fork" | seed 2 `outback-dirt` has no fork | older: red in 30403 (6ef4cc71) already | br-fahy (was open) |
+| the same | lap-lines "Missed gate!..." tile text | the text lacks its second line ("Or keep driving..." or "Press go...") | older: red since the commit that wrote the assertion (4247537d, run 30461) | br-jzwi filed |
+| the same | r11-overview "camera acceleration max 619.131 <= 25 m/s2" | the same number in every run since 30403 | older, deterministic | br-jzwi filed |
+| RCH only (release) | jj-procgen bank bot playtest, seed 27 | "softlocks flagged: [27]", one recovery | older: fails at fac942d5, before 8e7c8c80's put-back and before the balance change | br-o8wh filed |
+
+- **gpu.yml's green runs between the reds (30409, 30504, 30580) are not fixes.** The plan selects GPU files by what a
+  push changed; a push that selects none of the failing files is green. Read which files ran before taking a GPU run's
+  colour as a verdict on the game.
+- **CI does not run the 100-seed bank.** `crates/jj-procgen/tests/bank.rs` samples 12 seeds when debug assertions are
+  on, which CI's test profile keeps on; a release run (`cargo test --release`, RCH) samples 100. A seed above 11
+  failing in release and not in CI is not a regression of the change in hand until it is run at the commit before.
+- **G07's stall, read from the code and not reproduced:** `HostSim::advance` pauses the room whenever more than 0.5 s
+  passed between two calls, and nothing restarts that clock when `reset_world` builds a round's world inside the
+  worker. A build slower than half a second reads as the sim falling behind: 1 s of `performance-stall`, then the 3 s
+  resume countdown, at the start of a round. The build's time in WASM on truenas-ci was not measured.
+- **Trap: `rch exec -- cargo run ...` returns nothing.** The remote run happens (its exit code is in the log) but its
+  stdout does not come back, and RCH then exits 102 because the artifacts are ELF. Run the built binary on eris over
+  ssh from RCH's synced tree instead (`/Users/cdilga/Documents/dev/multiplayer-racer` on eris, binary under
+  `.rch-target-eris-pool-*/release/`), with `--out` under `~/Work/runs/<you>`. `cargo build` through RCH also exits
+  102 after a good build for the same reason: read "Finished", not the exit code.
+- **Measuring an older commit:** a scratch clone on eris (`git clone --shared --no-checkout` of the eris clone,
+  `GIT_LFS_SKIP_SMUDGE=1`, one `CARGO_TARGET_DIR` for every clone) with only the measuring tool's file copied in, when
+  the tool reads API the old commit already has. `docs/evidence/br-654o.1.3` was measured that way.

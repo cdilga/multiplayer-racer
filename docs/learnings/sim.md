@@ -563,3 +563,16 @@ figures ("car 2 stayed stuck: moved 4.5, speed 0.5"), and passed in 30401 and 30
 - **Measuring a cost in time.** Metres of progress mislead where the cars are slow (a hairpin). A fixture's baseline
   row with `baselineAtTick` reads the un-hit run earlier: "by the end the hit car is past where the un-hit car was
   3 s before" is "the hit cost under 3 s" at any speed. `baselines.every` makes every row hold (a floor and a cap).
+
+## A weapon's hit is in the damage log as a car's hit (OliveHarbor, br-654o.1.3, 2026-12-15)
+
+- **Trap: an `Episode` whose other body is a car is not always a ram.** `Sim::weapon_hit` writes a weapon's hit as an
+  episode from the thrower's car (so the derby scores it and its wreck has an instigator). Anything that reads "a car
+  hit this car" from the log counts weapon hits too unless it checks the record's `weapon` flag. The takedown ledger
+  did: 15 of 26 takedowns a race were weapon spins before the weapon balance change, 35 of 51 after it.
+- **A scripted turn pays whoever has a hit open.** While a car is spun out its heading turns right round, and any car
+  that ran into it at 5 m/s or more in that second was paid a Spin takedown. The sim now passes the ledger no heading
+  for a spun-out car, as it does for a car on a loop. A new scripted motion that turns a car needs the same.
+- **Bots never spend boost**, so their meters are always full and anything paid in boost (a takedown) changes no bot
+  pack: `jj balance`'s pack rows cannot show a boost change, and its "boost paid" reads 0. Measuring boost supply
+  needs a person or a bot that boosts.
