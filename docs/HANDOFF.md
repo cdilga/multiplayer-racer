@@ -53,5 +53,5 @@ Branch `main`. One task, one worker session. **It was the game, and it is older 
   (batch pending, SilverBison's handoff 2735d6e1) with a comment. This session's push was not waited on.
 - Uncommitted and not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`,
   `P1-M-presets/workspace-matrix.txt`.
-- eris: `~/Work/runs/boldpuma` (probe, logs, three scratch copies `src`, `src-gpu`, `src-old`, about 0.7 GiB; the
+- eris: `~/Work/runs/boldpuma` (probe, logs, three scratch copies `src`, `src-gpu`, `src-old`, 3.0 GiB, most of it their `web/dist-test` builds; the
   shell guard refuses a recursive delete from here). Nothing of mine is left running.
