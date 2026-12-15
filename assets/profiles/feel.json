@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "what": "Steering feel as data (br-654o.3). `thumb`: the phone stick's throw and response presets (web/controller reads them from here) and the scripted first-time thumb `jj feel` drives every vehicle with. `targets`: what `jj feel --check` holds every roster vehicle to, each with the arcade game it is taken from; a number from another game is a reference, the band is what was measured here.",
+  "thumb": {
+    "basePx": 150,
+    "throwShare": 0.42,
+    "preset": "gentle",
+    "presets": {
+      "gentle": { "deadzone": 0.06, "gamma": 1.5 },
+      "direct": { "deadzone": 0.03, "gamma": 1.0 }
+    },
+    "reactionMs": 200,
+    "handMs": 90,
+    "handPerS": 12.0,
+    "tremor": 0.05,
+    "restOffset": 0.05,
+    "fullStickDeg": 25.0,
+    "lookS": 0.6,
+    "lookMinM": 10.0,
+    "liftDeg": 14.0,
+    "backOnDeg": 7.0,
+    "swingDeg": 4.0,
+    "inputAgeMs": 50,
+    "bendRadiusM": 60.0,
+    "seeds": 6
+  },
+  "targets": []
+}
