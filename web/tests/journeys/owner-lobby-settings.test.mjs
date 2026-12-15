@@ -100,12 +100,17 @@ for (const engine of [chromium, webkit]) test(`${engine.name()}: phone, keys and
     assert.equal(await phone.locator('[data-car-name]').textContent(),'Tradie Ute');
     assert.equal(await phone.locator('[data-act=ready]').isDisabled(),true);
     await shot(phone,`${engine.name()}-phone-choice`);
-    await phone.evaluate(async()=>{if(document.fullscreenElement) await document.exitFullscreen();});
-    // The document leaves fullscreen before the browser's window does: a resize in between is refused ("restore it to
-    // normal state first", CI 30138 on a GPU slot). Wait for the window, as a person rotating the phone would.
+    // Joining asks for fullscreen, and the browser's window follows the document both ways a little later: a resize
+    // while the window is fullscreen is refused ("restore it to normal state first", CI 30138, 30459 and 30479 on the
+    // eris slots). Leaving once was not enough there: the window is fullscreen before the document says so, so a leave
+    // asked for in between did nothing and the window then stayed fullscreen for good (fifty retries of the resize
+    // alone, 5 s, all refused; in the CI image 3 runs of 12 read "not fullscreen" twice with the resize refused, then
+    // fullscreen). So each try leaves fullscreen if the document is in it by then, as a person rotating the phone would.
+    const fullscreen=[];
     for(let k=0;;k++){
-      try{await phone.setViewportSize({width:915,height:412});break;}
-      catch(e){if(k>=50||!/restore it to normal state/.test(e.message)) throw e; await phone.waitForTimeout(100);}
+      fullscreen.push(await phone.evaluate(async()=>{const was=!!document.fullscreenElement; if(was) await document.exitFullscreen(); return was;}));
+      try{await phone.setViewportSize({width:915,height:412}); if(k) console.log(`# ${engine.name()}: the phone's resize took ${k+1} tries; the document was fullscreen at each: ${fullscreen.map(Number).join('')}`); break;}
+      catch(e){if(k>=100||!/restore it to normal state/.test(e.message)) throw new Error(`${e.message} (the document was fullscreen at each try: ${fullscreen.map(Number).join('')})`); await phone.waitForTimeout(100);}
     }
     assert.equal(await phone.locator('[data-overlay=cars]').count(),1,'resize rehosts one picker');
     await shot(phone,`${engine.name()}-phone-choice-landscape`);

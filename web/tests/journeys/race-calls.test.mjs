@@ -160,6 +160,13 @@ test('a race says what it is at the lights, calls each place held and the final 
   for (let k = 0; k < 150 && (await lapOf()) < 1; k++) await second1(davo, shazza);
   assert.equal(await lapOf(), 1, 'Davo starts the second lap of two');
   await step(24);
+  // A tile's lane shows one call at a time, timed on the wall clock (hud.ts `raceCall`): FINAL LAP goes up at once
+  // unless the louder lead call is still showing, and then when that one runs out (2.6 s). This race is stepped, so a
+  // fast box covers the lap from "INTO THE LEAD!" to the line in less than that (eris slots, CI 30459 and 30479: the
+  // call was waiting its turn when this looked). It is waited for, then counted.
+  await wait(host, (seat) => window.__jjRender.raceCallsShown().some((c) => c.tone === 'final' && c.seat === seat), davo.seat, 10_000).catch(async () => {
+    throw new Error(`FINAL LAP never went up on Davo's tile (seat ${davo.seat}): ${await host.evaluate(() => JSON.stringify({ shown: window.__jjRender.raceCallsShown(), finalLapEvents: window.__jjRoom.events().filter((e) => 'FinalLap' in e.event), now: performance.now() }))}`);
+  });
   const final = (await calls()).filter((c) => c.tone === 'final' && c.seat === davo.seat);
   assert.deepEqual(final, [{ seat: davo.seat, tone: 'final', text: 'FINAL LAP!', sub: '' }], 'FINAL LAP pops on the tile of the car that starts it, once');
   const pill = await wait(host, (n) => {

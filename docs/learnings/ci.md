@@ -514,3 +514,48 @@ FL02 (the gated start) was red in every batch where it ran: 30244, 30252, 30286,
 - **Not looked into:** what the 3 s main-thread task before GO is on llvmpipe (on the RTX the only long tasks are 0.15 s
   and 0.35 s at the start of the countdown). A host with a weak GPU may hitch at the same place.
 - **Trap:** "the slot sees a GPU" (`nvidia-smi`) is not "the page draws on it". Read the renderer string.
+
+## 30459 and 30479: the fork work's two red batches were tests meeting a fast slot (LilacCedar, br-cjko, 2026-12-15)
+
+30459 (4247537d) and 30479 (3d06922b), both red, are the first batches with the fork and missed-gate work
+(br-654o.2.3, br-654o.2.6). Nine targets failed across them. None is that work's doing: nothing it changed is on any
+failing path, and the product is as a player expects it. Checked at 3d06922b in `jj-ci:d161a07c0df4` on eris with the
+runner's own options (`--gpus=all --env=NVIDIA_DRIVER_CAPABILITIES=all --memory=6g --pids-limit=4096 --shm-size=2g`)
+and `JJ_CHROMIUM_GPU=render`, unless a line says otherwise. Logs: eris `~/Work/runs/lilaccedar-ci/`.
+
+- **The slots share one queue, so which runner runs a file changes batch to batch.** In the green 30452, race-calls and
+  the Chromium lobby journey ran on `triton-ci`; in both red batches an `eris-browser` slot took them. A file that has
+  only ever passed on triton has not been seen on eris. Compare runners before comparing commits.
+- **race-calls, "FINAL LAP pops ... once", failed in both: the test, since it was written (a8236409).** A tile shows
+  one race call at a time on the wall clock: FINAL LAP waits while the louder "INTO THE LEAD!" shows (2.6 s), then goes
+  up. The test steps the race, and eris steps a lap in under 2.6 s (the whole file: 10 to 16 s there, 39 s on triton),
+  so it looked while the call was still waiting. On eris outside the container: 3 of 3 failed. The test now waits for
+  the call, then counts it (still exactly one): 8 of 8. A player gets FINAL LAP as before, after the lead call when
+  the two fall together.
+- **owner-lobby-settings (Chromium), `setViewportSize` refused "restore it to normal state first", failed in both: the
+  test, and fd910701's retry did not fix it.** Joining asks for fullscreen. The browser's window is fullscreen before
+  the document says so, so the test's one `exitFullscreen` (guarded by `document.fullscreenElement`) could do nothing,
+  and the window then stayed fullscreen however long the resize was retried. Unedited: 1 of 2 failed. Now each try
+  leaves fullscreen if the document is in it by then: 12 of 12, and 3 of those 12 logged the order (not fullscreen
+  and refused, twice, then fullscreen). Outside the container it does not happen (3 of 3 unedited).
+- **worker.test AC4, two runs of one script ending on different hashes (30479, an eris slot): not reproduced; a start
+  race in the harness closed.** Unedited, 4 of 4 whole-file runs passed. Read from the code: the harness started the
+  worker live, the worker steps tick 0 about 8 ms after "ready", and `Host::schedule` applies an input only at its
+  exact tick, so the free-drive switch and the script's first inputs were dropped or late whenever the page was kept
+  waiting. The harness now starts the worker held, schedules, then lets it go: 8 of 8. That this was 30479's cause is
+  not shown.
+- **round-screens results, a row's font size read as NaN (30479, an eris slot): not reproduced, not explained.** Alone
+  6 of 6 and the whole file 3 of 3. The results screen is outside the fork work's diff. Filed as br-cjko.1.
+- **The four on `triton-ci` (30459: fl13-buttons, jn6-jn7 JN6, g01-results-stable; 30479: fl03-feel-lab 1920x1080): a
+  starved host again.** Each passed 3 of 3 (jn6-jn7 in 22 s against 130 s in CI, g01 in 20 s against 218 s, fl13 in
+  95 s against 372 s; fl03 outside the container on SwiftShader, as triton draws, in 95 to 101 s against 308 s). Read at 00:30Z, seven minutes after 30479 ended, triton's load was 24.5, 29.5, 35.9 on 20 cores
+  with another project's OpenFOAM (`simpleFoam -parallel`, started about 23:17Z) and FEM jobs on it. The slot gate
+  shares the host among our slots; it cannot see other work on the host.
+- **Trap: stale prebuilt builds in eris's clone.** `web/host/tests/round-screens.test.mjs` serves `web/dist` and
+  `worker.test.mjs` serves `web/dist-test/harness.html`; neither builds. eris's `web/dist` was a month old and
+  round-screens then failed 10 of 10 on an assertion about a feature the build did not have. Build first, into the run
+  directory: `vite build --outDir $JJ_RUN_DIR/dist` with `JJ_DIST` for round-screens; for the harness, a copy of the
+  clone (`docs/learnings/ui.md`) and `vite build --config host/tests/vite.config.ts`.
+- **Trap: binaries built on eris (Arch) do not run in the CI image (Ubuntu).** `target/debug/jj` there wants
+  GLIBC_2.43: fl03's last step (`jj vehicle tune --check`) fails in the image for that reason alone. `jj-server` runs.
+- eris's LAN sshd refused every connection that day (port 22, connection refused); `ERIS_HOST=eris-remote` worked.

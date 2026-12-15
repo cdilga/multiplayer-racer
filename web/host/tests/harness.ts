@@ -1,7 +1,8 @@
 // P1-S02 harness: one sim worker run at a time, driven by web/host/tests/worker.test.mjs through `window.__jj`.
 // The "renderer" here holds each snapshot until its next frame at `renderHz` (with `renderWorkMs` of main-thread work
 // per frame), or never gives buffers back (`starve`), so the tests can show the sim doesn't care. It runs the test
-// chunk's worker live (on its own clock) for the exact-tick scheduling, status and panic hooks.
+// chunk's worker live (on its own clock, from the moment the script is scheduled) for the exact-tick scheduling, status
+// and panic hooks.
 import greybox from '../../../maps/greybox-loop.json?raw';
 import { SimClient, type Snapshot } from '../src/worker/client';
 import { TestClient, createWorker } from '../src/testing/testing';
@@ -42,11 +43,16 @@ class Run {
 
   async start(): Promise<void> {
     const o = this.opts;
-    await this.client.start({ mapJson: greybox, seed: o.seed ?? 3, poolSize: o.poolSize ?? 3 }, { describe: true, live: true });
+    // The worker starts held and is let go once the whole script is in it. Started live, it steps tick 0 about 8 ms
+    // after "ready", and a scheduled input is applied only at its exact tick (one that arrives later is never applied):
+    // the free-drive switch and the script's first inputs had to cross from a page that was not kept waiting. That is
+    // the likely cause of CI 30479's AC4, two runs of one script ending on different hashes; not reproduced.
+    await this.client.start({ mapJson: greybox, seed: o.seed ?? 3, poolSize: o.poolSize ?? 3 }, { describe: true });
     // Claimed seats drive at once (G04's free drive, as the host page's `?test` does; the real Lobby holds cars, R110).
     this.client.input({ type: 'ui', ui: 'free-drive', on: true });
     for (const { tick, input } of o.script ?? []) this.test.schedule(tick, input);
     if (o.stopAt !== undefined) this.test.stopAt(o.stopAt);
+    await this.test.command({ cmd: 'hold', on: false });
     const hz = o.renderHz ?? 60;
     this.render = setInterval(() => this.frame(), 1000 / hz);
   }

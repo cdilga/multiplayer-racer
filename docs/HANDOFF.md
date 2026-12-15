@@ -1,47 +1,56 @@
-# Handoff: forks read from the tile, the way back to a missed gate (br-654o.2.3, br-654o.2.6), DarkIsland, 2026-12-15
+# Handoff: CI repair for batches 30459 and 30479 (br-cjko), LilacCedar, 2026-12-15
 
-Branch `main`. One task, one worker session. Evidence and what was looked at: `docs/evidence/br-654o.2.3/self-review.md`
-(measurements in `measurements.json`) and `docs/evidence/br-654o.2.6/self-review.md`. Traps: `docs/learnings/render.md`,
-"Which side a fork leaves by".
+Branch `main`. One task, one worker session. Causes, counts and traps: `docs/learnings/ci.md`, "30459 and 30479: the
+fork work's two red batches were tests meeting a fast slot". The fork and missed-gate work itself (br-654o.2.3,
+br-654o.2.6): `docs/evidence/br-654o.2.3/self-review.md`, `docs/evidence/br-654o.2.6/self-review.md`.
 
-## What a player sees now
+## What was wrong
 
-- Coming up to a fork, their tile puts up "Fork N m" and a pill at each edge: the branch on the side it leaves by, the
-  shorter way in orange as "Shortcut" with its surface and the metres saved, the other as "Road". It goes up 5 s out at
-  the car's speed and never nearer than 150 m, and stays until the car is through the mouth.
-- In the world, from the map's own fork features: arrows painted on the road (130, 95, 60, 28 m out), an advance board
-  95 m out, a board on the gore naming both ways, chevrons down the branch's mouth. Paint only: no collision, no change
-  to maps, hashes or the sim.
-- A spun car's chase turns to the way on (the road's or the branch's direction, or the bearing of a missed gate).
-- A car that missed a gate: an arrow on its tile turned to the gate, which way and how far, and "back on the road in
-  N s" counting the race's own no-progress rule (8e7c8c80). No rule added.
+Nothing in the product. Nine targets failed across the two batches; none is on a path the fork work changed.
+
+- **race-calls** and the **Chromium lobby journey** failed in both: test-side races that a fast eris slot shows and
+  triton hides. The slots share one queue, so these two files ran on triton in the green 30452 and on eris after it.
+- **worker.test AC4** and the **round-screens results NaN** (eris, once each): not reproduced.
+- **fl13, JN6, g01, fl03 1080p** (triton, once each): a starved host. Another project's OpenFOAM and FEM jobs had
+  triton at load 24 to 36 on 20 cores.
+
+## What changed (tests only)
+
+- `web/tests/journeys/race-calls.test.mjs`: waits for FINAL LAP to go up on the tile, then counts it (still exactly
+  one). The tile shows one call at a time; FINAL LAP waits out a lead call (2.6 s of wall time).
+- `web/tests/journeys/owner-lobby-settings.test.mjs`: each try of the phone's resize leaves fullscreen first if the
+  document is in it by then, and a failure says what the document reported at each try.
+- `web/host/tests/harness.ts`: the worker starts held, takes the whole script, then is let go.
 
 ## How it was checked
 
-- `node --test web/host/tests/wayfinding.test.mjs` (5 tests, Mac and eris); `tsc --noEmit`; `cargo test -p jj-sim
-  --test race` (missed-gate and no-progress tests) and `clippy -p jj-wasm-host` through RCH; `cargo fmt --check`.
-- eris, Chromium on the RTX 2080, c8cb67da, five tracks (seeds 37, 28, 32, 4, 39), one race each: 15 approaches at
-  speed had 4.4 to 11.6 s of cue; 28 camera turns took 0.12 to 0.68 s. `lap-lines.test.mjs` test 2 passes with the new
-  assertion on the tile's guide.
+At 3d06922b in `jj-ci:d161a07c0df4` on eris with the runner's options and `JJ_CHROMIUM_GPU=render` (llvmpipe), edited
+files laid over the clone's:
+
+- race-calls: unedited 3 of 3 failed (eris, outside the container); edited 8 of 8 passed.
+- lobby (Chromium): unedited 1 of 2 failed; edited 12 of 12 passed, 3 of them needing the third try.
+- worker.test (whole file): old harness 4 of 4, new harness 8 of 8.
+- round-screens against a fresh build: the results test alone 6 of 6, the whole file 3 of 3.
+- jn6-jn7, g01-results-stable, fl13-buttons: 3 of 3 each. fl03 1920x1080: 3 of 3 on eris outside the
+  container on SwiftShader (in the image its last step cannot run eris's `jj` binary: GLIBC).
+- `tsc --noEmit` (web) passes. No Rust, sim, host or controller source changed.
 
 ## What is left
 
-- **br-654o.2.10 (new, P1):** track 28's fork approach is still a close, top-down view in the hairpin, before and after.
-  The car is cornering, not spun. Cause not confirmed (hypothesis in the bead).
-- **br-fahy (new, P2):** `lap-lines.test.mjs` test 1 fails "the track has a fork": seed 2 outback-dirt has none on
-  current main. GPU lane only; not caused by this work.
-- One respawn 27 m before a split gave 2.9 s of cue (1 s of it the hold). Not changed.
-- Not seen: a spin within sight of a fork; a missed gate in a live room; the put-back's moment; any tile size but a
-  2x2 grid on a 1080p TV; the last CSS nudge (pills from 22 % to 24.5 % of the tile, to clear the gap chip).
-- The bridge and the jump still read as a bend and a ramp: this work marks forks only.
-- Not run: the workspace matrix, any browser file other than the capture, lap-lines and the unit test. CI runs them.
+- **br-cjko.1 (new, P2):** the round-screens NaN, with what was ruled out.
+- AC4's cause in 30479 is read from the code, not shown. If it fails again with the held start, the sim's determinism
+  under a starved snapshot pool is the next suspect, not the harness.
+- Not run: the workspace matrix, WebKit, any file not named above. This push's batch runs them.
+- For the owner (not changed here): other projects' compute on triton starves `triton-ci` slots; the slot gate cannot
+  see it. eris's LAN sshd refused connections all session (`ERIS_HOST=eris-remote` worked).
 
 ## State
 
-- Beads: br-654o.2.3 and br-654o.2.6 handed off `batch_pending` on this push. br-9wre is still `batch_pending`: no CI
-  run containing 4019c7e5 had completed when checked (twice).
-- eris: nothing running. Left behind, because the shell guard refused the recursive delete: `~/Work/runs/darkisland-forks`
-  (32 MB: the stills and logs of the before, after and final runs) and `/tmp/jj-ll-check` (2.8 MB, one generated map).
-  Both can be deleted. The clone is clean at c8cb67da with its wasm packages built at 4247537d (no Rust change since).
+- Beads: br-cjko handed off `batch_pending` on this push. br-654o.2.3 and br-654o.2.6 stay `batch_pending`: no green
+  run contains them yet. Preview `v02-3d06922b` is live (`/version`, `/healthz`, `/host` answered 200).
+- eris: nothing running. Left behind: `~/Work/runs/lilaccedar-ci` (287 MB: `src`, a copy of the clone's sources with the
+  edited harness; `dist`, a web build; `ov`, the edited journeys; the run logs), because the shell guard refused the
+  recursive delete. All of it can be deleted. The clone is clean at 3d06922b; its
+  `web/dist` is still the build of 15 Nov (not mine, not touched) and `web/dist-test` holds this session's test builds.
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
-- Identity DarkIsland, no reservations.
+- Identity LilacCedar, no reservations.
