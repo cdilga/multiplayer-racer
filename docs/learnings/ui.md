@@ -73,3 +73,14 @@
 - eris's clone can hold WASM packages and a `jj-server` older than its commit: a build served from them leaves the host short of the Lobby with no error. Check their dates against the last Rust commit, or build in the run dir.
 - `while pgrep -f <name>` inside an `ssh '…'` matches its own command line and never ends. Wait on a line in the job's log.
 - The guard refuses heredocs that carry TypeScript or CSS and `rsync` with variable paths over ssh: use Edit for code, and scp a small script for remote file moves.
+
+## A whole evening on one room (br-654o.5, `web/tests/journeys/evening-capture.mjs`)
+- Faults between two features only show when both happen on one screen in one evening: play race, race, derby on one host with a late joiner, a leaver and an idle phone before trusting per-feature fixtures. The script writes every text box of every screen with its rectangle (`captures.jsonl`), what each thumb asked for beside what the sim applied (`drive.jsonl`) and each fact with its time; read those to choose which stills to look at.
+- A thumb can be down and moving while the stick has no touch: the touch began on something drawn over the zone. Ask the phone (`__jjController.inspect().sticks.*.touch`) and hit-test the zone's middle (`elementFromPoint`); the vote panel swallowed thumbs on three of five phone sizes until br-654o.5. An overlay over the sticks needs `pointer-events: none` with its buttons switched back on.
+- The round's number moves at GO, not when the next grid forms (the countdown). Anything on the TV kept by car and cleared on a new round number is a round stale through the countdown: a late joiner's old car carried its name, number and paint.
+- On a sideways phone anything placed at the foot between the sticks is under the players' tray (`.hub-tray`, z-index 8). Place it with `--jj-source-tray-height` (the tray's height plus 16 px).
+- `fitGrid` sizes type for a one-line card (0.42 of its height). A card with two lines needs its own cap or its second line is cut at the tier's floor; fixture rooms play no replay, so give the panel `has-replay` in a test to get the board's strip layout.
+- A scripted thumb that lifts whenever the road swings away stops for good facing the wrong way; a first-time thumb in the script lifts only at speed. All four scripted players running out of time was partly this, so say what the script did before blaming the clock.
+- The TV's footer offers Pause mid-race, not the Host menu: the next round's mode is picked on the results screen (`[data-screen=results]`, Race or Derby).
+- On eris use fresh output directories and `>>` to new log files: the guard refuses `rm` with a glob, `>` onto a home path, and `cp` with variable paths (tar the files across instead). eris's LAN sshd refuses under load; `eris-remote` answers.
+

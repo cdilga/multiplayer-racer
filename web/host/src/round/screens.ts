@@ -693,6 +693,10 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
       const band = !!screen.querySelector('.results.replay-hidden');
       const avail = band ? window.innerHeight * 0.26 - head : over ? reel.clientHeight * 0.4 - head : board.clientHeight - head;
       const f = fitGrid(players.length, box.clientWidth, Math.max(1, avail), gap, tiers, (over || band ? 28 : 36) * k);
+      // br-654o.5: a two-line card needs 3.3 em of height for its lines (the badge's row, the gap, the award's) inside its
+      // border. fitGrid sizes type for one line (0.42 of the card), so over a replay four players' cards at the tier's
+      // 72 px floor got 28 px type and the award and "7th over the line" were cut through the middle (seen at 1080p).
+      if (f.tier.id === 'two') f.fs = Math.max(8, Math.min(f.fs, (f.ch - 6 * k) / 3.3));
       applyFit(box, f, gap, true);
       const html = players.map((r) => awardHtml(r, f.tier.id)).join('');
       if (html !== boardHtml) box.innerHTML = boardHtml = html;

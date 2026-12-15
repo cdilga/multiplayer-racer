@@ -58,6 +58,21 @@ JJ_CAPTURE_DIR=$JJ_RUN_DIR/shots JJ_LIVE_ROUNDS=race:3,race:28,race:27,derby:3 n
 JJ_BASE_URL=https://jammers-preview.dilger.dev/p/<id>/ JJ_CAPTURE_DIR=… node web/tests/journeys/live-room-capture.mjs   # a published preview
 ```
 
+## A whole evening on one room (br-654o.5)
+
+`web/tests/journeys/evening-capture.mjs` plays race, race, derby on one host page as a household would: bots from the Host
+menu, phones through the landing page's code card and the join link (915x412, 412x915, 375x667, 667x375, then late
+joiners at 390x844 and 844x390), driven by CDP touches on the sticks with small closed loops (a regular, a newcomer, a
+slow one that leaves the road), with a vote, Driving help Off from Settings, an idle phone, a closed tab that scans again
+and Derby picked on the results screen. It writes stills, every text box on every screen (`captures.jsonl`), what each
+thumb asked beside what the sim applied (`drive.jsonl`) and the rounds' times (`summary.json`). About 13 minutes on the RTX.
+Use it to find faults between features, then look at the stills it names; it is not a test.
+
+```bash
+JJ_CHROMIUM_GPU=1 JJ_BASE_URL=https://jammers-preview.dilger.dev/p/<id>/ JJ_CAPTURE_DIR=$JJ_RUN_DIR/evening node web/tests/journeys/evening-capture.mjs
+JJ_EVENING_ROUNDS=1 JJ_EVENING_BOTS=2 …    # one race, a light grid (a software-rendered host)
+```
+
 ## Rules
 
 - Browsers run on eris (or CI), not the Mac.

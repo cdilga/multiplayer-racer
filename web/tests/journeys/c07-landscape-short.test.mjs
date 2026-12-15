@@ -70,6 +70,8 @@ test('at short landscape heights nothing overlaps on the play screen', { timeout
         banner,
         bannerHitsTools: tools.filter((t) => hit(banner, t)).map((t) => t.n),
         bannerHitsStrip: hit(banner, strip),
+        // br-654o.5: the players' tray ("#1 You", fixed at the foot between the sticks) is drawn over the banner's layer.
+        bannerUnderTray: [...document.querySelectorAll('.hub-tray')].filter((t) => t.getClientRects().length).some((t) => hit(banner, r(t))),
         bannerInside: banner.l >= 0 && banner.r <= innerWidth && banner.t >= 0 && banner.b <= innerHeight,
         toolsSpread: Math.max(...tools.map((t) => t.t)) - Math.min(...tools.map((t) => t.t)),
         toolsRight: Math.max(...tools.map((t) => t.r)),
@@ -87,6 +89,7 @@ test('at short landscape heights nothing overlaps on the play screen', { timeout
     const at = `${w}x${h}`;
     assert.deepEqual(m.bannerHitsTools, [], `${at}: the banner covers ${m.bannerHitsTools}`);
     assert.equal(m.bannerHitsStrip, false, `${at}: the banner sits on the strip`);
+    assert.equal(m.bannerUnderTray, false, `${at}: the banner ("Tap Ready when you are") lies under the players' tray`);
     assert.ok(m.bannerInside, `${at}: the banner is on screen`);
     assert.ok(m.toolsSpread < 6, `${at}: the tools wrapped (${m.toolsSpread}px apart)`);
     assert.ok(m.toolsRight <= m.iw + 1 && m.toolsClippedLeft >= 0, `${at}: tools run off the screen`);

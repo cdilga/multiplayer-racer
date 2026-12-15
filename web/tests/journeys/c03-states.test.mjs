@@ -126,3 +126,83 @@ test('host paused is a card with the wording for each reason, and no fresh touch
     await page.context().close();
   }
 });
+
+// br-654o.5: between rounds the vote panel lies over the stick zones on the smaller phones. It took every touch, so a
+// thumb put back on its stick while the vote was up never reached the stick: held through the countdown, the car sat
+// dead after GO until the thumb was lifted and pressed again (a whole evening on v02-ea3b1cf7: 12 s on a 667x375 phone,
+// 15 s and the idle cue on a 375x667 one). Only the panel's buttons take a touch now.
+test('between rounds a thumb put down on the vote panel over a stick starts that stick; the vote buttons still vote', { timeout: 90_000 }, async () => {
+  for (const [label, size] of Object.entries({ 'phone-small-375x667': [375, 667], 'phone-sideways-667x375': [667, 375], 'phone-sideways-915x412': [915, 412], 'phone-portrait-390x844': [390, 844], 'phone-portrait-412x915': [412, 915] })) {
+    const { page, errors } = await open('playing&seat=3&round=results&vote=1', size);
+    await page.waitForFunction(() => document.querySelectorAll('[data-vote-panel] [data-vote]').length === 3, undefined, { timeout: 10_000 });
+    // A thumb goes back to the middle of its stick: no vote button is there on any phone, and sideways no button
+    // touches a stick's base at all (in a row they lay on both sticks of a 667x375 phone: the thumb voted instead).
+    const onSticks = await page.evaluate(() => {
+      const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const buttons = [...document.querySelectorAll('[data-vote-panel] button')].map((b) => ({ name: b.dataset.vote, r: b.getBoundingClientRect() }));
+      return [...document.querySelectorAll('.zone .base')].map((base) => {
+        const r = base.getBoundingClientRect();
+        const mid = { left: r.left + r.width / 2 - 1, right: r.left + r.width / 2 + 1, top: r.top + r.height / 2 - 1, bottom: r.top + r.height / 2 + 1 };
+        return { stick: base.closest('.zone').classList.contains('drive') ? 'drive' : 'steer', overMiddle: buttons.filter((b) => hit(b.r, mid)).map((b) => b.name), overBase: buttons.filter((b) => hit(b.r, r)).map((b) => b.name) };
+      });
+    });
+    assert.equal(onSticks.length, 2, `${label}: both sticks are drawn under the vote`);
+    for (const s of onSticks) {
+      assert.deepEqual(s.overMiddle, [], `${label}: a vote button lies on the middle of the ${s.stick} stick`);
+      if (size[0] > size[1]) assert.deepEqual(s.overBase, [], `${label}: a vote button lies on the ${s.stick} stick`);
+    }
+    // A point of each stick zone that the panel covers and no button does (none on a phone big enough to keep them apart).
+    const spots = await page.evaluate(() => {
+      const panel = document.querySelector('[data-vote-panel]');
+      const out = {};
+      for (const [name, sel] of [['drive', '.zone.drive'], ['action', '.zone.action']]) {
+        const z = document.querySelector(sel).getBoundingClientRect();
+        for (let y = z.top + 6; y < z.bottom - 6 && !out[name]; y += 6) {
+          for (let x = z.left + 6; x < z.right - 6; x += 6) {
+            const stack = document.elementsFromPoint(x, y);
+            const p = panel.getBoundingClientRect();
+            const inPanel = x > p.left + 4 && x < p.right - 4 && y > p.top + 4 && y < p.bottom - 4;
+            if (inPanel && !stack.some((e) => e.closest('button'))) { out[name] = { x, y }; break; }
+          }
+        }
+      }
+      return out;
+    });
+    // Upright the panel still lies over part of both zones; sideways, stacked, it stands between them.
+    if (size[0] < size[1]) assert.ok(spots.drive || spots.action, `${label}: the vote panel covers part of a stick zone here (the case this test is for): ${JSON.stringify(spots)}`);
+    const cdp = await page.context().newCDPSession(page);
+    for (const [name, at] of Object.entries(spots)) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(at.x), y: Math.round(at.y), id: 0 }] });
+      await page.waitForTimeout(80);
+      const touched = await page.evaluate((n) => window.__jjController.inspect().sticks[n].touch, name);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      assert.equal(touched, true, `${label}: a thumb on the vote panel over the ${name} stick (${JSON.stringify(at)}) reaches the stick`);
+    }
+    await page.locator('[data-vote-panel] [data-vote=new]').tap();
+    await page.waitForFunction(() => document.querySelector('[data-vote=new]')?.getAttribute('aria-pressed') === 'true', undefined, { timeout: 5_000 });
+    assert.deepEqual(errors, [], `${label}: no errors or failed requests`);
+    await page.context().close();
+  }
+});
+
+// br-654o.5: the line an idle player has to read ("Still there? Steer to keep your car: 9") was one unbroken 440 px line
+// on an upright phone: its first and last words were off the screen (seen on a 412x915 phone left on the couch).
+test('the idle cue is whole on an upright phone', { timeout: 60_000 }, async () => {
+  for (const [label, size] of Object.entries({ 'phone-small-375x667': [375, 667], 'phone-portrait-390x844': [390, 844], 'phone-portrait-412x915': [412, 915], 'phone-landscape-667x375': [667, 375] })) {
+    const { page, errors } = await open('playing&seat=2&round=racing&idle=1', size);
+    await page.waitForFunction(() => /Still there/.test(document.querySelector('[data-round-banner]')?.textContent ?? ''), undefined, { timeout: 10_000 });
+    const box = await page.evaluate(() => {
+      const b = document.querySelector('[data-round-banner]');
+      const range = document.createRange();
+      range.selectNodeContents(b);
+      const t = range.getBoundingClientRect();
+      const r = b.getBoundingClientRect();
+      return { text: b.textContent, words: [t.left, t.right], banner: [r.left, r.right], view: innerWidth };
+    });
+    assert.ok(box.words[0] >= 0 && box.words[1] <= box.view && box.banner[0] >= 0 && box.banner[1] <= box.view, `${label}: the idle cue is cut by the screen: ${JSON.stringify(box)}`);
+    assert.match(box.text, /Steer to keep your car/, `${label}`);
+    assert.deepEqual(errors, [], `${label}: no errors or failed requests`);
+    await page.context().close();
+  }
+});
+

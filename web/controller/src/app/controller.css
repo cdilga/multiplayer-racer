@@ -594,6 +594,13 @@ body[data-hub-only] .join-card:not([data-open]) { width: min(92vw, 560px); paddi
 .vote-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 10px;
   padding: 12px 14px; background: var(--c-paper); color: var(--c-ink); border: 3px solid var(--c-ink); border-radius: 14px; box-shadow: 0 4px 0 rgb(0 0 0 / .5); max-width: calc(100% - 24px); }
 .vote-panel[hidden] { display: none; }
+/* br-654o.5: only the panel's buttons take a touch. The panel lies over the stick zones on the smaller phones (375x667,
+   667x375), and a thumb put back on its stick while the vote was up landed on the panel: the stick never got the
+   touch, so with the thumbs held through the countdown the car sat dead after GO until a thumb was lifted and pressed
+   again (seen in a whole evening on v02-ea3b1cf7: 12 s on one phone, 15 s and the idle cue on another). The results
+   card above it has let touches through since it was made. */
+.vote-panel { pointer-events: none; }
+.vote-panel button { pointer-events: auto; }
 .vote-panel .vp-head { margin: 0; font-weight: 800; font-size: 18px; }
 .vote-panel .vp-row { display: flex; gap: 8px; }
 .vote-panel [data-vote] { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; min-width: 120px; min-height: 64px; padding: 6px 12px; text-align: left; }

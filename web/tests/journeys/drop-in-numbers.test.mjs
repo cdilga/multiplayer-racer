@@ -123,6 +123,16 @@ test('a newcomer walks into a race with bots: no car changes its number, in the 
     assert.deepEqual(done.bots, [2, 3, 4], 'the results name the bots by the numbers they raced with');
     assert.deepEqual(done.seats, [1, 5], "the seats' numbers are for good");
     assert.ok(round !== null);
+    // br-654o.5: the next round's grid, at its countdown. The newcomer walked in with the car after the bots'; on the
+    // new grid it has the second car and a bot has that one. The world's numbers are kept by car and were cleared only
+    // when the round's number moved (at GO), so through the countdown that bot wore the newcomer's number and name.
+    await host.locator('[data-act=start]').click();
+    await wait(host, () => window.__jjRoom.view().phase === 'Countdown' && window.__jjRoom.view().seats.every((s) => s.car !== null), undefined, 120_000);
+    await host.waitForTimeout(300);
+    const next = await numbers(host);
+    const grid = [...next.bots, ...next.seats];
+    for (const c of grid) assert.equal(c.world, c.view, `next round's countdown: car ${c.car} wears the number the room gives it: ${JSON.stringify(grid)}`);
+    assert.equal(new Set(grid.map((c) => c.world)).size, grid.length, `next round's countdown: no two cars share a number: ${JSON.stringify(grid)}`);
   } finally {
     stop();
   }

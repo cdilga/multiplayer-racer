@@ -1,10 +1,63 @@
 # Owner direction 2026-12-14 ("incredibly fun"): what changed and how to try it
 
-Builds: https://jammers-index.dilger.dev/ lists every preview; the newest at the top is the one to play.
-**As of 16:00 on 14 Dec the newest preview is `v02-b87cb9a2`** (smoke passed: room, join-webrtc, input, resume, drive,
-hud, round). It has the item change but not what came after it: the TV line and toast fixes (2bbbb49a), the shield's
-ring and words (fd910701), or the "NO HIT" callout (br-654o.1.2.1). The image build for fd910701 died on a compiler
-crash and the next two runs were cancelled by later pushes (`docs/learnings/ci.md`). Rows below that depend on those say so.
+**Play the newest build at the top of https://jammers-index.dilger.dev/ .** Everything below is in `v02-ea3b1cf7`
+(16 Dec) and later, except the five fixes of the whole-evening playthrough (first table), which are in the first
+preview at or after the commit that carries this page.
+
+## One evening at the couch (16 Dec, br-654o.5)
+
+A whole evening was played on `v02-ea3b1cf7` through its own pages: a TV at 1920x1080, six bots, phones at 915x412,
+412x915, 375x667 and 667x375 joined from the code and the QR link, then a race, a race on the next track with a late
+joiner, a leaver and a phone left on the couch, and a derby. Thumbs were scripted touches on the sticks in desktop
+Chromium on an RTX 2080, not people and not phones. Stills, numbers and the full list: `docs/evidence/br-654o.5/self-review.md`.
+
+Try it in this order (about 15 minutes, three or four phones):
+
+1. **TV:** Host a room, Host menu, Bots, add six. **Phones:** type the code or scan, Join, take the car you are given, Ready.
+2. **Race 1.** Before GO read your tile and your phone (laps, how to win, how to launch). Pull the left stick back and
+   snap it forward on GO. Drive through the "?" boxes and flick the right stick up (or down for an esky or a pie).
+   At the fork read the cue. Finish, or run out of time, and read your card.
+3. **Between rounds** leave every phone alone except to vote. Put your thumbs back on the sticks while the vote is up
+   and hold them through GO. Count the seconds from the results to the green light (34 s measured).
+4. **Race 2.** Put one phone down before the countdown and leave it. Have someone scan the code mid-race and press Join.
+   Close the tab on a third phone and scan again. One player: Settings, Driving help, Off.
+5. On the results, TV: **Next round, Derby.** Read the TV's card at the countdown, then your phone during the round.
+
+| Fixed by the playthrough (first preview after this page's commit) | What it was | Try it |
+|---|---|---|
+| Sticks work after GO when your thumbs went down during the vote | The vote panel lies over the sticks on every phone smaller than 915x412 and took the touch: thumbs held from the vote through the countdown did nothing after GO until lifted and pressed again. Four of five phones started the derby dead; in one race a phone sat 12 s, another 15 s and got the idle cue | Step 3, on the smallest phone |
+| The results' player cards are whole | With two to four players over the replay, each card's second line (the award and "7th over the line · 3:47.8") was cut through the middle | The first results screen |
+| A sideways phone shows "Tap Ready when you are", "Ready! Waiting for the others" and a derby's "Get ready: 3" | They were drawn under the "#1 You" box at the foot of the screen | Join with a phone held sideways and look between the sticks |
+| "Still there? Steer to keep your car: 9" fits an upright phone | It ran off both edges | Step 4, the phone left alone, 15 s after GO |
+| One car per nameplate at the next round's countdown | After a mid-race join, a bot wore the newcomer's number, name and paint until GO of the next round ("#11 Larrikin" twice on the derby's grid) | Step 4 then step 5: find the late joiner's car at the countdown |
+
+**Known to be wrong (each a bead with acceptance):**
+
+- A phone nobody touches drives itself, finishes and scores: it out-scored a driving player in one race and was TOP
+  PLAYER in another (br-654o.2.13, your ruling on what an idle seat scores).
+- Most players read OUT OF TIME after the first race: Normal bots finish in 2:41 to 3:30 and the clock runs 80 s from
+  the first bot; one regular crossed the line 0.8 s late (br-654o.2.14; scripted thumbs, so try it with people first).
+- One pie at the first boxes hits five cars in the first five seconds; in a derby of 11 cars an item takes your
+  sticks for a second or two about every nine seconds (br-654o.1.4).
+- Derby: the header's score strip is cut at both ends with six players, the fifth and sixth have no score on the TV
+  (br-654o.1.2.4.1); the rule line beside it is clipped and the cars start stacked (br-654o.1.2.4).
+- The countdown's big digit covers tile 4's number; the announcer's caption lies over a tile's bottom corner; the
+  tutorial's line on a tile is too small to read from a couch (br-654o.2.15).
+- At a derby's countdown the phone says only "Get ready" (br-654o.2.16).
+- A finished player waits for the clock (up to 30 s) and then 34 s between rounds (br-654o.4.3).
+- A repeated name reads "#12 Tezza #12"; a player who pressed Leave leaves a gap in the placings and comes back as a
+  stranger (br-654o.4.7). Closing the tab and scanning again keeps seat, number and points (seen: 4 ms).
+- The stick zones still move when an item chip joins the strip (br-654o.3.6.3); the camera can face a cliff after a car
+  leaves the road (br-654o.3.1); no code can be scanned from the couch mid-round (br-654o.4.1, your call on the layout).
+
+**What held up:** the fork cue, the missed-gate guide, FINAL LAP and place calls, hit calls over the right car, the
+finish card, the phone's card agreeing with the TV's row, car numbers through a mid-race join, a closed tab coming
+back to its seat, the idle cue and the tile's Autopilot chip, the derby's how-to-win card on the TV and the car
+diagram on the phone. Driving help Some did not steer against the thumb anywhere (fork, jump approach, after a hit,
+the launch): it braked a regular who held full throttle for 8 to 10 % of a race.
+
+The sections below are each change as its own session recorded it (some name older previews: all of it is in the
+newest one).
 
 ## Weapon balance (br-654o.1)
 

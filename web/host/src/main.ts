@@ -426,6 +426,13 @@ async function boot(): Promise<void> {
         applyCams();
       }
     }
+    // br-654o.5: a seat is in one car at a time. The next round's grid is formed at its countdown, while the round's
+    // number (which clears these) does not move until GO: a seat given another car there left its name, number and paint
+    // on the old one, so through the countdown after a mid-race join two cars read "#11 Larrikin" (the newcomer's own,
+    // and the bot now in the car it had walked in with), exactly while everyone looks for their car.
+    for (const st of room.seats) if (st.car !== null) {
+      for (const [car, seat] of seatOfCar) if (seat === st.seat && car !== st.car) { seatPaint.delete(car); seatNumber.delete(car); seatName.delete(car); seatOfCar.delete(car); }
+    }
     // Retain identity for withdrawn cars and their dynamic debris for the round.
     for (const st of room.seats) if (st.car !== null) {
       seatPaint.set(st.car, `#${st.rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`);

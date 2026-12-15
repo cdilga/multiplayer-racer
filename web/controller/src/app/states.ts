@@ -12,6 +12,8 @@
 //   &pause=Host|HostHidden|RenderLost|Fault   why host-paused holds the race (the HUD's PauseReason; default Host)
 //   &lap=<n>&lead=1                    racing: the lap of three (default 2; 3 is the final lap), and leading the race
 //   &call=final|lead|up|down           racing: a race call's toast (br-654o.2), as the host sends it
+//   &vote=1                            results: the vote for the next track is open (br-654o.5: the panel over the sticks)
+//   &idle=1                            racing: the idle cue is counting down (br-654o.5: its line on an upright phone)
 import { seatColor } from '../../../shared/ui';
 import type { Phase, Session } from './session';
 import { FINAL_LAP_WORDS, placeWords } from '../../../shared/src/race';
@@ -62,6 +64,10 @@ export function applyState(session: Session, p: URLSearchParams): void {
       endsInS: round === 'racing' && p.has('ends') ? Math.max(0, Number(p.get('ends')) || 0) : null,
     };
   }
+  // br-654o.5: nine seconds left of the idle cue (G03), as the host sends it to a phone nobody is steering.
+  if (p.get('idle') === '1') { session.idleCueMs = 9000; session.idleCueAt = performance.now(); }
+  // br-654o.5: the vote between rounds, open with 12 s left and three votes in.
+  if (p.get('vote') === '1') session.between = { voteLeftMs: 12_000, votes: [1, 2, 0], mine: null, decided: null, flyoverLeftMs: null, at: performance.now() };
   session.onChange();
   // br-654o.2.4/.2.5: a race call as the host sends it, once the driving screen is up.
   const call = p.get('call');

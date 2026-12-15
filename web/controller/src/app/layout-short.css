@@ -31,7 +31,10 @@
   .strip .race .lap { grid-column: 2; grid-row: 2; }
   .strip .race .gap { grid-column: 2; grid-row: 3; }
   .zone { margin: 0 16px 12px; }
-  .round-banner { top: auto; bottom: 10px; transform: translateX(-50%); padding: 4px 12px; font-size: 18px; white-space: nowrap; }
+  /* br-654o.5: above the players' tray (sources.css: fixed at the foot, between the sticks, and drawn over this line).
+     At the tray's own height the yellow "Tap Ready when you are" lay under "#1 You" on every sideways phone: the one
+     Ready a newcomer is pointed at was not on the screen. The tray publishes its height plus 16 px. */
+  .round-banner { top: auto; bottom: calc(var(--jj-source-tray-height, 0px) + 2px); transform: translateX(-50%); padding: 4px 12px; font-size: 18px; white-space: nowrap; }
   .pod { padding: 4px 6px 2px; }
   .pod .meter { height: 16px; }
 }
@@ -72,10 +75,23 @@
   .strip .seatno.badge { font-size: 22px; padding: 2px 5px 3px; }
 }
 
+/* br-654o.5: sideways, the vote's three buttons in a row lay on the middle of both sticks (667x375: Rematch on the drive
+   stick, Surprise me on the steer stick), so a thumb put back on its stick pressed a vote and the stick stayed dead
+   through GO. Stacked, the panel stands in the column between the sticks. Under 330 px of height there is no room to
+   stack and the row stays. */
+@media (orientation: landscape) and (max-height: 440px) and (min-height: 330px) {
+  .vote-panel:not(.fly) { gap: 6px; padding: 8px 10px; }
+  .vote-panel:not(.fly) .vp-head { font-size: 16px; }
+  .vote-panel:not(.fly) .vp-row { flex-direction: column; gap: 6px; }
+  .vote-panel:not(.fly) [data-vote] { min-height: 48px; min-width: 150px; padding: 2px 12px; }
+}
+
 /* Portrait phones: the round banner centres on the screen, in the stick area clear of the two tool rows (40% sat on the
    icon row at 375x667). */
 @media (orientation: portrait) {
-  .round-banner { top: 50%; }
+  /* br-654o.5: a line too long for an upright phone folds instead of running off both edges ("Still there? Steer to
+     keep your car: 9" is 440 px of one line on a 375 to 412 px screen, and it is the line an idle player has to read). */
+  .round-banner { top: 50%; width: max-content; max-width: calc(100% - 20px); box-sizing: border-box; white-space: normal; text-align: center; line-height: 1.15; }
 }
 
 /* R127 gated start: the launch callout on the round banner (words only; colour tells early from good). It sits mid-screen

@@ -504,6 +504,34 @@ test('results: a name with its total and time stays whole, the QR docks, a remov
   console.log(`# results-total screenshots: ${out}`);
 });
 
+// br-654o.5: over a replay the players' board is a strip along the bottom of the panel, and a few players' two-line
+// cards sit at their tier's floor. Their type was sized for one line, so the award and "7th over the line" were cut
+// through the middle on the first results screen of a real evening (four phones, 1920x1080). A fixture room plays no
+// replay, so the panel is given the class the replay's player gives it (reel/player.ts) and the board is fitted again.
+test('results: over a replay, every line of a player\'s card is whole inside the card', { timeout: 120_000 }, async () => {
+  for (const vp of [[1920, 1080], [1366, 768]]) {
+    for (const n of [2, 4, 6]) {
+      const page = await open(`results-${n}`, vp);
+      try {
+        await page.evaluate(() => { document.querySelector('.rs-reel').classList.add('has-replay'); window.dispatchEvent(new Event('resize')); });
+        await page.waitForTimeout(80);
+        const cards = await page.evaluate(() => [...document.querySelectorAll('[data-award-rows] [data-award-row]')].map((e) => {
+          const c = e.getBoundingClientRect();
+          const parts = [...e.querySelectorAll('.ar-rank, .badge, .nm, .pts, .ar-award b, .ar-award i, .ar-how')].filter((x) => x.getClientRects().length);
+          return { number: e.dataset.number, tier: e.parentElement.dataset.tier, h: Math.round(c.height), fs: parseFloat(getComputedStyle(e).fontSize),
+            cut: parts.filter((x) => { const r = x.getBoundingClientRect(); return r.top < c.top - 1 || r.bottom > c.bottom + 1; }).map((x) => `${x.className}: ${x.textContent}`) };
+        }));
+        assert.equal(cards.length, n, `${vp}: a card for each of the ${n} players`);
+        for (const c of cards) {
+          assert.deepEqual(c.cut, [], `${vp} N=${n}: #${c.number}'s card (${c.tier}, ${c.h} px high, ${c.fs} px type) cuts none of its lines`);
+          assert.ok(c.fs >= (vp[1] < 900 ? 12 : 16), `${vp} N=${n}: the card is still readable (${c.fs} px, ${c.tier})`);
+        }
+        assert.deepEqual(page.errors, []);
+      } finally { await page.close(); }
+    }
+  }
+});
+
 test('the lobby QR decodes to the join URL after downscaling to what a phone sees from 3 m (module >= 4 px at 1080p)', async () => {
   for (const [vpName, vp, expectModulePx] of [['1080p', VP['1080p'], 4], ['4k', VP['4k'], 4], ['phone', VP.phone, 3]]) {
     // Results with nobody in the room keep the big QR (with a room joined it docks in the footer, council review round 3).
