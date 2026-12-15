@@ -666,6 +666,9 @@ body:has(#jj-caption .capt) .jj-drive-qr { bottom: calc(max(5vh, 30px) + 12px + 
 .ra-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 calc(22px * var(--k))/1.2 var(--font-body); opacity: .92; }
 .ra-list { flex: 1 1 0; min-height: 0; display: grid; grid-auto-flow: column; align-content: start; font-size: var(--fs, 24px); }
 .rs-reel.has-replay .ra-list, .results.replay-hidden .ra-list { flex: none; }
+/* With the panel to itself the board sits in the middle of the room under the heading. */
+.rs-reel:not(.has-replay) .ra-list { align-content: center; }
+.results.replay-hidden .rs-reel .ra-list { align-content: start; }
 .acard { box-sizing: border-box; min-width: 0; overflow: hidden; display: grid; align-items: center; column-gap: .5em; padding: 0 .6em; background: var(--c-paper); color: var(--c-ink); border: calc(3px * var(--k)) solid var(--c-ink); border-radius: calc(8px * var(--k)); }
 .acard.first { background: color-mix(in srgb, var(--c-saffron) 38%, var(--c-paper)); }
 [data-tier=two] .acard { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "rank badge nm pts" "rank award award how"; align-content: center; row-gap: .14em; }

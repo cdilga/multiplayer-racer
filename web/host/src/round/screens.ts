@@ -55,7 +55,7 @@ const LOBBY: Tier[] = [
 // points over the award and how the car finished), one line, the badge with its award, the badge alone.
 const AWARDS: Tier[] = [
   { id: 'two', minW: 560, minH: 72, maxW: 1400, maxH: 112, em: 27 },
-  { id: 'one', minW: 430, minH: 40, maxW: 1400, maxH: 64, em: 25 },
+  { id: 'one', minW: 430, minH: 34, maxW: 1400, maxH: 64, em: 25 },
   { id: 'seat', minW: 190, minH: 34, maxW: 1400, maxH: 56, em: 12 },
   { id: 'num', minW: 0, minH: 0, maxW: 1400, maxH: 56, em: 4.2 },
 ];
@@ -680,12 +680,14 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
       // two fifths of it; with no replay it has the panel under the heading.
       const over = reel.classList.contains('has-replay');
       const gap = 8 * k;
-      const tiers = AWARDS.map((t) => ({ ...t, minW: t.minW * k, minH: t.minH * k, maxW: t.maxW * k, maxH: t.maxH * k }));
+      // With the panel to itself a few players' cards grow (taller, bigger type) so the panel is not left half empty.
+      const roomy = !over && !screen.querySelector('.results.replay-hidden');
+      const tiers = AWARDS.map((t) => ({ ...t, minW: t.minW * k, minH: t.minH * k, maxW: t.maxW * k, maxH: (roomy && t.id === 'two' ? 150 : t.maxH) * k, em: roomy && t.id === 'two' ? 23 : t.em }));
       const head = board.querySelector<HTMLElement>('.ra-head')!.offsetHeight + gap;
       // Hide replay gives the replay's room to the placings: the board is then a band across the top.
       const band = !!screen.querySelector('.results.replay-hidden');
       const avail = band ? window.innerHeight * 0.26 - head : over ? reel.clientHeight * 0.4 - head : board.clientHeight - head;
-      const f = fitGrid(players.length, box.clientWidth, Math.max(1, avail), gap, tiers, (over || band ? 28 : 36) * k);
+      const f = fitGrid(players.length, box.clientWidth, Math.max(1, avail), gap, tiers, (over || band ? 28 : 42) * k);
       applyFit(box, f, gap, true);
       const html = players.map((r) => awardHtml(r, f.tier.id)).join('');
       if (html !== boardHtml) box.innerHTML = boardHtml = html;

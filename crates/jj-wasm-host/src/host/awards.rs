@@ -6,7 +6,7 @@
 //!
 //! **Who it is judged against:** the other players, as the points are (br-epyj: bots fill the grid and take nothing).
 //! A player alone in the room is judged against the bots. A seat that did something best holds that title
-//! (`Award::best`); it gets the first title it holds in [`RULES`]' order. A seat with no title gets its own best number
+//! (`Award::best`); it gets the first title it holds alone in [`RULES`]' order, else the first it shares. A seat with no title gets its own best number
 //! from the round, the one it ranks highest in, said as a number and not as a title. Every car that drove has a top
 //! speed, so no seat with a car is left out, and nothing is awarded that did not happen.
 use std::collections::BTreeMap;
@@ -206,8 +206,20 @@ pub(super) fn judge(facts: &BTreeMap<u32, CarFacts>) -> BTreeMap<u32, Award> {
             .iter()
             .filter_map(|rule| Some((rule, (rule.value)(f)?)))
             .map(|(rule, v)| (rule, v, beaten_by(rule, v)));
-        // The first title in the rules' order; else the number it ranks highest in (the rules' order breaks a tie).
-        let title = mine.clone().find(|&(_, _, worse)| worse == 0);
+        // A title it holds alone, the first in the rules' order; else the first it shares (seen in a live room: two
+        // players who both came from the back of the grid were both told "Best comeback" while one of them had led
+        // the most); else the number it ranks highest in (the rules' order breaks a tie).
+        let alone = |rule: &Rule, v: u32| {
+            facts
+                .values()
+                .filter(|o| o.player && (rule.value)(o) == Some(v))
+                .count()
+                == 1
+        };
+        let titles = || mine.clone().filter(|&(_, _, worse)| worse == 0);
+        let title = titles()
+            .find(|&(rule, v, _)| alone(rule, v))
+            .or_else(|| titles().next());
         let own = || {
             mine.clone()
                 .filter(|(rule, ..)| rule.personal)
@@ -538,6 +550,27 @@ mod tests {
             ..CarFacts::default()
         };
         assert_eq!(judged(&[still, player()])[0], None);
+    }
+
+    #[test]
+    fn a_title_held_alone_comes_before_a_shared_one() {
+        // Both came from the back of the grid; one of them also led the most. Each is told something of its own.
+        let led = CarFacts {
+            gained: 9,
+            led_ms: 40_000,
+            ..player()
+        };
+        let other = CarFacts {
+            gained: 9,
+            ..player()
+        };
+        assert_eq!(
+            judged(&[led, other]),
+            vec![
+                Some((AwardKind::LedMost, 40_000, true)),
+                Some((AwardKind::Comeback, 9, true)),
+            ]
+        );
     }
 
     #[test]
