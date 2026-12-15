@@ -12,6 +12,7 @@ pub mod odds;
 pub mod pie;
 pub mod roo_bar;
 pub mod sanga;
+pub mod spin_out;
 pub mod stations;
 pub mod thong;
 

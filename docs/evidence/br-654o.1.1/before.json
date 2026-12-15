@@ -1,0 +1,744 @@
+{
+  "cars": 8,
+  "envelopes": [
+    {
+      "max": 4.0,
+      "min": 0.3,
+      "name": "boomerang: value per use (s)",
+      "ok": true,
+      "value": 0.85
+    },
+    {
+      "max": 3.0,
+      "min": null,
+      "name": "boomerang: a hit costs, median (s)",
+      "ok": true,
+      "value": 1.44
+    },
+    {
+      "max": null,
+      "min": 0.5,
+      "name": "boomerang: lands when used in range",
+      "ok": true,
+      "value": 0.66
+    },
+    {
+      "max": 4.0,
+      "min": 0.3,
+      "name": "bunger: value per use (s)",
+      "ok": true,
+      "value": 0.93
+    },
+    {
+      "max": 3.0,
+      "min": null,
+      "name": "bunger: a hit costs, median (s)",
+      "ok": true,
+      "value": 2.46
+    },
+    {
+      "max": null,
+      "min": 0.5,
+      "name": "bunger: lands when used in range",
+      "ok": false,
+      "value": 0.47
+    },
+    {
+      "max": 4.0,
+      "min": 0.3,
+      "name": "esky: value per use (s)",
+      "ok": false,
+      "value": 0.13
+    },
+    {
+      "max": 3.0,
+      "min": null,
+      "name": "esky: a hit costs, median (s)",
+      "ok": true,
+      "value": 0.23
+    },
+    {
+      "max": 4.0,
+      "min": 0.3,
+      "name": "magpie: value per use (s)",
+      "ok": true,
+      "value": 2.85
+    },
+    {
+      "max": 3.0,
+      "min": null,
+      "name": "magpie: a hit costs, median (s)",
+      "ok": false,
+      "value": 3.82
+    },
+    {
+      "max": null,
+      "min": 0.5,
+      "name": "magpie: lands when used in range",
+      "ok": true,
+      "value": 0.75
+    },
+    {
+      "max": 4.0,
+      "min": 0.3,
+      "name": "pie: value per use (s)",
+      "ok": true,
+      "value": 0.69
+    },
+    {
+      "max": 3.0,
+      "min": null,
+      "name": "pie: a hit costs, median (s)",
+      "ok": true,
+      "value": 0.72
+    },
+    {
+      "max": 4.0,
+      "min": 0.3,
+      "name": "sanga: value per use (s)",
+      "ok": true,
+      "value": 0.7
+    },
+    {
+      "max": 4.0,
+      "min": 0.3,
+      "name": "thong: value per use (s)",
+      "ok": true,
+      "value": 0.64
+    },
+    {
+      "max": 3.0,
+      "min": null,
+      "name": "thong: a hit costs, median (s)",
+      "ok": true,
+      "value": 0.98
+    },
+    {
+      "max": null,
+      "min": 0.5,
+      "name": "thong: lands when used in range",
+      "ok": true,
+      "value": 0.77
+    },
+    {
+      "max": 4.0,
+      "min": 0.3,
+      "name": "tinnie: value per use (s)",
+      "ok": true,
+      "value": 0.81
+    },
+    {
+      "max": 0,
+      "min": null,
+      "name": "hits inside the hit shield",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "max": null,
+      "min": 3.5,
+      "name": "lead changes per race",
+      "ok": true,
+      "value": 6.35
+    },
+    {
+      "max": 25.0,
+      "min": null,
+      "name": "last car's gap, median (s)",
+      "ok": true,
+      "value": 21.07
+    },
+    {
+      "max": 42.0,
+      "min": null,
+      "name": "last car's worst gap, median race (s)",
+      "ok": true,
+      "value": 36.92
+    },
+    {
+      "max": null,
+      "min": 0.9,
+      "name": "races where the last car passed someone",
+      "ok": true,
+      "value": 1.0
+    },
+    {
+      "max": null,
+      "min": 0.5,
+      "name": "races the fastest bot won",
+      "ok": false,
+      "value": 0.35
+    }
+  ],
+  "items": {
+    "boomerang": {
+      "draws": 455,
+      "drawsByBand": {
+        "back": 31,
+        "front": 214,
+        "middle": 210
+      },
+      "hitRate": 0.49,
+      "hitRateInRange": 0.66,
+      "hits": 243,
+      "userGainS": {
+        "all": -0.07,
+        "back": 0.06,
+        "front": -0.1,
+        "middle": -0.12,
+        "n": 399,
+        "p90": 0.69
+      },
+      "uses": 410,
+      "usesInRange": 304,
+      "valueS": 0.85,
+      "victimLossS": {
+        "all": 1.44,
+        "back": 0.82,
+        "front": 1.57,
+        "middle": 1.35,
+        "n": 238,
+        "p90": 7.05
+      }
+    },
+    "bunger": {
+      "draws": 238,
+      "drawsByBand": {
+        "back": 105,
+        "front": 0,
+        "middle": 133
+      },
+      "hitRate": 0.34,
+      "hitRateInRange": 0.47,
+      "hits": 85,
+      "userGainS": {
+        "all": 0.01,
+        "back": 0.07,
+        "front": -0.01,
+        "middle": -0.15,
+        "n": 215,
+        "p90": 0.82
+      },
+      "uses": 225,
+      "usesInRange": 155,
+      "valueS": 0.93,
+      "victimLossS": {
+        "all": 2.46,
+        "back": 2.54,
+        "front": 3.82,
+        "middle": 2.29,
+        "n": 85,
+        "p90": 7.77
+      }
+    },
+    "esky": {
+      "draws": 473,
+      "drawsByBand": {
+        "back": 0,
+        "front": 370,
+        "middle": 103
+      },
+      "hitRate": 0.58,
+      "hitRateInRange": 0.6,
+      "hits": 236,
+      "userGainS": {
+        "all": -0.17,
+        "back": -1.08,
+        "front": -0.34,
+        "middle": -0.0,
+        "n": 395,
+        "p90": 0.5
+      },
+      "uses": 409,
+      "usesInRange": 186,
+      "valueS": 0.13,
+      "victimLossS": {
+        "all": 0.23,
+        "back": 0.01,
+        "front": 0.29,
+        "middle": 0.22,
+        "n": 229,
+        "p90": 3.56
+      }
+    },
+    "magpie": {
+      "draws": 298,
+      "drawsByBand": {
+        "back": 218,
+        "front": 0,
+        "middle": 80
+      },
+      "hitRate": 0.75,
+      "hitRateInRange": 0.75,
+      "hits": 220,
+      "userGainS": {
+        "all": 0.12,
+        "back": 0.17,
+        "front": 0.05,
+        "middle": -0.08,
+        "n": 289,
+        "p90": 0.93
+      },
+      "uses": 295,
+      "usesInRange": 294,
+      "valueS": 2.85,
+      "victimLossS": {
+        "all": 3.82,
+        "back": 1.42,
+        "front": 4.02,
+        "middle": 4.03,
+        "n": 199,
+        "p90": 7.97
+      }
+    },
+    "pie": {
+      "draws": 380,
+      "drawsByBand": {
+        "back": 0,
+        "front": 254,
+        "middle": 126
+      },
+      "hitRate": 0.55,
+      "hitRateInRange": 0.59,
+      "hits": 331,
+      "userGainS": {
+        "all": -0.15,
+        "back": -3.49,
+        "front": -0.2,
+        "middle": 0.03,
+        "n": 331,
+        "p90": 0.59
+      },
+      "uses": 345,
+      "usesInRange": 258,
+      "valueS": 0.69,
+      "victimLossS": {
+        "all": 0.72,
+        "back": 1.62,
+        "front": 0.44,
+        "middle": 0.64,
+        "n": 323,
+        "p90": 6.48
+      }
+    },
+    "sanga": {
+      "draws": 603,
+      "drawsByBand": {
+        "back": 83,
+        "front": 313,
+        "middle": 207
+      },
+      "hitRate": null,
+      "hitRateInRange": null,
+      "hits": 0,
+      "userGainS": {
+        "all": 0.7,
+        "back": 0.74,
+        "front": 0.56,
+        "middle": 0.83,
+        "n": 490,
+        "p90": 1.33
+      },
+      "uses": 545,
+      "usesInRange": null,
+      "valueS": 0.7,
+      "victimLossS": {
+        "all": null,
+        "back": null,
+        "front": null,
+        "middle": null,
+        "n": 0,
+        "p90": null
+      }
+    },
+    "thong": {
+      "draws": 408,
+      "drawsByBand": {
+        "back": 161,
+        "front": 72,
+        "middle": 175
+      },
+      "hitRate": 0.65,
+      "hitRateInRange": 0.77,
+      "hits": 256,
+      "userGainS": {
+        "all": 0.05,
+        "back": 0.2,
+        "front": -0.07,
+        "middle": 0.02,
+        "n": 381,
+        "p90": 0.92
+      },
+      "uses": 392,
+      "usesInRange": 331,
+      "valueS": 0.64,
+      "victimLossS": {
+        "all": 0.98,
+        "back": 1.27,
+        "front": 0.87,
+        "middle": 0.98,
+        "n": 253,
+        "p90": 6.48
+      }
+    },
+    "tinnie": {
+      "draws": 469,
+      "drawsByBand": {
+        "back": 204,
+        "front": 91,
+        "middle": 174
+      },
+      "hitRate": null,
+      "hitRateInRange": null,
+      "hits": 0,
+      "userGainS": {
+        "all": 0.81,
+        "back": 0.94,
+        "front": 0.65,
+        "middle": 0.83,
+        "n": 400,
+        "p90": 1.48
+      },
+      "uses": 436,
+      "usesInRange": null,
+      "valueS": 0.81,
+      "victimLossS": {
+        "all": null,
+        "back": null,
+        "front": null,
+        "middle": null,
+        "n": 0,
+        "p90": null
+      }
+    }
+  },
+  "paces": [
+    1000,
+    966,
+    931,
+    897,
+    863,
+    829,
+    794,
+    760
+  ],
+  "pack": {
+    "fastestBotWinShare": 0.35,
+    "finishSpreadMedianS": 27.0,
+    "hits": 1371,
+    "lastCarOvertakesShare": 1.0,
+    "lastGapMedianS": 21.07,
+    "lastGapWorstMedianS": 36.92,
+    "lastGapWorstS": 57.85,
+    "leadChangesPerRace": 6.35,
+    "overtakesPerCar": 11.01,
+    "races": 20,
+    "reHitsWithin3S": 0,
+    "shortestGapBetweenHitsS": 3.0
+  },
+  "races": [
+    {
+      "fastestWon": false,
+      "finishSpreadS": 25.8,
+      "finishers": 7,
+      "lapM": 1890.0,
+      "laps": 2,
+      "lastCarOvertakes": 7,
+      "lastGapMedianS": 30.34,
+      "lastGapWorstS": 40.5,
+      "leadChanges": 4,
+      "overtakes": 48,
+      "seed": 0,
+      "winnerPace": 966,
+      "winnerS": 153.9
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 29.7,
+      "finishers": 7,
+      "lapM": 1130.0,
+      "laps": 3,
+      "lastCarOvertakes": 1,
+      "lastGapMedianS": 37.72,
+      "lastGapWorstS": 49.08,
+      "leadChanges": 11,
+      "overtakes": 64,
+      "seed": 1,
+      "winnerPace": 829,
+      "winnerS": 163.2
+    },
+    {
+      "fastestWon": true,
+      "finishSpreadS": 26.4,
+      "finishers": 4,
+      "lapM": 1966.0,
+      "laps": 2,
+      "lastCarOvertakes": 2,
+      "lastGapMedianS": 38.45,
+      "lastGapWorstS": 54.06,
+      "leadChanges": 0,
+      "overtakes": 87,
+      "seed": 2,
+      "winnerPace": 1000,
+      "winnerS": 173.9
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 24.6,
+      "finishers": 7,
+      "lapM": 2184.0,
+      "laps": 2,
+      "lastCarOvertakes": 3,
+      "lastGapMedianS": 23.92,
+      "lastGapWorstS": 32.51,
+      "leadChanges": 2,
+      "overtakes": 41,
+      "seed": 3,
+      "winnerPace": 966,
+      "winnerS": 148.5
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 17.4,
+      "finishers": 7,
+      "lapM": 2384.0,
+      "laps": 2,
+      "lastCarOvertakes": 10,
+      "lastGapMedianS": 21.07,
+      "lastGapWorstS": 37.01,
+      "leadChanges": 7,
+      "overtakes": 77,
+      "seed": 4,
+      "winnerPace": 931,
+      "winnerS": 204.0
+    },
+    {
+      "fastestWon": true,
+      "finishSpreadS": 37.6,
+      "finishers": 7,
+      "lapM": 2276.0,
+      "laps": 2,
+      "lastCarOvertakes": 4,
+      "lastGapMedianS": 21.05,
+      "lastGapWorstS": 35.62,
+      "leadChanges": 3,
+      "overtakes": 45,
+      "seed": 5,
+      "winnerPace": 1000,
+      "winnerS": 152.2
+    },
+    {
+      "fastestWon": true,
+      "finishSpreadS": 49.8,
+      "finishers": 8,
+      "lapM": 2357.0,
+      "laps": 2,
+      "lastCarOvertakes": 10,
+      "lastGapMedianS": 22.93,
+      "lastGapWorstS": 45.08,
+      "leadChanges": 8,
+      "overtakes": 86,
+      "seed": 6,
+      "winnerPace": 1000,
+      "winnerS": 201.6
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 37.1,
+      "finishers": 7,
+      "lapM": 1480.0,
+      "laps": 3,
+      "lastCarOvertakes": 16,
+      "lastGapMedianS": 17.45,
+      "lastGapWorstS": 33.77,
+      "leadChanges": 4,
+      "overtakes": 110,
+      "seed": 7,
+      "winnerPace": 931,
+      "winnerS": 215.0
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 45.8,
+      "finishers": 8,
+      "lapM": 1457.0,
+      "laps": 3,
+      "lastCarOvertakes": 8,
+      "lastGapMedianS": 19.64,
+      "lastGapWorstS": 36.92,
+      "leadChanges": 3,
+      "overtakes": 90,
+      "seed": 8,
+      "winnerPace": 966,
+      "winnerS": 153.8
+    },
+    {
+      "fastestWon": true,
+      "finishSpreadS": 33.2,
+      "finishers": 7,
+      "lapM": 862.0,
+      "laps": 5,
+      "lastCarOvertakes": 2,
+      "lastGapMedianS": 30.94,
+      "lastGapWorstS": 38.75,
+      "leadChanges": 6,
+      "overtakes": 68,
+      "seed": 9,
+      "winnerPace": 1000,
+      "winnerS": 197.6
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 38.2,
+      "finishers": 7,
+      "lapM": 1435.0,
+      "laps": 3,
+      "lastCarOvertakes": 7,
+      "lastGapMedianS": 22.55,
+      "lastGapWorstS": 57.85,
+      "leadChanges": 2,
+      "overtakes": 112,
+      "seed": 10,
+      "winnerPace": 966,
+      "winnerS": 198.5
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 16.2,
+      "finishers": 7,
+      "lapM": 2293.0,
+      "laps": 2,
+      "lastCarOvertakes": 12,
+      "lastGapMedianS": 16.59,
+      "lastGapWorstS": 26.55,
+      "leadChanges": 10,
+      "overtakes": 124,
+      "seed": 11,
+      "winnerPace": 897,
+      "winnerS": 189.7
+    },
+    {
+      "fastestWon": true,
+      "finishSpreadS": 19.6,
+      "finishers": 7,
+      "lapM": 2413.0,
+      "laps": 2,
+      "lastCarOvertakes": 2,
+      "lastGapMedianS": 24.12,
+      "lastGapWorstS": 35.36,
+      "leadChanges": 3,
+      "overtakes": 52,
+      "seed": 12,
+      "winnerPace": 1000,
+      "winnerS": 166.4
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 34.6,
+      "finishers": 7,
+      "lapM": 2492.0,
+      "laps": 2,
+      "lastCarOvertakes": 4,
+      "lastGapMedianS": 18.48,
+      "lastGapWorstS": 39.29,
+      "leadChanges": 4,
+      "overtakes": 62,
+      "seed": 13,
+      "winnerPace": 966,
+      "winnerS": 170.1
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 22.2,
+      "finishers": 7,
+      "lapM": 769.0,
+      "laps": 5,
+      "lastCarOvertakes": 8,
+      "lastGapMedianS": 15.93,
+      "lastGapWorstS": 24.15,
+      "leadChanges": 5,
+      "overtakes": 80,
+      "seed": 14,
+      "winnerPace": 897,
+      "winnerS": 158.5
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 27.7,
+      "finishers": 7,
+      "lapM": 2381.0,
+      "laps": 2,
+      "lastCarOvertakes": 23,
+      "lastGapMedianS": 13.86,
+      "lastGapWorstS": 39.94,
+      "leadChanges": 28,
+      "overtakes": 232,
+      "seed": 15,
+      "winnerPace": 794,
+      "winnerS": 227.8
+    },
+    {
+      "fastestWon": true,
+      "finishSpreadS": 27.0,
+      "finishers": 7,
+      "lapM": 1186.0,
+      "laps": 3,
+      "lastCarOvertakes": 7,
+      "lastGapMedianS": 20.84,
+      "lastGapWorstS": 31.74,
+      "leadChanges": 5,
+      "overtakes": 54,
+      "seed": 16,
+      "winnerPace": 1000,
+      "winnerS": 153.4
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 26.4,
+      "finishers": 7,
+      "lapM": 2228.0,
+      "laps": 2,
+      "lastCarOvertakes": 6,
+      "lastGapMedianS": 24.28,
+      "lastGapWorstS": 33.57,
+      "leadChanges": 5,
+      "overtakes": 69,
+      "seed": 17,
+      "winnerPace": 931,
+      "winnerS": 159.5
+    },
+    {
+      "fastestWon": true,
+      "finishSpreadS": 23.3,
+      "finishers": 7,
+      "lapM": 1980.0,
+      "laps": 2,
+      "lastCarOvertakes": 7,
+      "lastGapMedianS": 19.0,
+      "lastGapWorstS": 33.39,
+      "leadChanges": 5,
+      "overtakes": 99,
+      "seed": 18,
+      "winnerPace": 1000,
+      "winnerS": 148.8
+    },
+    {
+      "fastestWon": false,
+      "finishSpreadS": 22.6,
+      "finishers": 7,
+      "lapM": 2405.0,
+      "laps": 2,
+      "lastCarOvertakes": 8,
+      "lastGapMedianS": 19.87,
+      "lastGapWorstS": 35.29,
+      "leadChanges": 12,
+      "overtakes": 161,
+      "seed": 19,
+      "winnerPace": 966,
+      "winnerS": 215.6
+    }
+  ],
+  "report": "jj.balance.v1",
+  "what": "Bot packs racing the seed bank with items, as the host runs them (br-654o.1). Seconds are against each car's own ghost (its pace alone on the same track, no items), less the car's median drift.",
+  "windowS": 8.0
+}

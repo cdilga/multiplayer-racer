@@ -157,6 +157,8 @@ struct Car {
     protected_since: Option<u64>,
     /// No weapon hits this car before this tick (br-654o.1, `items::HIT_SHIELD_TICKS` after its last weapon hit; 0 never hit).
     hit_shield_until: u64,
+    /// Spun out by a weapon (br-654o.1.1, `items::spin_out`): no drive or steering until the turn is done.
+    spin_out: Option<crate::items::spin_out::SpinOut>,
     /// Driven by the autopilot (P1-S07): dropout, idle, a finished car's cool-down, or a bot.
     autopilot: Option<Autopilot>,
     /// The controls actually applied last step (the player's, the autopilot's, a handback blend, or none while held).
@@ -1370,6 +1372,7 @@ impl Sim {
         let tick = self.tick;
         if let Some(c) = self.cars.get_mut(car.0 as usize) {
             c.protected_since = Some(tick);
+            c.spin_out = None;
             for (i, &h) in c.parts.iter().enumerate() {
                 if let Some(col) = self.world.colliders.get_mut(h) {
                     col.set_collision_groups(
@@ -1981,6 +1984,7 @@ impl Sim {
             input: DriveInput::default(),
             protected_since: None,
             hit_shield_until: 0,
+            spin_out: None,
             autopilot: None,
             applied: DriveInput::default(),
             life: 0,
@@ -2372,6 +2376,13 @@ impl Sim {
                 );
             }
             if self.race.is_held(id, tick) {
+                input = DriveInput::default();
+            }
+            // br-654o.1.1: a spun-out car has no drive and no steering until its turn is done (`items::spin_out`).
+            if car.spin_out.is_some_and(|s| s.over(tick)) {
+                car.spin_out = None;
+            }
+            if car.spin_out.is_some() {
                 input = DriveInput::default();
             }
             car.applied = input;
@@ -2824,18 +2835,23 @@ impl Sim {
                     grip,
                     side,
                 };
-                self.ledger += vehicle::arcade::apply(
-                    a,
-                    &mut car.action.arcade,
-                    b,
-                    controls,
-                    ground,
-                    p.tuning.max_steer_rad,
-                    p.tuning.steer_falloff_mps,
-                    wheelbase,
-                    p.com()[2] - p.axle_rear_z(),
-                    DT,
-                );
+                // br-654o.1.1: a spun-out car's tyres have let go: it slides on the way it was going and turns once
+                // round; the controller has it again when the turn is done.
+                self.ledger += match car.spin_out.as_mut() {
+                    Some(spin) => vehicle::arcade::spun(spin, b, ground.loaded, DT),
+                    None => vehicle::arcade::apply(
+                        a,
+                        &mut car.action.arcade,
+                        b,
+                        controls,
+                        ground,
+                        p.tuning.max_steer_rad,
+                        p.tuning.steer_falloff_mps,
+                        wheelbase,
+                        p.com()[2] - p.axle_rear_z(),
+                        DT,
+                    ),
+                };
             }
             // R124 rolling drag: each wheel in contact drags against its ground velocity by the ground under it. One
             // impulse of force × dt per tick, never more than stops the wheel's share of the vehicle.
@@ -3400,8 +3416,14 @@ impl Sim {
                 } else {
                     1.0
                 };
-                let dv = HIT_DV_MPS * scale;
-                let impulse = (self.against_motion(j, dir) + Vector::Y * HIT_LIFT) * (mass * dv);
+                // br-654o.1.1: a clip, not a spin-out: it takes a share of the car's speed and wobbles it.
+                let (push, dv) = self.knock(
+                    j,
+                    dir,
+                    HIT_DV_MPS * scale,
+                    crate::items::boomerang::HIT_SLOW_SHARE * scale,
+                );
+                let impulse = (push * dv + Vector::Y * (HIT_LIFT * HIT_DV_MPS * scale)) * mass;
                 // A hit like a ram's: the damage log's episode names the thrower, so a derby scores it (br-bhkz.3).
                 let (part, damage) =
                     self.weapon_hit(j, f.car, f.effect, next, impulse, HIT_DAMAGE * scale, dv);
@@ -4339,6 +4361,9 @@ impl Sim {
             // Only once a weapon has hit the car (br-654o.1): sims without weapon hits keep their hashes.
             if c.hit_shield_until != 0 {
                 race.extend(c.hit_shield_until.to_le_bytes());
+            }
+            if let Some(s) = &c.spin_out {
+                s.hash_into(&mut race);
             }
             for v in &c.speed_history {
                 race.extend(v.to_bits().to_le_bytes());

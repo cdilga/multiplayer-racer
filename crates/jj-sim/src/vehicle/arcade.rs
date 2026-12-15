@@ -428,6 +428,41 @@ pub fn apply(
     work
 }
 
+/// One tick of a spun-out car (`crate::items::spin_out`, br-654o.1.1), in place of [`apply`]: no grip turns its travel,
+/// its sliding tyres scrub its speed (`SLIDE_G`, the share of its wheels loaded), and its yaw follows the spin's ask (flat
+/// out, then caught as the turn completes). The rotation is counted in the air too; only a car on its wheels is pushed.
+/// Returns the work the yaw added, J, for the energy ledger (the scrub only ever takes speed away).
+pub fn spun(
+    spin: &mut crate::items::spin_out::SpinOut,
+    body: &mut RigidBody,
+    loaded: f32,
+    dt: f32,
+) -> f64 {
+    use crate::items::spin_out::{CATCH_RAD_S2, SLIDE_G, SPIN_RAD_S};
+    let up = body.position().rotation * Vector::Y;
+    let w = body.angvel();
+    let r = w.dot(up);
+    spin.left_rad -= (r * spin.sign).max(0.0) * dt;
+    if loaded <= 0.0 || up.y < 0.5 {
+        return 0.0;
+    }
+    let m = body.mass();
+    let v = body.linvel();
+    let flat = Vector::new(v.x, 0.0, v.z);
+    let speed = flat.length();
+    if speed > 1e-3 {
+        let cut = (SLIDE_G * G * loaded * dt).min(speed);
+        body.apply_impulse(flat * (-cut * m / speed), true);
+    }
+    // Spun up as hard as it is caught, and never past the spin's own rate.
+    let cap = CATCH_RAD_S2 * dt * loaded;
+    let dr = (spin.ask().clamp(-SPIN_RAD_S, SPIN_RAD_S) - r).clamp(-cap, cap);
+    let inv_i = body.mass_properties().effective_world_inv_inertia;
+    let ti = up * (dr / up.dot(inv_i * up).max(1e-9));
+    body.apply_torque_impulse(ti, true);
+    f64::from(ti.dot(w))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

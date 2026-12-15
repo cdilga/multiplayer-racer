@@ -1,16 +1,31 @@
 {
   "contract": "jj-item-balance/1",
-  "what": "The item balance envelopes (br-654o.1), chosen from the pack-race report (`jj balance`, docs/evidence/br-654o.1/before.md and after.md) and held by `jj balance --check`. valueS: what one use of any item a race gives is worth, in seconds (its user's gain plus what its hits cost the cars they hit): under min is a dead item, over max a must-have (before: the pie 8.4, four items 0.1 or less). hitCostMedianMaxS: what one hit costs the car it hits, median (before: a pie puddle 4.7). hitShieldS: after a weapon hits a car no weapon hits it again for this long (jj_sim::items::HIT_SHIELD_TICKS; before, 267 of 1448 hits came within 3 s of the last on the same car). aimed and inRangeHitShareMin: a weapon that aims itself, used with a rival in its range, lands at least this share of the time (before: the magpie 0.25, the bunger 0.45). pack: 8 bots at paces 1000 to 760 on 20 bank tracks with odds and catch-up on: lead changes per race at least this (before 3.0), the last car's median gap to the leader at most this (before 30.9 s) and its worst gap in the median race at most this (before 49.6 s), the car that was last a third of the way through passing someone after in at least this share of races, and the fastest bot winning at least this share (most races; before 0.35). As committed three are out and `jj balance --check` exits 1 (docs/evidence/br-654o.1/README.md, br-654o.1.1): the esky's value 0.17, the magpie's hit 3.88 s, the fastest bot's share 0.40.",
+  "what": "The item balance envelopes (br-654o.1, br-654o.1.1), chosen from the pack-race reports (`jj balance`; docs/evidence/br-654o.1/ and docs/evidence/br-654o.1.1/) and held three ways. (1) oneHit, by the scenario bank's scenarios/items/one-hit-<item>.json (written from this section by scenarios/items/one_hit.py; CI runs them in crates/jj-tools/tests/scenarios.rs): one hit of each offensive item on a Cruz at racing speed on the greybox's main straight, against the same run un-hit. windowS after the hit the car is past where the un-hit car was costMaxS earlier (the cap on what one hit costs: about what stopping a car dead for a second costs) and short of where it was costMinS earlier (a hit a player notices); controlBackS after the hit it is on its wheels, not sliding and driving forward at controlBackMinMps or more (a spin-out is one turn, about a second); racingAgainS after it, at racingAgainMinMps or more. Measured at the committed strengths: magpie 2.17 s, bunger 1.60, thong 1.51, pie 1.33, esky 1.12, boomerang 0.88; control back in 1.15 s at most. (2) The top-level bands, by `jj balance --check` over 20 bank tracks (about 5 minutes of release build; not in CI). valueS: what one use of any item a race gives is worth, in seconds (a buff: its user's gain; a weapon: hits per use x what a hit costs the car it hits): under min is a dead item, over max a must-have. hitCostMedianMaxS: what one hit costs in a pack, median, including whatever the car then ran into. hitShieldS: after a weapon hits a car no weapon hits it again for this long (jj_sim::items::HIT_SHIELD_TICKS). aimed and inRangeHitShareMin: a weapon that aims itself, used with a rival in its range, lands at least this share of the time. pack: 8 bots at paces 1000 to 760 with odds and catch-up on: lead changes per race at least this (3.0 before any balancing), the last car's median gap to the leader and its worst gap in the median race at most these, the car that was last a third of the way through passing someone after in at least this share of races, and the fastest bot winning at least this share. As committed three rows are out and `jj balance --check` exits 1 (docs/evidence/br-654o.1.1/README.md): the bunger lands 0.45 of the time in range, the last car passed someone in 17 of 20 races, and the fastest bot won 6 of 20 (7, 7, 8 and 6 over four passes of item strengths: it is not the items). (3) bank, by `jj balance --bank` in CI (crates/jj-tools/tests/balance_cli.rs, about a minute): the first `seeds` bank tracks from `from`, the same checks with bands widened for four races (measured there: values 0.23 to 1.10 s, a hit's median cost 1.45 s at most, in range 0.38 for the bunger and 0.55 or more for the rest, 4.75 lead changes, last gap 22.0 s and 33.7 s, the last car passing someone in 2 of 4). It does not hold the fastest bot's share (four races cannot say) and the last car's passes only at half.",
   "valueS": { "min": 0.3, "max": 4.0 },
   "hitCostMedianMaxS": 3.0,
   "hitShieldS": 3.0,
   "aimed": ["boomerang", "thong", "magpie", "bunger"],
   "inRangeHitShareMin": 0.5,
+  "oneHit": { "windowS": 8.0, "costMinS": 0.3, "costMaxS": 3.0, "controlBackS": 1.5, "controlBackMinMps": 5.0, "racingAgainS": 3.0, "racingAgainMinMps": 18.0 },
   "pack": {
     "leadChangesPerRaceMin": 3.5,
     "lastGapMedianMaxS": 25.0,
     "lastGapWorstMedianMaxS": 42.0,
     "lastCarOvertakesShareMin": 0.9,
     "fastestBotWinShareMin": 0.5
+  },
+  "bank": {
+    "seeds": 4,
+    "from": 0,
+    "valueS": { "min": 0.15, "max": 4.0 },
+    "hitCostMedianMaxS": 2.5,
+    "aimed": ["boomerang", "thong", "magpie", "bunger"],
+    "inRangeHitShareMin": 0.3,
+    "pack": {
+      "leadChangesPerRaceMin": 2.5,
+      "lastGapMedianMaxS": 27.0,
+      "lastGapWorstMedianMaxS": 42.0,
+      "lastCarOvertakesShareMin": 0.5
+    }
   }
 }

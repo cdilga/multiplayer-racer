@@ -15,9 +15,11 @@ pub const REACH_Y_M: f32 = 2.0;
 pub const SPIN_BASE_RAD_S: f32 = 2.5;
 pub const SPIN_PER_MPS: f32 = 0.12;
 pub const SPIN_MAX_RAD_S: f32 = 6.0;
-/// The speed it costs: this share of the car's speed, at most `SLOW_MAX_MPS`.
-pub const SLOW_SHARE: f32 = 0.15;
-pub const SLOW_MAX_MPS: f32 = 4.0;
+/// The speed it costs: this share of the car's speed.
+/// br-654o.1.1: 0.15 (at most 4 m/s) -> 0.3, and the car spins out (`items::spin_out`) instead of taking the yaw kick
+/// above, which a sanga'd car still gets a fifth of. The kick turned a car at 38 m/s 53 degrees off the road and it
+/// drove into whatever was there: 3.0 s on the greybox's straight, 0.7 s median and 6.5 s at p90 in the pack report.
+pub const SLOW_SHARE: f32 = 0.3;
 /// Damage to the part nearest the puddle (a little: the spin is the point).
 pub const DAMAGE: f32 = 3.0;
 /// A sanga'd car takes this share of the spin, the slowing and the damage (W03).
@@ -45,7 +47,7 @@ pub fn spin_for(speed_mps: f32) -> f32 {
 
 /// The speed a car going `speed_mps` loses in a puddle, m/s.
 pub fn slow_for(speed_mps: f32) -> f32 {
-    (SLOW_SHARE * speed_mps.max(0.0)).min(SLOW_MAX_MPS)
+    SLOW_SHARE * speed_mps.max(0.0)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -98,7 +100,7 @@ mod tests {
         assert!(spin_for(0.0) >= SPIN_BASE_RAD_S);
         assert!(spin_for(20.0) > spin_for(10.0));
         assert_eq!(spin_for(500.0), SPIN_MAX_RAD_S);
-        assert_eq!(slow_for(100.0), SLOW_MAX_MPS);
+        assert_eq!(slow_for(100.0), 100.0 * SLOW_SHARE);
         assert!(slow_for(10.0) > 0.0);
     }
 }

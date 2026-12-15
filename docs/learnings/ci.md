@@ -581,6 +581,10 @@ and `JJ_CHROMIUM_GPU=render`, unless a line says otherwise. Logs: eris `~/Work/r
   For the owner: the cache wants a home outside `/tmp` (or an exclusion from its cleaning); until then removing
   `/tmp/rch-cargo-cache-eris/registry/src` makes cargo extract every crate again. One damaged crate was moved to
   `/tmp/rch-broken-dustygrove/` (the shell guard refuses the rest).
+  **Fix that worked (BeigeEagle, 2026-12-15, br-654o.1.1):** with no cargo running on eris, move the extracted
+  sources aside (`ssh eris 'mv /tmp/rch-cargo-cache-eris/registry/src /tmp/rch-broken-<you>-registry-src'`): nothing is
+  deleted, the next `rch exec -- cargo …` extracts every crate again from `registry/cache` (downloading the `.crate`
+  files the cleaning also took) and builds. The cache is still under `/tmp`, so it will happen again.
 
 ## Four red batches were triton under another project's solver, and the gate measured the wrong thing (SilverCitadel, br-620t, br-cjko, 2026-12-15)
 

@@ -15,6 +15,12 @@ pub const BLAST_REACH_Y_M: f32 = 4.0;
 pub const BLAST_DV_MPS: f32 = 13.0;
 pub const BLAST_SPIN_RAD_S: f32 = 3.5;
 pub const BLAST_LIFT: f32 = 0.35;
+/// br-654o.1.1: a car at speed loses this share of it at the middle of the ring (when that is more than the throw), and
+/// inside `SPIN_OUT_SHARE` of the blast (the inner two thirds of the ring) it spins out (`items::spin_out`); farther out
+/// it gets the yaw kick only. Before, a blast at the middle turned a car at 38 m/s round in the air and it drove off
+/// backwards: 2.2 s on a straight.
+pub const BLAST_SLOW_SHARE: f32 = 0.6;
+pub const SPIN_OUT_SHARE: f32 = 0.6;
 /// Damage at the middle (to the part nearest the bunger), and the share of push and damage left at the ring's edge.
 pub const BLAST_DAMAGE: f32 = 30.0;
 pub const EDGE_SHARE: f32 = 0.4;

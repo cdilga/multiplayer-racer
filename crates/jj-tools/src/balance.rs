@@ -13,6 +13,10 @@
 //! band, a hit's cost under its cap, no hit inside the hit shield, aimed weapons landing their share, and the pack's
 //! lead changes, last-car gap and fastest-bot share) and lists each one in the report.
 //!
+//! `--bank` (br-654o.1.1) is the subset the scenario bank holds in CI (`crates/jj-tools/tests/balance_cli.rs`): the few
+//! seeds named by the envelopes' `bank`, checked against that section's own bands (wider where four races are too few
+//! to say; what it leaves out is stated there).
+//!
 //! Exit 0 written (and inside every envelope with `--check`), 1 an envelope is broken, 2 usage or I/O.
 
 use std::collections::BTreeMap;
@@ -26,7 +30,7 @@ use jj_sim::{CarId, Sim, TICK_HZ, VehicleProfile};
 use jj_types::{SeatId, items::ItemId};
 use serde_json::{Value, json};
 
-const USAGE: &str = "usage: jj balance [--cars <n>] [--seeds <n>] [--from <seed>] [--out <dir>] [--print] [--check]";
+const USAGE: &str = "usage: jj balance [--cars <n>] [--seeds <n>] [--from <seed>] [--out <dir>] [--print] [--check] [--bank]";
 /// The stated envelopes (br-654o.1), chosen from docs/evidence/br-654o.1's before and after reports.
 const ENVELOPES: &str = include_str!("../../../assets/items/balance.json");
 
@@ -681,8 +685,9 @@ fn markdown(v: &Value) -> String {
 }
 
 pub fn command(args: &[String]) -> ExitCode {
-    let (mut cars, mut seeds, mut from, mut print, mut checking) =
-        (8usize, 20usize, 0u64, false, false);
+    let (mut cars, mut seeds, mut from, mut print, mut checking, mut bank) =
+        (8usize, 20usize, 0u64, false, false, false);
+    let mut envelopes: Value = serde_json::from_str(ENVELOPES).unwrap_or(Value::Null);
     let mut out = PathBuf::from("target/jj-runs/balance");
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -706,8 +711,16 @@ pub fn command(args: &[String]) -> ExitCode {
             },
             "--print" => print = true,
             "--check" => checking = true,
+            "--bank" => bank = true,
             _ => return usage(),
         }
+    }
+    // br-654o.1.1: the scenario bank's subset (`bank` in the envelopes): its own few seeds, held to its own bands.
+    if bank {
+        envelopes = envelopes["bank"].take();
+        seeds = envelopes["seeds"].as_u64().unwrap_or(4) as usize;
+        from = envelopes["from"].as_u64().unwrap_or(0);
+        checking = true;
     }
     // The first `seeds` bank seeds from `from` that prepare a valid track, each raced on its own thread.
     let tracks: Vec<(u64, LoadedMap, f32)> = (from..from + 10 * seeds as u64 + 50)
@@ -734,7 +747,6 @@ pub fn command(args: &[String]) -> ExitCode {
     let mut v = report(&runs, &ghosts, cars);
     let mut broken = false;
     if checking {
-        let envelopes: Value = serde_json::from_str(ENVELOPES).unwrap_or(Value::Null);
         let rows = check(&v, &envelopes);
         broken = rows.iter().any(|r| r["ok"] != true);
         v["envelopes"] = Value::Array(rows);

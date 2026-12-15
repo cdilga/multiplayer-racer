@@ -184,6 +184,9 @@ pub struct Baselines {
     #[serde(default = "all_baselines")]
     pub kinds: Vec<BaselineKind>,
     pub differ: Vec<Differ>,
+    /// Every listed row must hold against a baseline, not just one of them (br-654o.1.1: a cost with a floor and a cap).
+    #[serde(default)]
+    pub every: bool,
 }
 
 fn all_baselines() -> Vec<BaselineKind> {
@@ -219,6 +222,11 @@ pub struct Differ {
     pub metric: Metric,
     #[serde(default)]
     pub at_tick: Option<u64>,
+    /// The baseline's metric is read at this tick instead (br-654o.1.1): a cost in time. With `progressM` and `more`,
+    /// "by the end the hit car is past where the un-hit one was 3 s earlier" is "the hit cost under 3 s", whatever the
+    /// speed there.
+    #[serde(default)]
+    pub baseline_at_tick: Option<u64>,
     pub by: f64,
     /// The deliberate run must come out *higher* by `by`, not just different (a claim like "faster with boost").
     #[serde(default)]

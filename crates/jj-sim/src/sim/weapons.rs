@@ -126,6 +126,39 @@ impl Sim {
         }
     }
 
+    /// br-654o.1.1: the shove of a weapon's hit on car `j`, as a direction (flat, unit) and a speed, m/s. A weapon takes
+    /// `share` of the car's speed, against its motion: that is what a hit costs, and it is bounded (all of it is a stop).
+    /// A car too slow for that to be `dv` is shoved `dv` the way the weapon throws it (`dir`, never along its own motion:
+    /// `against_motion`), so a parked car or one in a derby is still thrown about.
+    pub(super) fn knock(&self, j: usize, dir: Vector, dv: f32, share: f32) -> (Vector, f32) {
+        let v = self.world.bodies[self.cars[j].body].linvel();
+        let flat = Vector::new(v.x, 0.0, v.z);
+        let speed = flat.length();
+        if share * speed > dv {
+            (-flat / speed, share * speed)
+        } else {
+            (self.against_motion(j, dir), dv)
+        }
+    }
+
+    /// br-654o.1.1: car `j` is spun by a weapon, turning toward `sign` (+ left). A car the arcade controller drives is
+    /// spun out (`items::spin_out`: once round on its own line of travel, no drive or steering until it is caught);
+    /// any other body only gets the yaw kick `wobble`, rad/s.
+    pub(super) fn spin(&mut self, j: usize, sign: f32, wobble: f32) {
+        use crate::items::spin_out::{SPIN_RAD_S, SpinOut};
+        let sign = if sign < 0.0 { -1.0 } else { 1.0 };
+        if self.profiles[self.cars[j].model].tuning.arcade.is_none() {
+            self.yaw_kick(j, wobble * sign);
+            return;
+        }
+        let r = {
+            let b = &self.world.bodies[self.cars[j].body];
+            b.angvel().dot(b.position().rotation * Vector::Y)
+        };
+        self.cars[j].spin_out = Some(SpinOut::new(sign, self.tick));
+        self.yaw_kick(j, SPIN_RAD_S * sign - r);
+    }
+
     /// A weapon (item effect `effect`, car `by`'s) reached car `j` and did nothing because `j` is inside its hit shield:
     /// the item ledger notes it (br-654o.1.2.1), so a weapon that does nothing can be explained. Protection and a finished
     /// car are not the shield and note nothing.
@@ -170,7 +203,7 @@ impl Sim {
             (b.position().translation, b.mass(), b.linvel(), b.angvel())
         };
         let flat = Vector::new(v.x, 0.0, v.z);
-        let slow = (flat.length() * esky::SLOW_SHARE).min(esky::SLOW_MAX_MPS) * scale;
+        let slow = flat.length() * esky::SLOW_SHARE * scale;
         let impulse = -flat.normalize_or_zero() * (mass * slow);
         self.weapon_hit(j, by, effect, q, impulse, 0.0, slow);
         // Knocked off line, the way it was already turning (a car dead straight goes left).
@@ -335,17 +368,29 @@ impl Sim {
             } else {
                 Vector::ZERO
             };
-            let dv = bunger::BLAST_DV_MPS * share;
-            let out = self.against_motion(j, out);
-            let impulse = (out + Vector::Y * bunger::BLAST_LIFT) * (mass * dv);
+            // br-654o.1.1: thrown outward and up as before, or slowed by the blast's share of its speed if that is more.
+            let (push, dv) = self.knock(
+                j,
+                out,
+                bunger::BLAST_DV_MPS * share,
+                bunger::BLAST_SLOW_SHARE * share,
+            );
+            let impulse = (push * dv
+                + Vector::Y * (bunger::BLAST_LIFT * bunger::BLAST_DV_MPS * share))
+                * mass;
             let effect = self.bungers[k].effect;
             let (part, damage) =
                 self.weapon_hit(j, by, effect, p, impulse, bunger::BLAST_DAMAGE * share, dv);
-            // br-654o.1: the blast spins the car too, away from the side the bunger is on.
+            // The blast spins the car, away from the side the bunger is on: near the middle a spin-out, toward the
+            // ring's edge (or under a sanga) only a wobble.
             let iso = *self.world.bodies[self.cars[j].body].position();
             let local = iso.rotation.inverse() * (p - iso.translation);
             let side = if local.x >= 0.0 { 1.0 } else { -1.0 };
-            self.yaw_kick(j, bunger::BLAST_SPIN_RAD_S * share * side);
+            if share >= bunger::SPIN_OUT_SHARE {
+                self.spin(j, side, bunger::BLAST_SPIN_RAD_S * share);
+            } else {
+                self.yaw_kick(j, bunger::BLAST_SPIN_RAD_S * share * side);
+            }
             self.bungers[k].hits.push(bunger::Hit {
                 car: j as u32,
                 part,
@@ -495,9 +540,14 @@ impl Sim {
                 let b = &self.world.bodies[body];
                 (b.mass(), *b.position())
             };
-            let flat = self.against_motion(j, Vector::new(dir.x, 0.0, dir.z).normalize_or_zero());
-            let dv = magpie::HIT_DV_MPS * scale;
-            let impulse = (flat + Vector::Y * magpie::HIT_LIFT) * (mass * dv);
+            let (push, dv) = self.knock(
+                j,
+                Vector::new(dir.x, 0.0, dir.z).normalize_or_zero(),
+                magpie::HIT_DV_MPS * scale,
+                magpie::HIT_SLOW_SHARE * scale,
+            );
+            let impulse =
+                (push * dv + Vector::Y * (magpie::HIT_LIFT * magpie::HIT_DV_MPS * scale)) * mass;
             let (part, damage) = self.weapon_hit(
                 j,
                 m.car,
@@ -507,10 +557,14 @@ impl Sim {
                 magpie::HIT_DAMAGE * scale,
                 dv,
             );
-            // The spin: a yaw kick away from the side it came in on (authorised in the ledger).
+            // The spin, away from the side it came in on: a spin-out (br-654o.1.1); under a sanga only a wobble.
             let local = iso.rotation.inverse() * (next - iso.translation);
-            let spin = magpie::HIT_SPIN_RAD_S * scale * if local.x >= 0.0 { 1.0 } else { -1.0 };
-            self.yaw_kick(j, spin);
+            let side = if local.x >= 0.0 { 1.0 } else { -1.0 };
+            if scale >= 1.0 {
+                self.spin(j, side, magpie::HIT_SPIN_RAD_S);
+            } else {
+                self.yaw_kick(j, magpie::HIT_SPIN_RAD_S * scale * side);
+            }
             let m = &mut self.magpies[k];
             m.hit = Some(magpie::Hit {
                 tick,
@@ -716,8 +770,14 @@ impl Sim {
             let side = if local.x >= 0.0 { 1.0 } else { -1.0 };
             let right = iso.rotation * Vector::X;
             let away = Vector::new(right.x, 0.0, right.z).normalize_or_zero() * -side;
-            let dv = thong::HIT_DV_MPS * scale;
-            let impulse = (away + Vector::Y * thong::HIT_LIFT) * (mass * dv);
+            let (push, dv) = self.knock(
+                j,
+                away,
+                thong::HIT_DV_MPS * scale,
+                thong::HIT_SLOW_SHARE * scale,
+            );
+            let impulse =
+                (push * dv + Vector::Y * (thong::HIT_LIFT * thong::HIT_DV_MPS * scale)) * mass;
             let (part, damage) = self.weapon_hit(
                 j,
                 t.car,
@@ -727,7 +787,11 @@ impl Sim {
                 thong::HIT_DAMAGE * scale,
                 dv,
             );
-            self.yaw_kick(j, thong::HIT_SPIN_RAD_S * scale * side);
+            if scale >= 1.0 {
+                self.spin(j, side, thong::HIT_SPIN_RAD_S);
+            } else {
+                self.yaw_kick(j, thong::HIT_SPIN_RAD_S * scale * side);
+            }
             let t = &mut self.thongs[k];
             t.hit = Some(thong::Hit {
                 tick,
@@ -875,7 +939,12 @@ impl Sim {
                     let local = rot.inverse() * (p - q);
                     if local.x >= 0.0 { -1.0 } else { 1.0 }
                 };
-                self.yaw_kick(j, spin * sign);
+                // br-654o.1.1: a car in a puddle spins out; under a sanga it only wobbles.
+                if scale >= 1.0 {
+                    self.spin(j, sign, spin);
+                } else {
+                    self.yaw_kick(j, spin * sign);
+                }
                 self.pies[k].hits.push(pie::Hit {
                     tick,
                     car: j as u32,

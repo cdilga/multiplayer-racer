@@ -30,6 +30,12 @@ pub const HIT_LIFT: f32 = 0.2;
 /// peck cost before was the cost of being slow enough to be caught; at 70 m/s it lands on a leader at full speed, where
 /// 6.5 m/s and 3.5 rad/s cost 0.2 s and 10 m/s and 6 rad/s cost 5.5 s (docs/evidence/br-654o.1).
 pub const HIT_SPIN_RAD_S: f32 = 5.0;
+/// br-654o.1.1: the peck takes this share of the car's speed (when that is more than `HIT_DV_MPS`) and spins it out
+/// (`items::spin_out`); the yaw kick above is what a sanga'd car or a body the arcade controller doesn't drive gets.
+/// The "cliff" was the kick: the controller turned the car's travel with its nose, so 3.5 rad/s was a 50 degree swerve
+/// the autopilot caught and 5 rad/s a 106 degree one that left the road at 32 m/s (scenarios/items/one-hit-magpie.json
+/// wrecked its car on a flat straight). The strongest hit in the game: about 2 s.
+pub const HIT_SLOW_SHARE: f32 = 0.6;
 pub const HIT_DAMAGE: f32 = 20.0;
 /// A sanga'd car takes this share of all three (W03).
 pub const SANGA_SCALE: f32 = 0.2;

@@ -1,0 +1,201 @@
+{
+ "scenario": "one-hit-bunger",
+ "what": "br-654o.1.1: what one bunger hit costs. Car 0 is on the autopilot down the greybox's main straight at racing speed; car 1 uses it forward from 25 m behind at tick 250 and is then taken off the road, so only the item touches car 0 (the hit lands at tick 358). Against the same run with the item never used, 8 s after the hit car 0 is past where the un-hit car was 3 s earlier (the cap on one hit) and short of where it was 0.3 s earlier (a hit a player notices). 1.5 s after the hit it is on its wheels, driving forward at 5 m/s or more and not sliding; 3 s after it, at 18 m/s or more; never wrecked, rolled or put back. Bands: assets/items/balance.json `oneHit`; written by scenarios/items/one_hit.py.",
+ "map": "maps/greybox-loop.json",
+ "seed": 654,
+ "ticks": 1318,
+ "cars": [
+  {
+   "routePoint": 120,
+   "lateral": 0
+  },
+  {
+   "routePoint": 170,
+   "lateral": 0
+  }
+ ],
+ "race": {
+  "atTick": 0,
+  "laps": 99
+ },
+ "place": [
+  {
+   "tick": 240,
+   "car": 0,
+   "pose": {
+    "x": -20.0,
+    "y": 0.1,
+    "z": 0.0,
+    "headingDeg": 90
+   },
+   "linvel": [
+    35,
+    0,
+    0
+   ]
+  },
+  {
+   "tick": 240,
+   "car": 1,
+   "pose": {
+    "x": -45.0,
+    "y": 0.1,
+    "z": 0.0,
+    "headingDeg": 90
+   },
+   "linvel": [
+    35,
+    0,
+    0
+   ]
+  },
+  {
+   "tick": 262,
+   "car": 1,
+   "pose": {
+    "x": -31.1,
+    "y": 0.1,
+    "z": 55.0,
+    "headingDeg": -90
+   }
+  }
+ ],
+ "autopilot": [
+  {
+   "tick": 240,
+   "car": 0,
+   "on": true
+  }
+ ],
+ "pickups": [
+  {
+   "tick": 241,
+   "car": 1,
+   "seat": 2,
+   "item": "bunger"
+  }
+ ],
+ "inputs": [
+  {
+   "car": 1,
+   "fromTick": 0,
+   "toTick": 240,
+   "stick": [
+    0,
+    0
+   ]
+  },
+  {
+   "car": 1,
+   "fromTick": 240,
+   "toTick": 250,
+   "stick": [
+    0,
+    1
+   ]
+  },
+  {
+   "car": 1,
+   "fromTick": 250,
+   "toTick": 258,
+   "stick": [
+    0,
+    1
+   ],
+   "action": [
+    0,
+    1
+   ]
+  },
+  {
+   "car": 1,
+   "fromTick": 258,
+   "toTick": 262,
+   "stick": [
+    0,
+    1
+   ]
+  },
+  {
+   "car": 1,
+   "fromTick": 262,
+   "stick": [
+    0,
+    0
+   ]
+  }
+ ],
+ "observe": [
+  358
+ ],
+ "expect": [
+  {
+   "car": 0,
+   "metric": "wrecks",
+   "min": 0,
+   "max": 0
+  },
+  {
+   "car": 0,
+   "metric": "recoveries",
+   "min": 0,
+   "max": 0
+  },
+  {
+   "car": 0,
+   "metric": "minUpY",
+   "min": 0.7,
+   "max": 1.001
+  },
+  {
+   "car": 0,
+   "atTick": 538,
+   "metric": "forwardSpeed",
+   "min": 5.0,
+   "max": 80
+  },
+  {
+   "car": 0,
+   "atTick": 538,
+   "metric": "slipDeg",
+   "min": 0,
+   "max": 8
+  },
+  {
+   "car": 0,
+   "atTick": 538,
+   "metric": "wheelsInContact",
+   "min": 4,
+   "max": 4
+  },
+  {
+   "car": 0,
+   "atTick": 718,
+   "metric": "forwardSpeed",
+   "min": 18.0,
+   "max": 80
+  }
+ ],
+ "baselines": {
+  "kinds": [
+   "no-action"
+  ],
+  "every": true,
+  "differ": [
+   {
+    "car": 0,
+    "metric": "progressM",
+    "more": true,
+    "by": 0,
+    "baselineAtTick": 958
+   },
+   {
+    "car": 0,
+    "metric": "progressM",
+    "less": true,
+    "by": 0,
+    "baselineAtTick": 1282
+   }
+  ]
+ }
+}

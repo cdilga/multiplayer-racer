@@ -229,7 +229,13 @@ pub fn run(
             variant.ticks = sim.tick();
             variant.until = None;
             variant.baselines = None;
-            let got = run_once(variant, map, registry, profile, false, &samples)?.values;
+            // A row with `baselineAtTick` reads the baseline there (how far it had got that much earlier).
+            let theirs: Vec<Sample> = b
+                .differ
+                .iter()
+                .map(|d| (d.car, d.metric, d.baseline_at_tick.or(d.at_tick)))
+                .collect();
+            let got = run_once(variant, map, registry, profile, false, &theirs)?.values;
             let differ = b
                 .differ
                 .iter()
@@ -263,7 +269,11 @@ pub fn run(
                 .collect::<Vec<DifferResult>>();
             baselines.push(BaselineResult {
                 kind,
-                ok: differ.iter().any(|d| d.ok),
+                ok: if b.every {
+                    !differ.is_empty() && differ.iter().all(|d| d.ok)
+                } else {
+                    differ.iter().any(|d| d.ok)
+                },
                 differ,
             });
         }

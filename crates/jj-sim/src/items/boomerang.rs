@@ -33,7 +33,11 @@ pub const CATCH_RADIUS_M: f32 = 2.5;
 pub const HIT_DV_MPS: f32 = 9.0;
 pub const HIT_LIFT: f32 = 0.25;
 /// br-654o.1: and a yaw kick, rad/s, away from the side it came in on: the knock back alone cost 0.6 s.
-pub const HIT_SPIN_RAD_S: f32 = 2.5;
+/// br-654o.1.1: 2.5 -> 1.5. The arcade controller turns a kicked car's travel with its nose (`items::spin_out`), so
+/// 2.5 rad/s steered a car 25 degrees off its line at full speed. The boomerang is a clip, not a spin-out: a wobble.
+pub const HIT_SPIN_RAD_S: f32 = 1.5;
+/// br-654o.1.1: the clip takes this share of the car's speed (when that is more than `HIT_DV_MPS`).
+pub const HIT_SLOW_SHARE: f32 = 0.45;
 /// Damage to the struck part (S04).
 pub const HIT_DAMAGE: f32 = 25.0;
 /// How fast it spins as drawn: 8 turns a second, at 120 Hz.

@@ -24,6 +24,10 @@ pub const HIT_REACH_Y_M: f32 = 2.2;
 pub const HIT_DV_MPS: f32 = 7.0;
 pub const HIT_LIFT: f32 = 0.15;
 pub const HIT_SPIN_RAD_S: f32 = 4.5;
+/// br-654o.1.1: the slap takes this share of the car's speed (when that is more than `HIT_DV_MPS`) and spins it out
+/// (`items::spin_out`); the yaw kick above is what a sanga'd car or a body the arcade controller doesn't drive gets.
+/// Before, the slap and the kick cost 0.13 s on a straight and whatever the car then ran into (p90 6.5 s).
+pub const HIT_SLOW_SHARE: f32 = 0.4;
 pub const HIT_DAMAGE: f32 = 18.0;
 /// A sanga'd car takes this share of all three (W03).
 pub const SANGA_SCALE: f32 = 0.2;

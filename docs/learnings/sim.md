@@ -542,3 +542,24 @@ figures ("car 2 stayed stuck: moved 4.5, speed 0.5"), and passed in 30401 and 30
   with the same figures each time is one of those runs, not load. `browser-run.json` has each stage's tick; step the
   host natively from that tick to get the same run on a desk. And `abs()` on a speed says a car going the wrong way is
   fine.
+
+## 2026-12-15 · A yaw kick on an arcade-controlled car is a steer, not a spin (br-654o.1.1)
+
+- **Trap.** The arcade controller (`vehicle/arcade.rs`) holds a car's line with `grip_g` (6.2 g on the Cruz, more with
+  downforce) and keeps `carry` (0.9) of the speed, so a torque impulse about the up axis does not make the car slide:
+  the grip turns the car's travel to wherever the kick leaves its nose, at full speed. Measured on the greybox's main
+  straight (`scenarios/items/one-hit-*.json`, a Cruz at 38 m/s): a 5 rad/s kick turned it 106 degrees in 0.7 s with
+  |v| still 30 m/s and it left the 14 m road at 32 m/s (wrecked, put back); 3.5 rad/s was 50 degrees and the
+  autopilot caught it for 0.2 s. That is the magpie's "cliff" (heading change is about ω²/14 rad), and why every
+  weapon's p90 cost was 6 to 8 s: what a hit cost was whatever stood beside the road.
+- **Speed alone is cheap.** A Cruz gets 10 m/s back in a second: losing Δv costs about Δv²/(2 x 10 m/s²) metres, so
+  8 m/s off is 0.1 s and a dead stop from 38 m/s about 1.9 s. A hit that should cost a second has to take about half
+  the car's speed.
+- **What a weapon's hit is now.** `Sim::knock`: the hit takes a share of the car's speed against its motion (or the
+  item's own shove, if that is more: a parked car or a derby). `Sim::spin` starts `items::spin_out`: the controller
+  lets go (`arcade::spun` in place of `arcade::apply`), the car keeps its line of travel, turns once round (9 rad/s,
+  caught at 14 rad/s²) while its tyres scrub at 0.8 g, has no drive or steering for about a second, and comes out
+  pointing the way it was. Bounded by construction: all of a car's speed plus the spin is about 3 s at 38 m/s.
+- **Measuring a cost in time.** Metres of progress mislead where the cars are slow (a hairpin). A fixture's baseline
+  row with `baselineAtTick` reads the un-hit run earlier: "by the end the hit car is past where the un-hit car was
+  3 s before" is "the hit cost under 3 s" at any speed. `baselines.every` makes every row hold (a floor and a cap).
