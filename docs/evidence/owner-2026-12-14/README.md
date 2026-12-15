@@ -72,19 +72,21 @@ on such a track can be cut off by the clock (br-654o.2.9.1). The race length is
 about 3 minutes to the first finish on every track length (150 to 227 s measured); the laps per track length are
 unchanged.
 
-## Steering and feel (br-654o.3)
+## Steering and feel (br-654o.3, br-654o.3.2)
 
-**Nothing to try yet: the game steers as it did.** What exists is the measurement (`jj feel`, one command, every
-vehicle) and what it found, in `docs/evidence/br-654o.3/README.md`:
+**In the build from commit 95b1ddef (15 Dec) and every later one**; the newest preview at the top of
+https://jammers-index.dilger.dev/ is the one to play. Measured in the native sim (`jj feel`, every vehicle); **not yet
+driven in a browser, on a phone or by a person** (br-654o.3.2.1). Numbers: `docs/evidence/br-654o.3.2/README.md`.
 
-- At top speed the first 35 to 50 % of the steer stick already gives the whole turn and the rest of its travel does
-  nothing (30 to 45 % under boost). That is why the car feels twitchy near the middle and has nothing more when you push.
-- A scripted first-time thumb that lifts into a 90-degree bend with a lot of stick tank-slaps: the lift-off slide
-  starts, the thumb reverses late, and it starts again the other way. Three of the seven vehicles never get through.
-- Bikes land a jump 40 to 59 degrees off their line if the throttle is held, and the Postie into a guard rail at
-  20 degrees spins round and stops.
+| What changed | How to try it |
+|---|---|
+| The steer stick works through its whole travel at every speed. Before, flat out, the first 35 to 50 % of it gave the whole turn and the rest did nothing. | Any vehicle, the longest straight, flat out or boosting. Roll the right thumb slowly from the middle to the rim: the car should turn harder all the way out, with no point where more thumb does nothing. Small corrections near the middle should feel calmer than they did. |
+| The cost: flat out, half a thumb turns about 60 % as hard as it used to (the Cruz 29 deg/s, was 49). Three quarters of the thumb is what half was; full thumb is the same turn as before. Below about 30 m/s (most corners) half a thumb turns as hard or harder than before. | The same straight into a fast bend. If it reads as push, push the thumb further before deciding: the turn is there. If it still feels like too little at a comfortable thumb, say so: the next knob is the car's turn at speed, which was left alone. |
+| A first-time thumb takes a fast bend. Lifting off with the stick wound on no longer throws the car sideways, and a slide that is caught stays caught: before, a late countersteer swung the tail out the other way at about 180 deg/s, every vehicle swung 5 to 7 times after the bend and three of seven never got through. Scripted thumb now: through 6 of 6 on every vehicle, 2 to 4 swings. | Cruz Missile or Postie Bike, the first fast 90-degree bend after a straight, flat out. Do what a first-timer does: let go of the left stick when the bend looks like too much and wind the right stick on. It should run a little wide and straighten in a wobble or two. |
+| The corner-entry slide is still there (R138) and is asked for on purpose. | The same bend: let go of the left stick (or pull it back to brake) and throw the right stick to the rim at the same moment. The tail steps out and holds while the stick is over; centring or steering against it ends it, and it does not flick the other way. A stick below about 85 % of its travel, or thrown more than a fifth of a second after the lift, grips instead. |
+| The phone's steering response is quicker in the middle (Settings, Steering, Gentle: the default). | Nothing to set: it is the default for everyone, including phones that had Gentle saved. |
 
-A change that makes the whole stick live at every speed is written and measured (half the stick gives half the turn,
-straight-line wander halves) but is not in any build: four tests moved under it and were not examined. It, the bend,
-the phone's stick as data and the input-age measurement are br-654o.3.2; the wall, rail, landing and roof gaps are
-br-654o.3.3; camera, sound and haptics are br-654o.3.4. Measured in the native sim only: no browser, phone or person.
+Not changed here: bots (they drive exactly as before), top speeds, full-stick turn, turn-in time, weapon spins. Still
+open from the first measurement: bikes land a jump 40 to 59 degrees off their line with the throttle held, and the Postie
+into a guard rail at 20 degrees spins round and stops (br-654o.3.3); camera, sound and haptics for boost, slides,
+landings and hits (br-654o.3.4).

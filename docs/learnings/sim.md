@@ -576,3 +576,24 @@ figures ("car 2 stayed stuck: moved 4.5, speed 0.5"), and passed in 30401 and 30
 - **Bots never spend boost**, so their meters are always full and anything paid in boost (a takedown) changes no bot
   pack: `jj balance`'s pack rows cannot show a boost change, and its "boost paid" reads 0. Measuring boost supply
   needs a person or a bot that boosts.
+
+## A hand's stick and the autopilot's stick are not the same thing (BeigeMountain, br-654o.3.2, 2026-12-15)
+
+- **Trap: changing what the stick means changes every bot.** The autopilot works its stick out against a lock and its
+  line, corner speeds, derby hunting and fork choices were tuned on the old meaning (a share of the lock eased with
+  speed, clipped at the turn). Three ways of moving it with the hand's stick each flipped bot fixtures: planning with
+  the smaller usable lock (Postie 1.053 of the median on canyon-leap, derby 93 hits a minute against 100), converting
+  its stick (derby 77, a fork split 10 to 2, `jj finish`), and a near-identical conversion (a derby car slow 0.35 of the
+  time, one crash landing). Those fixtures are statistics over chaotic packs: a rounding difference moves them. The
+  bots now go through `Arcade::pursuit_yaw` (the old formula, bit for bit) with their own slide thresholds
+  (`pursuit_entry_steer`, `pursuit_entry_window_s`); `Controls.pursuit` says who is driving.
+- **Trap: a threshold on the stick changes meaning with the mapping.** `entry_steer` 0.6 used to be "past the whole
+  turn" flat out and 72 % of it at 25 m/s; as a share of the turn it is the same thumb at every speed.
+- **Trap: "caught" was only true above 3 degrees.** `catching` needs 3 degrees of drift against the stick. A catch that
+  took the tail through straight stopped counting as a catch, and `entry_held` (any stick past 0.2) then held the same
+  slide for the reversed stick. A slide now has a side (`ArcadeState.side`). `JJ_FEEL_TRACE=<seed> jj feel --vehicles
+  <id>` prints the scripted thumb's bend tick by tick; that is how it was found.
+- **The front wheels' angle is the usable lock too**, so full stick where the yaw cap is the limit (18-22 m/s) drags
+  the wheels less: `surface-corner`'s slips moved by 0.5-0.9 deg with the same headings.
+- **The procgen bot playtest samples 12 seeds in a debug build (CI) and 100 in release.** Seed 27 is flagged a softlock
+  in release at c57d626e and after br-654o.3.2 alike (lap 103.5 s, one recovery); CI never runs it.

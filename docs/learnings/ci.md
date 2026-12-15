@@ -720,3 +720,16 @@ Read from the job logs (`slot-host:` lines for starvation). ci.yml was **green o
 - **Measuring an older commit:** a scratch clone on eris (`git clone --shared --no-checkout` of the eris clone,
   `GIT_LFS_SKIP_SMUDGE=1`, one `CARGO_TARGET_DIR` for every clone) with only the measuring tool's file copied in, when
   the tool reads API the old commit already has. `docs/evidence/br-654o.1.3` was measured that way.
+
+## RCH for measuring: jobs, not builds (BeigeMountain, br-654o.3.2, 2026-12-15)
+
+- **Trap: `rch exec -- cargo build` then waits minutes pulling 2.3 GB of artifacts to the Mac, and nothing else of the
+  project is admitted meanwhile** (`no admissible workers: active_project_exclusion=1`). `rch exec --job -- bash -c
+  '<cargo …> | tail'` syncs the tree, runs on eris, brings back stdout and no artifacts; its target is `.rch-target`
+  in the synced tree (`/Users/cdilga/Documents/dev/multiplayer-racer` on eris), so `.rch-target/release/jj` is there
+  for a sweep over ssh.
+- **Trap: a job is killed at 300 s (exit 137) and still reports exit 0 locally.** Compile in a job (`cargo test
+  --no-run`), then run the long tests over ssh in the synced tree with the job's environment (`CARGO_TARGET_DIR`,
+  `CARGO_HOME=/tmp/rch-cargo-cache-eris`), output to a file under `~/Work/runs/<you>/logs`, and grep it.
+- `cargo test` stops at the first failing test binary: add `--no-fail-fast` or the later crates never run.
+- The shell guard also refuses `>` to a home path inside an ssh or job snippet: put the snippet in a script, `scp` it.

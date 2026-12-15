@@ -1,60 +1,58 @@
-# Handoff: steering and feel, first session (br-654o.3), GreenPine, 2026-12-15
+# Handoff: the steering change is on main (br-654o.3.2), BeigeMountain, 2026-12-15
 
-Branch `main`. One task, one worker session. Everything measured is in `docs/evidence/br-654o.3/README.md`.
-**No handling changed: the game steers as it did at 073db8f5.** The session ran out of context budget before the
-handling change could be examined, so it is a patch, not a commit.
+Branch `main`. One task, one worker session. Numbers and decisions: `docs/evidence/br-654o.3.2/README.md`.
+**Sim only: nothing here was driven in a browser, on a phone or by a person.** That is br-654o.3.2.1.
 
-## What landed
+## What landed (95b1ddef, then the docs commit)
 
-- `jj feel [--vehicles a,b] [--out dir] [--print] [--check]` (`crates/jj-tools/src/feel.rs`): the feel table for every
-  roster vehicle in about 2 s. Turn-in, yaw and radius at 10, 20, 30 m/s, top and boost, how much of the turn each
-  part of the stick gives, the lift-off slide, a weapon's spin (the one-hit fixtures' set-up), sideways, rail and wall
-  brushes, nose-on, roof, a 1.5 s jump, and a scripted noisy first-time thumb through the phone's curve and the
-  host's steer profile. It reads `assets/profiles/feel.json` from the checkout, so a tuning edit needs no rebuild.
-- `assets/profiles/feel.json`: the thumb's numbers and 26 targets with their references. All hold today.
-- `crates/jj-tools/tests/feel_cli.rs`: `jj feel --check` in CI, a row per roster vehicle.
-- `docs/evidence/br-654o.3/before/`: the table at 073db8f5's handling (AC1's "before").
+- A hand's stick is a share of the turn the car has at its speed (`Arcade::grip_yaw` on `usable_lock`). Stick for 90 %
+  of the turn at top and boost: 0.30-0.50 before, 0.95 now. Full-stick yaw, radius and turn-in unchanged.
+- A slide has a side and only the stick on that side holds it; no entry slide on a side the stick has not kept to for
+  `entry_rearm_s` (1.0); the slide is asked for with `entry_steer` 0.85 inside `entry_window_s` 0.2 of the lift.
+- The scripted first-time thumb: straight 0.34-0.51 m of wander; the 60 m bend from top speed 6 of 6 on every vehicle
+  (three were 0 of 6), 2-4 swings after it (5-7), slip under 3.2 deg (31), 7.6-8.0 m off line (5-31).
+- The phone's default curve is 0.08 / 1.2 (was 0.06 / 1.5). Throw and presets are `web/shared/src/stick.json`, read by
+  the controller (`prefs-data.ts`, `sticks.ts`) and by `jj feel`.
+- 13 new targets in `assets/profiles/feel.json` (39 in all), held by `crates/jj-tools/tests/feel_cli.rs`.
+- Bots are untouched on purpose: `Controls.pursuit` sends the autopilot through `Arcade::pursuit_yaw` (the old formula)
+  and its own slide thresholds (`pursuit_entry_steer` 0.6, `pursuit_entry_window_s` 0.5). `docs/learnings/sim.md` says
+  what flipped when they were moved.
+- `web/tests/journeys/lib/latency.mjs` reports `touchToTick`.
+
+## The cost the owner should hear
+
+Flat out and under boost half a thumb turns about 60 % as hard as before (the Cruz 29 deg/s, was 49); below about
+30 m/s it turns as hard or harder. Full thumb is the same. The knob if that reads as push is `downforce_mps` (the car's
+turn at speed), left alone because it moves lap times, bots and balance.
 
 ## How it was checked
 
-- eris, release, through RCH: `cargo clippy -p jj-tools --all-targets -- -D warnings` clean; `cargo test -p jj-tools
-  --test feel_cli --test sim_cli` green at this tree. The workspace matrix, WASM and the browser lanes were not run.
+- eris, release, RCH's synced tree: `cargo test --no-fail-fast -p jj-sim -p jj-tools -p jj-fixture -p jj-session
+  -p jj-procgen -p jj-wasm-host`: 104 test binaries ok, 1 not: the procgen bot playtest flags seed 27 a softlock in its
+  100-seed release sample (CI's debug build samples 12 and never runs it). The same row, to the digit, at c57d626e
+  before this change (a release run from `git archive` on eris): it is not from this bead. Filed as a bug bead.
+- `cargo test -p jj-wasm-host --features testing` green after `scenarios/roster/mixed-host.json`'s committed hash was
+  re-blessed (deliberate: the hashed slide state changed). CI's roster-wasm browser test holds WASM to it: not run here.
+- That run covers the procgen bank's lap tests, `finish_cli` (`jj finish`), `balance_cli` (`jj balance --bank`), the
+  one-hit item fixtures, bikes_laps (the Postie inside 5 % again), the derby and fork packs, assists, handling_bbki26.
+  Bots compute exactly what they did, so lap times and race lengths did not move; they were not re-measured as numbers.
+- `cargo clippy -p jj-sim -p jj-tools --all-targets -- -D warnings` clean; `cargo fmt`; `tsc --noEmit` in `web/` clean.
+- Fixtures re-stated with a reason each (the evidence README's table): assist over-driven, surface-corner, rails corner.
 
-## The patch (`docs/evidence/br-654o.3/linear-stick-and-slide-rearm.patch`, applies to 3face2f7)
+## What is left
 
-- The stick is a share of the lock the car can use at that speed (`Arcade::usable_lock`; `VehicleProfile::steer_lock`
-  returns it, so bots and assists invert it). Today 35 to 50 % of the stick gives 90 % of the turn at top speed.
-- A caught slide does not restart under a held brake or lift, nor for `entry_rearm_s` (1.0 s) after.
-- Measured: half stick = 0.49-0.50 of the turn at every speed; full-stick numbers unchanged; the thumb's straight-line
-  wander halves. The thumb's 90-degree bend is still not fixed (5-8 swings; Postie 0 of 6 through).
-- **Four fixtures moved under it, none examined** (jj-sim, jj-tools, jj-fixture, jj-session; 56 results ok): assist.rs
-  over-driven corner (raw Cruz no longer spins off), bikes_laps.rs (Postie 1.052 of the median on canyon-leap), feel
-  bank `surface-corner` and `boost-line`. Not run: procgen bank laps, jj-wasm-host, `jj finish`, `jj balance --bank`.
-- Caution: with a linear stick a half-thumb at top speed turns about half as hard as today.
-
-## What is left (all of br-654o.3 but AC1's command)
-
-- **br-654o.3.2 (P0)**: land the patch after examining the four fixtures, tune to targets, the thumb's bend, the
-  phone's throw and presets read from `feel.json` (sticks.ts and prefs-data.ts still hold their own copies), input
-  age on the real WebRTC path (the thumb assumes 50 ms), drive it on eris, captures, self-review, preview.
-- **br-654o.3.3 (P1)**: Postie into a rail at 20 degrees stops dead; bikes land 40-59 degrees off line on the
-  throttle; a sideways car with no hands scrubs to a stop; cars take 4-5 s from roof to driving.
-- **br-654o.3.4 (P1)**: camera, sound and haptics for boost, slide, landing and being hit. Not started.
-- br-pz5a.1 and br-pz5a.2 are still open; br-654o.3.1 (cliff camera) untouched.
-
-## Traps met
-
-- The shell guard refuses a Python heredoc that carries Rust text, and any redirect to a `$VAR` path: use Edit/Write
-  and literal paths. `ssh eris` was refused on the LAN part-way through; `ssh eris-remote` worked.
-- A sweep without rebuilding: run the built `jj feel` from a scratch root holding jq-edited copies of
-  `web/shared/src/roster.json` and `assets/profiles/`.
+- **br-654o.3.2.1 (P0, visual)**: the real host and phone path on eris with a scripted thumb, captures of the bend
+  before (`v02-c57d626e`) and after, self-review, the preview named in the owner's rows, `touchToTick` read off the CI
+  GPU job and put in `feel.json` (45 ms now: the stages' p99s from run 30618 added up), br-pz5a.1 and br-pz5a.2 closed.
+- Not run: any browser test (CI's web and e2e lanes are the first to see the controller's JSON import and the new
+  curve; a journey that steers a phone to a set stick fraction may move), wasm-parity, the workspace matrix.
+- Bots still tank-slap by the old rules; moving them to the hand's rules needs the derby, fork and finish packs retuned.
+- br-654o.3.3 (rails, landings, roof), br-654o.3.4 (camera, sound, haptics), br-654o.3.1 (cliff camera): untouched.
 
 ## State
 
-- Commits: 3face2f7 (the tool and the before table), then this one (targets, CI test, evidence, patch, handoff, beads).
-- br-654o.3 is open and unassigned again, with a comment; nothing was closed, so `close.sh` was not run.
-- CI: run 30604 (073db8f5) finished green before this push; no repair bead. Identity GreenPine, no reservations.
-- eris, mine, not removed (the shell guard refuses a recursive delete over ssh): `~/Work/runs/greenpine` (small:
-  the `before` and `s1` tables, scratch roots `root-e1..e4` and `root-f1..f4`, `sweep.sh`). All deletable. RCH's synced
-  tree holds this session's build. Nothing of mine is running anywhere.
+- br-654o.3.2: handed to CI with `close.sh` (acceptance narrowed to what landed; the rest moved verbatim to .3.2.1,
+  the `visual` label with it). CI run 30616 on c57d626e was green before the push.
+- eris, mine: `~/Work/runs/beigemountain` (sweep roots, logs, `src-head` and `target-head` from the baseline check).
+  All deletable. Nothing of mine is running.
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.

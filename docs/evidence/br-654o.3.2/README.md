@@ -71,9 +71,16 @@ this thumb swings 1 or 2 times, so that is its floor). The 26 earlier targets st
 | feel bank `boost-line` (459 m against 455 under the patch) | nothing, in what landed | An autopilot scenario; bots are unchanged. |
 | `jj-sim/tests/rails.rs` `give-prevents-spinout` (`scenarios/rails/corners.json`), not in GreenPine's four | a scripted hand at 0.26 of the stick no longer made the 90-degree corner | It protects a rail's give. The script was written as a share of the eased lock; the same wheel angle at 25 m/s is 0.30 of the stick now (-8500 to -9900). |
 
+| `scenarios/roster/mixed-host.json` (the committed state hash, `jj-wasm-host --features testing` and `web/host/tests/roster-wasm.test.mjs`) | the hash | Deliberate: the slide state that is hashed now carries a slide's side and how long the stick has kept to each side, and the seats' cars steer by the new stick. Re-blessed to the native release run's value (088a0e7c…); the WASM build is held to the same value by CI's browser lane, which this session did not run. |
+
 ## Downstream runs
 
-See the test list in the bead's close comment and `docs/HANDOFF.md` for exactly what ran and what did not.
+On eris, release, in RCH's synced tree: `cargo test --no-fail-fast -p jj-sim -p jj-tools -p jj-fixture -p jj-session
+-p jj-procgen -p jj-wasm-host`, and `-p jj-wasm-host --features testing`. That covers the procgen bank's lap tests,
+`jj finish` (`finish_cli`: first finish inside its band), `jj balance --bank` (`balance_cli`), the one-hit item
+fixtures, the bikes' laps, the derby and fork packs and the assists. The autopilot computes exactly what it did (the
+old formula and thresholds, bit for bit), so lap times and race lengths did not move; they were not re-measured as
+numbers. `docs/HANDOFF.md` lists what did not run (every browser test, wasm-parity, the workspace matrix).
 
 ## Input age
 
