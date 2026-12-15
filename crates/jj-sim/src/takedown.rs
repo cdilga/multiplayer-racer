@@ -10,6 +10,12 @@
 //!   `spinDeg` or more within `spinWindowS` of the hit's first contact. An arcade slide (about 40° tail out) never gets
 //!   there; a glancing touch that leaves the other car going its way never pays.
 //!
+//! **A weapon's spin-out is not a takedown** (br-654o.1.3): a takedown's spin is earned by driving into someone. A
+//! weapon's hit is in the damage log as an episode from its thrower's car, marked `weapon`; it opens no spin here, and
+//! the turn of the spin-out it scripts (`crate::items::spin_out`) is nobody's (the sim passes no heading for a car
+//! while it is spun out, so a ram a moment earlier isn't paid for the weapon's work either). A weapon hit that wrecks
+//! the car still pays its thrower: that is the wreck's instigator, as for a ram.
+//!
 //! One credit per hit: a hit that spins the car and then wrecks it pays once. Everything is game ticks and the
 //! damage log's own order, so it replays bit for bit natively and in WASM. Nothing is capped: every car can take down
 //! and be taken down any number of times.
@@ -162,8 +168,9 @@ impl Takedowns {
     }
 
     /// After the step to `tick`: `headings` are every car's heading (radians) now, or `None` where a heading isn't a
-    /// turn (a car carried round a loop turns over its top), and `damage` the sim's whole damage log (read from where
-    /// the last call left off). Returns this tick's new takedowns.
+    /// turn anyone earned (a car carried round a loop turns over its top; a car spun out by a weapon turns once round by
+    /// the weapon's script), and `damage` the sim's whole damage log (read from where the last call left off). Returns
+    /// this tick's new takedowns.
     pub fn update(
         &mut self,
         tick: u64,
@@ -194,7 +201,9 @@ impl Takedowns {
                     };
                     let Some(attacker) = attacker else { continue };
                     let v = r.car as usize;
-                    if attacker == r.car || v >= n || r.closing_mps < p.min_closing_mps {
+                    // A weapon's hit opens no spin (br-654o.1.3): only its wreck, below, is a takedown.
+                    if r.weapon || attacker == r.car || v >= n || r.closing_mps < p.min_closing_mps
+                    {
                         continue;
                     }
                     // A later hit by the same attacker within the window is the same hit going on.
@@ -314,8 +323,18 @@ mod tests {
                 damage: 5.0,
                 health: 50.0,
                 share: 0.0,
+                weapon: false,
             }),
         )
+    }
+
+    /// A weapon's hit on `victim` thrown by `attacker`, as `Sim::weapon_hit` writes it.
+    fn weapon_hit(victim: u32, attacker: u32, tick: u64) -> (u64, DamageEvent) {
+        let (_, DamageEvent::Episode(mut r)) = hit(victim, attacker, tick, 9.0) else {
+            unreachable!()
+        };
+        (r.last_tick, r.tick, r.weapon) = (tick, tick, true);
+        (tick, DamageEvent::Episode(r))
     }
 
     /// Steps `t` through `ticks`, the victim (car 1) turning `turn_per_tick` radians each tick; car 0 drives straight.
@@ -387,6 +406,63 @@ mod tests {
             out.extend(t.update(tick as u64, &[Some(0.0), Some(heading)], &shown, &p));
         }
         assert!(out.is_empty(), "{out:?}");
+    }
+
+    /// br-654o.1.3: the spin after a weapon's hit pays nobody, whoever else hit the car just before; a weapon hit that
+    /// wrecks the car is still its thrower's takedown.
+    #[test]
+    fn a_weapons_spin_is_no_takedown_and_its_wreck_still_is() {
+        let turn = 1.2 * core::f32::consts::TAU / 120.0;
+        // Spun right round after a weapon's hit: nothing.
+        let mut t = Takedowns::new();
+        assert!(run(&mut t, &[weapon_hit(1, 0, 10)], 0..200, turn).is_empty());
+        assert_eq!(t.count(0), 0);
+        // The same turn after a ram is a takedown (the control).
+        let mut t = Takedowns::new();
+        assert_eq!(run(&mut t, &[hit(1, 0, 10, 9.0)], 0..200, turn).len(), 1);
+        // A weapon's hit doesn't take over a ram's open hit: car 2's ram at tick 10 still pays car 2 for the spin, and
+        // car 0's weapon at tick 20 pays nothing.
+        let mut t = Takedowns::new();
+        let out = run(
+            &mut t,
+            &[hit(1, 2, 10, 9.0), weapon_hit(1, 0, 20)],
+            0..200,
+            turn,
+        );
+        assert_eq!(
+            out.iter().map(|t| (t.attacker, t.how)).collect::<Vec<_>>(),
+            [(2, TakedownHow::Spin)]
+        );
+        // No heading while the car is spun out (the sim's part): the scripted turn is nobody's, and the ram before it
+        // isn't paid for it.
+        let p = TakedownProfile::standard();
+        let mut t = Takedowns::new();
+        let log = [hit(1, 2, 10, 9.0), weapon_hit(1, 0, 20)];
+        let mut out = Vec::new();
+        for tick in 0..300u64 {
+            let shown: Vec<_> = log.iter().copied().filter(|&(at, _)| at <= tick).collect();
+            // Spun out from tick 21 to 140, and left pointing somewhere else: no heading meanwhile, and no turn after.
+            let heading =
+                (!(21..=140).contains(&tick)).then_some(if tick < 21 { 0.0 } else { 2.0 });
+            out.extend(t.update(tick, &[Some(0.0), heading, Some(0.0)], &shown, &p));
+        }
+        assert!(out.is_empty(), "{out:?}");
+        // Wrecked by the weapon's hit (it took the last wheel): the thrower's takedown.
+        let wreck = (
+            20,
+            DamageEvent::Wrecked {
+                car: 1,
+                why: WreckWhy::WheelLoss,
+                cause: Some(OtherBody::Car { car: 0 }),
+                instigator: Some(0),
+            },
+        );
+        let mut t = Takedowns::new();
+        let out = run(&mut t, &[weapon_hit(1, 0, 20), wreck], 0..100, turn);
+        assert_eq!(
+            out.iter().map(|t| (t.attacker, t.how)).collect::<Vec<_>>(),
+            [(0, TakedownHow::Wreck)]
+        );
     }
 
     #[test]

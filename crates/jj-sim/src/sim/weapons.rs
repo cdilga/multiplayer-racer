@@ -1,8 +1,9 @@
 //! The weapons' side of the sim (br-bhkz.3): what a weapon's hit does to a car, and the bunger's and the magpie's
 //! flights. The item ledger (`crate::items`) commits the use; this steps the physical effect, deterministic and hashed.
 //!
-//! A weapon's hit is a hit like a ram: it is written to the damage log as an episode whose other body is the thrower's
-//! car, so the derby ledger scores it, a wheel it takes is the thrower's wreck, and a spin it causes is a takedown.
+//! A weapon's hit is written to the damage log as an episode whose other body is the thrower's car (marked `weapon`), so
+//! the derby ledger scores it and a wreck it causes is the thrower's takedown. The spin-out it scripts is the weapon's
+//! hit and no takedown (br-654o.1.3): a takedown's spin is earned by driving into someone (`crate::takedown`).
 
 use super::*;
 use crate::items::bunger::{self, Bunger};
@@ -83,6 +84,7 @@ impl Sim {
                 damage: before - health,
                 health,
                 share: 0.0,
+                weapon: true,
             }),
         ));
         if now != was {

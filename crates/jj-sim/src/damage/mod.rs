@@ -113,6 +113,11 @@ pub struct EpisodeRecord {
     /// all the driving, 0 it was hit. 0 for anything else. A derby's ledger reads it: a car's own ram scores nobody.
     #[serde(default)]
     pub share: f32,
+    /// br-654o.1.3: a weapon's hit (`Sim::weapon_hit`), not a contact: `other` is the thrower's car, which never touched
+    /// this one. The derby scores it and a wreck it causes is the thrower's, but its spin-out is not a takedown
+    /// (`crate::takedown`). Absent from a contact episode's JSON.
+    #[serde(default, skip_serializing_if = "core::ops::Not::not")]
+    pub weapon: bool,
 }
 
 /// What changed in a car's part states, with the cause (what it hit) and the instigator (the causal owner's car).

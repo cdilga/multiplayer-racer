@@ -32,6 +32,7 @@ fn episode(
         damage: hp,
         health: 0.0,
         share: 0.0,
+        weapon: false,
     })
 }
 

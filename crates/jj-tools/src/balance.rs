@@ -9,6 +9,11 @@
 //! car's lag is how far behind that ghost it is, in seconds. An event's effect is the change in lag over the `WINDOW_S`
 //! after it, less the car's median change over every window of its race (traffic and catch-up, not the item).
 //!
+//! Takedowns (br-654o.1.3) are counted too: how many a race, split by a spin or a wreck and by whether the attacker's
+//! weapon had just hit that car (within the takedown's spin window for a spin, the 10 s a wreck's instigator reaches
+//! back for a wreck) or it was a ram, and how much boost meter they paid (what the meter actually gained: it is full
+//! at 1).
+//!
 //! `--check` also holds the report to the stated envelopes (`assets/items/balance.json`: every race item's value in its
 //! band, a hit's cost under its cap, no hit inside the hit shield, aimed weapons landing their share, and the pack's
 //! lead changes, last-car gap and fastest-bot share) and lists each one in the report.
@@ -170,6 +175,15 @@ struct HitRec {
     band: usize,
 }
 
+/// One takedown (br-654o.1.3).
+struct TakedownRec {
+    wreck: bool,
+    /// The attacker's weapon had just hit the victim (see the module's head); else a ram.
+    weapon: bool,
+    /// What the attacker's boost meter gained.
+    boost: f32,
+}
+
 struct RaceRun {
     seed: u64,
     laps: u32,
@@ -186,6 +200,7 @@ struct RaceRun {
     /// Overtakes the car that was last a third of the way through the leader's race made after that.
     last_overtakes: u32,
     winner: u32,
+    takedowns: Vec<TakedownRec>,
 }
 
 use jj_sim::items::odds::band;
@@ -260,12 +275,38 @@ fn race(seed: u64, map: &LoadedMap, length_m: f32, cars: usize) -> RaceRun {
         overtakes: vec![0; cars],
         last_overtakes: 0,
         winner: 0,
+        takedowns: Vec::new(),
     };
     let mut order: Vec<u32> = (0..cars as u32).collect();
-    let (mut seen_events, mut seen_hits) = (0, 0);
+    let (mut seen_events, mut seen_hits, mut seen_takedowns) = (0, 0, 0);
     let mut overtakes_at: Vec<Vec<usize>> = vec![Vec::new(); cars];
+    let pay = sim.takedown_profile().clone();
+    let spin_ticks = (pay.spin_window_s * TICK_HZ as f32) as u64 + 2;
     while sim.race().over.is_none() && sim.tick() < MAX_RACE_S * S {
+        let mut meters: Vec<f32> = (0..cars as u32)
+            .map(|c| sim.action_state(CarId(c)).map_or(0.0, |a| a.boost))
+            .collect();
         sim.step();
+        for t in &sim.takedowns()[seen_takedowns..] {
+            let wreck = t.how == jj_sim::takedown::TakedownHow::Wreck;
+            let reach = if wreck { 10 * S } else { spin_ticks };
+            let weapon = sim
+                .items()
+                .hits()
+                .iter()
+                .rev()
+                .take_while(|h| h.tick + reach >= t.tick)
+                .any(|h| h.by == t.attacker && h.victim == t.victim);
+            let meter = &mut meters[t.attacker as usize];
+            let boost = (*meter + pay.boost).min(1.0) - *meter;
+            *meter += boost;
+            run.takedowns.push(TakedownRec {
+                wreck,
+                weapon,
+                boost,
+            });
+        }
+        seen_takedowns = sim.takedowns().len();
         // The host's part: each box a car is driving through goes to that car; only a pickup takes the box.
         for o in sim.station_offers().to_vec() {
             if sim.pickup_item(CarId(o.car), seat(o.car), o.item).is_ok() {
@@ -511,6 +552,8 @@ fn report(runs: &[RaceRun], ghosts: &[Vec<Vec<f32>>], cars: usize) -> Value {
             "finishers": finishers.len(), "finishSpreadS": r2(race_spread),
             "lastGapMedianS": r2(typical), "lastGapWorstS": r2(worst),
             "lastCarOvertakes": run.last_overtakes,
+            "takedowns": run.takedowns.len(),
+            "takedownBoost": r2(Some(run.takedowns.iter().map(|t| t.boost).sum())),
             "winnerPace": pace(cars - 1 - run.winner as usize, cars), "fastestWon": run.winner as usize == cars - 1,
         }));
     }
@@ -557,6 +600,20 @@ fn report(runs: &[RaceRun], ghosts: &[Vec<Vec<f32>>], cars: usize) -> Value {
         );
     }
     let total = |f: &dyn Fn(&RaceRun) -> u32| runs.iter().map(f).sum::<u32>() as f32;
+    let takedowns = |wreck: bool, weapon: bool| {
+        let count = |r: &RaceRun| {
+            r.takedowns
+                .iter()
+                .filter(|t| t.wreck == wreck && t.weapon == weapon)
+                .count() as u32
+        };
+        r2(Some(total(&count) / n))
+    };
+    let takedown_boost: f32 = runs
+        .iter()
+        .flat_map(|r| &r.takedowns)
+        .map(|t| t.boost)
+        .sum();
     json!({
         "report": "jj.balance.v1",
         "what": "Bot packs racing the seed bank with items, as the host runs them (br-654o.1). Seconds are against each car's own ghost (its pace alone on the same track, no items), less the car's median drift.",
@@ -576,6 +633,15 @@ fn report(runs: &[RaceRun], ghosts: &[Vec<Vec<f32>>], cars: usize) -> Value {
             "hits": all_hits,
             "reHitsWithin3S": rehits,
             "shortestGapBetweenHitsS": r2((min_gap < f32::MAX).then_some(min_gap)),
+            "hitsPerRace": r2(Some(all_hits as f32 / n)),
+            // br-654o.1.3: takedowns a race (all cars), by how and by what had just hit the car, and the boost meters
+            // they paid a race (1 is one full meter).
+            "takedownsPerRace": r2(Some(total(&|r| r.takedowns.len() as u32) / n)),
+            "takedownSpinsAfterWeaponPerRace": takedowns(false, true),
+            "takedownSpinsAfterRamPerRace": takedowns(false, false),
+            "takedownWrecksAfterWeaponPerRace": takedowns(true, true),
+            "takedownWrecksAfterRamPerRace": takedowns(true, false),
+            "takedownBoostPerRace": r2(Some(takedown_boost / n)),
         },
         "items": item_rows,
         "races": races,
@@ -619,6 +685,28 @@ fn markdown(v: &Value) -> String {
         (
             "Shortest gap between two hits on one car (s)",
             "shortestGapBetweenHitsS",
+        ),
+        ("Weapon hits per race", "hitsPerRace"),
+        ("Takedowns per race", "takedownsPerRace"),
+        (
+            "Takedowns per race: a spin just after the attacker's weapon hit",
+            "takedownSpinsAfterWeaponPerRace",
+        ),
+        (
+            "Takedowns per race: a spin after a ram",
+            "takedownSpinsAfterRamPerRace",
+        ),
+        (
+            "Takedowns per race: a wreck after the attacker's weapon hit",
+            "takedownWrecksAfterWeaponPerRace",
+        ),
+        (
+            "Takedowns per race: a wreck after a ram",
+            "takedownWrecksAfterRamPerRace",
+        ),
+        (
+            "Boost meters takedowns paid per race",
+            "takedownBoostPerRace",
         ),
     ] {
         out += &format!("| {label} | {} |\n", n(&p[key]));

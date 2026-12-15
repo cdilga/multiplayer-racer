@@ -428,6 +428,7 @@ impl Episodes {
                 damage: before - d.health[part],
                 health: d.health[part],
                 share,
+                weapon: false,
             }));
             let dealt = before - d.health[part];
             // Derby: the car that struck this one patches its own car by a share of what it dealt.

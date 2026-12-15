@@ -1,6 +1,7 @@
 //! P1-FL19 br-bbki.22 (R134, Burnout lens): carnage pays in every race. A ram that wrecks or spins another car is the
 //! attacker's takedown and fills their boost meter; a glancing touch, or a bump that leaves the other car going its way,
 //! doesn't. Attribution is the damage records' (the episode's other car, a wreck's instigator), on the damage yard.
+//! A weapon's spin-out is the weapon's hit and no takedown; a weapon hit that wrecks the car still is one (br-654o.1.3).
 //!   cargo test -p jj-sim --test takedown --release
 
 use std::path::{Path, PathBuf};
@@ -8,7 +9,10 @@ use std::path::{Path, PathBuf};
 use jj_map::{LoadedMap, Registry, load_json};
 use jj_sim::damage::{DamageEvent, part_index};
 use jj_sim::takedown::{Takedown, TakedownHow};
-use jj_sim::{CarId, Sim, SpawnPose, VehicleProfile};
+use jj_sim::utility::UtilityKind;
+use jj_sim::{CarId, Sim, SpawnPose, TICK_HZ, VehicleProfile};
+use jj_types::SeatId;
+use jj_types::items::ItemId;
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -151,4 +155,118 @@ fn a_takedown_replays_bit_for_bit() {
     let (a, b) = (run(&REAR_QUARTER), run(&REAR_QUARTER));
     assert_eq!(a.log, b.log);
     assert_eq!(a.hash, b.hash);
+}
+
+/// What came of car 1's magpie on car 0 (br-654o.1.3): the takedowns, the weapon hits, how fast the victim was turned
+/// (rad/s), and the thrower's boost meter (emptied as the hit landed) 1.6 s after the hit, past the takedown's spin
+/// window, and as the first takedown was credited.
+struct Peck {
+    log: Vec<Takedown>,
+    hits: usize,
+    spin: f32,
+    meter_after: f32,
+    meter_paid: Option<f32>,
+    wrecks: usize,
+}
+
+/// Car 1 sends a magpie at car 0, both parked on the yard in a race. `wheels_only`: the victim's panels are off and its
+/// wheels nearly broken, so the peck takes a wheel and the car is wrecked.
+fn peck(wheels_only: bool) -> Peck {
+    let m = yard();
+    let mut sim = Sim::new(&m, &Registry::generic(), 7, VehicleProfile::cruz());
+    let cars = sim.spawn_grid(2);
+    sim.start_race(9);
+    for _ in 0..480 {
+        sim.step();
+    }
+    assert!(!sim.is_protected(cars[0]) && !sim.is_protected(cars[1]));
+    let park = |sim: &mut Sim, car: CarId, x: f32| {
+        let pose = SpawnPose {
+            x,
+            y: 0.05,
+            z: -30.0,
+            heading: 0.0,
+        };
+        sim.place_car(car, pose, 0.0, [0.0; 3]);
+    };
+    park(&mut sim, cars[0], 60.0);
+    park(&mut sim, cars[1], 20.0);
+    if wheels_only {
+        for part in ["front", "back", "door_FL", "door_FR", "door_RL", "door_RR"] {
+            sim.set_part_health(cars[0], part_index(part).expect("a part") as u8, 0.0);
+        }
+        for part in ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"] {
+            sim.set_part_health(cars[0], part_index(part).expect("a part") as u8, 1.0);
+        }
+    }
+    sim.pickup_item(cars[1], SeatId(2), ItemId::Magpie)
+        .expect("the car takes the magpie");
+    assert!(sim.utility(cars[1], UtilityKind::Forward));
+    let hz = u64::from(TICK_HZ);
+    let (mut hit_at, mut spin, mut meter_after, mut meter_paid) = (None, 0.0f32, None, None);
+    let meter = |sim: &Sim| sim.action_state(cars[1]).unwrap().boost;
+    while hit_at.is_none_or(|at| sim.tick() < at + 4 * hz) && sim.tick() < 30 * hz {
+        sim.step();
+        if hit_at.is_none() && !sim.items().hits().is_empty() {
+            hit_at = Some(sim.tick());
+            sim.set_boost_meter(cars[1], 0.0);
+        }
+        if hit_at.is_some() {
+            spin = spin.max(sim.car_state(cars[0]).unwrap().angvel[1].abs());
+        }
+        if hit_at.is_some_and(|at| sim.tick() == at + hz * 8 / 5) {
+            meter_after = Some(meter(&sim));
+        }
+        if meter_paid.is_none() && !sim.takedowns().is_empty() {
+            meter_paid = Some(meter(&sim));
+        }
+    }
+    Peck {
+        log: sim.takedowns().to_vec(),
+        hits: sim.items().hits().len(),
+        spin,
+        meter_after: meter_after.expect("the magpie reached the car"),
+        meter_paid,
+        wrecks: sim
+            .damage_events()
+            .iter()
+            .filter(|(_, e)| matches!(e, DamageEvent::Wrecked { car: 0, .. }))
+            .count(),
+    }
+}
+
+/// br-654o.1.3: a weapon's own spin-out is a weapon hit, not a takedown: nothing is logged and the thrower's boost only
+/// recharges. (Before it, this spin-out was a Spin takedown and the meter was full.)
+#[test]
+fn a_weapons_spin_out_pays_no_takedown() {
+    let p = peck(false);
+    assert_eq!(p.hits, 1, "the magpie hit the car once");
+    assert!(p.spin > 5.0, "and spun it out: {:.1} rad/s", p.spin);
+    assert!(p.log.is_empty(), "no takedown: {:?}", p.log);
+    assert_eq!(p.wrecks, 0);
+    assert!(
+        p.meter_after < 0.5,
+        "the thrower's meter only recharged ({})",
+        p.meter_after
+    );
+}
+
+/// br-654o.1.3: a weapon hit that wrecks the car outright is still its thrower's takedown, and fills their boost.
+#[test]
+fn a_weapon_hit_that_wrecks_the_car_is_still_a_takedown() {
+    let p = peck(true);
+    assert_eq!(p.hits, 1, "the magpie hit the car once");
+    assert_eq!(p.wrecks, 1, "and the wheel it took wrecked the car");
+    assert_eq!(p.log.len(), 1, "one takedown: {:?}", p.log);
+    let t = p.log[0];
+    assert_eq!(
+        (t.attacker, t.victim, t.how),
+        (1, 0, TakedownHow::Wreck),
+        "{t:?}"
+    );
+    assert!(
+        p.meter_paid.is_some_and(|m| m > 0.99),
+        "the thrower's boost is full ({:?})",
+        p.meter_paid
+    );
 }

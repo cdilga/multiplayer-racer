@@ -4061,17 +4061,21 @@ impl Sim {
         self.world.integration_parameters.num_solver_iterations *= factor.max(1);
     }
 
-    /// R134 (P1-FL19): this tick's takedowns, from the damage records (a wreck's instigator; a hit after which the car
-    /// spun round), each filling its attacker's boost meter by the profile's `boost`.
+    /// R134 (P1-FL19): this tick's takedowns, from the damage records (a wreck's instigator; a ram after which the car
+    /// spun round; never a weapon's spin-out, br-654o.1.3), each filling its attacker's boost meter by the profile's
+    /// `boost`.
     fn step_takedowns(&mut self) {
         let headings: Vec<Option<f32>> = self
             .cars
             .iter()
             .map(|c| {
-                (c.loop_ride.is_none() && c.loop_fall.is_none()).then(|| {
-                    let fwd = self.world.bodies[c.body].position().rotation * Vector::Z;
-                    libm::atan2f(fwd.x, fwd.z)
-                })
+                // br-654o.1.3: a spun-out car's turn is the weapon's script, and nobody's takedown.
+                (c.loop_ride.is_none() && c.loop_fall.is_none() && c.spin_out.is_none()).then(
+                    || {
+                        let fwd = self.world.bodies[c.body].position().rotation * Vector::Z;
+                        libm::atan2f(fwd.x, fwd.z)
+                    },
+                )
             })
             .collect();
         let new = self.takedowns.update(
