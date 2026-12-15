@@ -1,49 +1,52 @@
-# Handoff: high-speed understeer (br-654o.3.6), CoralBasin, 2026-12-16
+# Handoff: half a thumb turns the car at speed (br-654o.3.6), MistyCardinal, 2026-12-16
 
-Branch `main`. One task, one worker session. **The handling change did not land: the game steers as it did at
-7068e0b9.** The record is `docs/evidence/br-654o.3.6/README.md`; read it before anything else. Everything was the
-native sim on eris (release). No browser, no phone, no person, no preview.
+Branch `main`. One task, one worker session. **The steer stick's response to speed landed on the default build**
+(c6b08c13). The car's own turn, grip, slides and the bots are untouched. Record: `docs/evidence/br-654o.3.6/README.md`
+(sections 1 to 5; CoralBasin's record of the wide candidate is kept below them) and its `self-review.md`.
 
 ## What landed
 
-- `jj feel --carry` (`crates/jj-tools/src/feel.rs`): the fastest entry speed at which a hand a quarter of a second
-  late carries a 25, 50 and 100 m bend on a 12 m road without braking: flat, with a lift, with the entry slide. Off by
-  default (180 more runs a vehicle), so the default table and `feel_cli` are as they were.
-- `fullStickS` for the scripted thumb (`feel.rs`, `feel/road.rs`): absent in `assets/profiles/feel.json`, so the thumb
-  drives exactly as before. Set to 0.3 it scales the thumb's stick to the turn the car has.
-- `docs/evidence/br-654o.3.6/before/` (today's table with the carry rows) and `candidate/` (the car that was tried).
-- `docs/learnings/sim.md`: seven traps and facts about measuring steering at speed.
+- `assets/profiles/steer.json` + `crates/jj-sim/src/steer.rs`, used in `Arcade::grip_yaw`: above 25 m/s the share of
+  the turn a hand's stick asks for moves toward a curve (calm to 0.08 of the stick, 0.70 of the turn at 0.39, 0.90 at
+  0.78), full from 46 m/s. Half a phone thumb at top speed: the Cruz 29 to 52 deg/s; the rim is unchanged. One copy,
+  in the sim, so pads and keyboards get it. Driving help mixes turns, not sticks (`assist.rs`).
+- `jj feel`: thumb-travel columns, `JJ_STEER_JSON` for a candidate curve (or the plain share: every "before" here),
+  and the comfortable thumb on real roads (`--road`, hand `comfortable`; the reference bend held by targets).
+- `web/tests/journeys/steer-thumb-capture.mjs`: `JJ_STEER_THUMB=comfortable`, several filmed bends, and a lift that
+  finds the stick's real centre (a thumb back where it landed still sent 0.86 throttle on the 16 Dec builds).
 
-Checked: `jj feel --check` exit 0 on the tree as committed; `cargo clippy -p jj-tools --all-targets -D warnings`
-clean; `cargo test --release -p jj-tools` (see the final message for its result).
+## How it was checked
 
-## What was tried and why it is not in
+- Native, eris, release, final tree: `cargo test --no-fail-fast -p jj-sim -p jj-fixture -p jj-session -p jj-procgen
+  -p jj-wasm-host` (93 binaries ok), `-p jj-tools` (9 ok), `-p jj-wasm-host --features testing` (103 passed, the
+  mixed-host hash not re-blessed), clippy clean. Red and known: bank bot playtest seed 27 (br-o8wh, release only).
+- Restated: the arcade unit test (half the stick at 50 m/s), `scenarios/assist/novice-laps.json` (35 to 30), the
+  half-stick and 90 % feel targets. Nothing else moved; bots do not read the curve.
+- Real pages on eris (RTX, Playwright Chromium, CDP touch): held thumbs and a slow roll on the skidpad, three fast
+  bends with the comfortable thumb, before (preview `v02-273c8382`) and after. Ten journeys that steer (26 tests)
+  passed under SwiftShader and on the RTX, none restated. **In the browser the scripted thumb took the reference
+  bend flat at 48 m/s and ran out of road on the way out** (thumb at 0.4 to 0.6: it had turn and did not use it);
+  natively it stayed 3.9 m from the middle. Flat there is at the edge for a thumb that does not add stick.
 
-`yaw_max_deg_s` up and `downforce_mps` down for every vehicle (the Cruz 130 / 70 to 155 / 40), and the bots' bend
-speed growing with the same downforce. For the car it does what the bead asks: the Cruz turns 127 deg/s at top speed
-(75), on a 23 m radius (39), half a thumb turns 49 deg/s (29), a 25 m bend is flat at top speed (42 m/s). Normal bots
-lap 6 % quicker and `jj finish` stays at 132 to 210 s.
+## What is left: br-654o.3.6.1 (open, unassigned, acceptance moved over verbatim)
 
-It moved 12 fixtures. Four are faults a player would meet: the R138 entry slide builds slower (speed-grip holds the
-tail), Driving help Some loses the Tradie in the over-driven corner, the AU Hawk's sill touches the road at 25 to
-35 m/s, and derby bots crash-landed 4 jumps of 17. The README lists all 12 with what each said.
-
-## What is left (all of br-654o.3.6; nothing was split, because nothing of its acceptance is met)
-
-1. A turn-at-speed rule that does not also hold a slide's tail. First things to try are in the README's last section:
-   keep the slide's grip out of the extra downforce, and leave the turn under 35 m/s alone.
-2. The bot plan by itself is the smaller, separable step (`SpeedPlan::cap`, 10 lines, in the README).
-3. A hand that turns in on time on `jj feel --road`: the scripted first-time thumb cannot see this change
-   (55 of 175 bend passes off the road before, 57 with the candidate), so acceptance item 2 has no instrument yet.
-4. The carry rows' slide script is erratic: whether the slide is still the fast way round is not known.
-5. Driving help: Lots left the road on 5 of 175 passes today and 12 with the candidate.
-6. Everything in a browser: the controller page's half thumb, the three bends, the self-review, the owner's rows.
+1. The car's own turn above about 35 m/s without holding a slide's tail (step 3 of the manager's direction): not
+   attempted. The Tradie Ute and AU Hawk still push (53 and 52 deg/s flat out; half a thumb 37, was 41 and 39
+   before 15 Dec) and the comfortable thumb still lifts to 30 and 34 m/s for the reference bend.
+2. The bots' bend plan (a 51 m bend at 23 to 26 m/s): untouched.
+3. The comfortable thumb's bank count is no better after (135 of 175 on the road, 146 before; it moves by 5 either
+   way with the thumb's own `lookS`): the quicker middle doubles what thumb noise does mid-stick at speed. If the
+   owner finds fast bends twitchy, the three numbers are in `steer.json`.
+4. The browser route (`__jjPrepare.mapInfo().route`) carries detours, so a scripted thumb only reaches the first
+   fast bend of a lap before a jump ends its run; three tracks were used for three bends.
+5. br-654o.3.6.2 (open): a scripted left thumb back where it landed still sends 0.86 throttle on the 16 Dec builds
+   (0 on 15 Dec). The capture works round it; whether a real thumb held through GO has it was not checked.
 
 ## State
 
-- br-654o.3.6: open again, unassigned, with a note pointing here. No child beads.
+- br-654o.3.6: handed off with `scripts/beads/close.sh` (batch pending). br-654o.3.6.1 and .2 created.
 - Uncommitted and not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`,
   `P1-M-presets/workspace-matrix.txt`.
-- CI: run 30801 on 7068e0b9 was waiting when I started; I did not wait for it or for my own push.
-- eris: `~/Work/runs/coralbasin` (see the final message for what is left there). RCH's synced tree on eris holds the
-  committed handling again. Nothing of mine is running.
+- CI: run 30819 (273c8382) was in progress at pickup; my pushes were not waited on.
+- eris: `~/Work/runs/mistycardinal` (scripts, logs, captures, a scratch copy of the journeys folder in `src/`).
+  RCH's synced tree on eris holds this commit's tree. Nothing of mine is left running.

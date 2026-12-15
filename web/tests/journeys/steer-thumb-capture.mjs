@@ -397,7 +397,7 @@ async function follow(rm, path, cal, opts) {
   const n = pts.length;
   const rng = new Rng(opts.seed ?? 0);
   const cap = opts.cap ?? 1;
-  let hand = 0, tremor = 0, rest = T.restOffset * rng.unit(), lifted = false, lane0 = null;
+  let hand = 0, tremor = 0, rest = T.restOffset * rng.unit(), lifted = false, lane0 = null, coast = 0;
   let idx = opts.startIdx ?? 0, travelled = 0;
   const seeing = [];
   const lines = [];
@@ -438,7 +438,7 @@ async function follow(rm, path, cal, opts) {
     // The comfortable thumb (`opts.comfortable`: the car it knows; crates/jj-tools/src/feel/road.rs `Comfortable`):
     // the travel that asks for the turn the road needs a little ahead plus the way back to its lane, never past
     // `maxTravel`; it lifts, on time, when the tightest road in sight needs more turn than that travel gives.
-    let travel = 0, liftNow = false;
+    let travel = 0, liftNow = false, need = 0, have = 0;
     if (opts.comfortable) {
       const C = T.comfortable, car = opts.comfortable;
       const hdAt = (i) => { const p = closed ? ((i % n) + n) % n : clamp(i, 0, n - 2); const q = closed ? (p + 1) % n : p + 1; return Math.atan2(pts[q][0] - pts[p][0], pts[q][1] - pts[p][1]); };
@@ -451,7 +451,8 @@ async function follow(rm, path, cal, opts) {
       travel = clamp(travelFor(handStick(share, v)), -C.maxTravel, C.maxTravel);
       let tight = 0;
       for (let k = 0; k <= C.seeM; k += 2) tight = Math.max(tight, Math.abs(bendAt(bi + k)));
-      const need = deg(v * tight), have = handShare(predicted(C.maxTravel), v) * car.turnOf(v) * car.gain(false);
+      need = deg(v * tight);
+      have = handShare(predicted(C.maxTravel), v) * car.turnOf(v) * car.gain(false);
       liftNow = need > have * (lifted ? C.backOnBelow : C.liftAbove);
     }
     seeing.push([now, opts.comfortable ? travel : aim]);
@@ -466,9 +467,13 @@ async function follow(rm, path, cal, opts) {
     rawPeak = Math.max(rawPeak, Math.abs(raw));
     if (opts.comfortable) lifted = liftNow;
     else lifted = lifted ? Math.abs(deg(seen)) > T.backOnDeg : Math.abs(deg(seen)) > T.liftDeg;
-    await rm.thumbs.set(lifted ? 0 : rm.FULL, cal.ts * Math.round(raw * rm.R));
+    // Letting go: the left thumb slides back until the sim gets no throttle and no brake. Where it landed is not
+    // always the stick's centre (on the build of 16 Dec a thumb back where it landed still sent 0.86 of the throttle,
+    // so a "lift" slowed the car by 1 m/s in 140 m), so the place is found from what the sim says it got.
+    if (lifted) coast += row[COL.throttle] > 0.03 ? -3 : row[COL.brake] > 0.01 ? 2 : 0;
+    await rm.thumbs.set(lifted ? coast : rm.FULL, cal.ts * Math.round(raw * rm.R));
     const slip = v > 3 ? deg(wrap(heading - Math.atan2(row[COL.vx], row[COL.vz]))) : 0;
-    lines.push([now - t0, travelled, off, deg(wrap(heading - lineH)), raw, lifted ? 1 : 0, v, slip, row[COL.slide], row[COL.steer], row[COL.auto], deg(seen), row[COL.x], row[COL.z]]);
+    lines.push([now - t0, travelled, off, deg(wrap(heading - lineH)), raw, lifted ? 1 : 0, v, slip, row[COL.slide], row[COL.steer], row[COL.auto], deg(seen), row[COL.x], row[COL.z], row[COL.throttle], need, have]);
     // `filmS`: one [from, to] window of metres travelled, or several.
     const windows = opts.filmS && (Array.isArray(opts.filmS[0]) ? opts.filmS : [opts.filmS]);
     if (opts.film && now - lastStill > (opts.filmEveryMs ?? 200) && (!windows || windows.some(([a, b]) => travelled >= a && travelled <= b))) { lastStill = now; rm.still(opts.film); }

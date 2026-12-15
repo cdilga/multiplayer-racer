@@ -1,0 +1,158 @@
+{
+ "base": "http://127.0.0.1:36483/p/steer/",
+ "renderer": {
+  "name": "ANGLE (NVIDIA, Vulkan 1.4.341 (NVIDIA NVIDIA GeForce RTX 2080 SUPER (0x00001E81)), NVIDIA)",
+  "hardware": true
+ },
+ "browser": "Playwright Chromium 151.0.7922.34",
+ "preset": {
+  "deadzone": 0.08,
+  "gamma": 1.2
+ },
+ "throwShare": 0.42,
+ "hostSteer": {
+  "radialDeadzone": 0.04,
+  "gamma": 1
+ },
+ "thumb": {
+  "basePx": 130,
+  "preset": "gentle",
+  "reactionMs": 200,
+  "handMs": 90,
+  "handPerS": 12,
+  "tremor": 0.05,
+  "restOffset": 0.05,
+  "fullStickDeg": 25,
+  "lookS": 0.6,
+  "lookMinM": 10,
+  "liftDeg": 14,
+  "backOnDeg": 7,
+  "swingDeg": 4,
+  "inputAgeMs": 36,
+  "bendRadiusM": 60,
+  "seeds": 6,
+  "comfortable": {
+   "what": "The comfortable thumb (br-654o.3.6): a player a few laps in, Driving help off, on a real road (crates/jj-tools/src/feel/road.rs). seeM: a bend's cue and chevrons show about 100 m out, so that is how far it sees. leadS: it holds the turn the road needs 0.6 s ahead of the car (its reaction, hand and link, 0.33 s, and the car's own turn-in), so the car is turning as the bend starts: it turns in on time. holdS: it keeps that turn on until the road 0.3 s ahead straightens, so it is not early out of the bend. lookS: it steers back to its lane as a pursuit of a point 1.2 s ahead would. maxTravel: it never means to take the thumb past 0.7 of the stick's throw (38 px of 55), where a thumb still has room and precision; its tremor and resting offset are on top. It knows what its stick does and that its car pushes on the power: it holds the travel that asks for the turn it wants. liftAbove, backOnBelow: it lifts when the tightest 20 m of road in sight needs more than 0.9 of the turn that travel gives on the throttle at its speed, and gets back on under 0.75. It never brakes. Its hand, tremor, resting offset, pixels and link are the first-time thumb's.",
+   "seeM": 100,
+   "leadS": 0.6,
+   "holdS": 0.3,
+   "lookS": 1.2,
+   "lookMinM": 10,
+   "maxTravel": 0.7,
+   "liftAbove": 0.9,
+   "backOnBelow": 0.75
+  }
+ },
+ "runs": {
+  "track:cruz-missile-seed2": {
+   "vehicle": "Cruz Missile",
+   "sessionSeed": 2,
+   "track": {
+    "preparation": 1,
+    "seed": 3,
+    "recipe": "",
+    "plan": "redrawn-1",
+    "ms": 423,
+    "attempts": 2,
+    "lengthM": 2611,
+    "reliefM": 34.555,
+    "features": [
+     "set-piece",
+     "bridge",
+     "crest"
+    ],
+    "bends": [
+     {
+      "fromM": 824,
+      "toM": 899,
+      "turnDeg": 72.67,
+      "radiusM": 51.35
+     },
+     {
+      "fromM": 1028,
+      "toM": 1102,
+      "turnDeg": 72.67,
+      "radiusM": 44.99
+     },
+     {
+      "fromM": 1230,
+      "toM": 1305,
+      "turnDeg": 72.67,
+      "radiusM": 44.96
+     },
+     {
+      "fromM": 2128,
+      "toM": 2204,
+      "turnDeg": -72.35,
+      "radiusM": 51.36
+     },
+     {
+      "fromM": 2332,
+      "toM": 2408,
+      "turnDeg": -72.35,
+      "radiusM": 51.38
+     },
+     {
+      "fromM": 2539,
+      "toM": 2610,
+      "turnDeg": -70.59,
+      "radiusM": 51.35
+     }
+    ]
+   },
+   "thumb": {
+    "hand": "comfortable",
+    "plainStick": false,
+    "seeM": 100,
+    "leadS": 0.6,
+    "holdS": 0.3,
+    "lookS": 1.2,
+    "lookMinM": 10,
+    "maxTravel": 0.7,
+    "liftAbove": 0.9,
+    "backOnBelow": 0.75
+   },
+   "thumbLaps": [
+    {
+     "seed": 0,
+     "filmed": true,
+     "through": false,
+     "upright": false,
+     "seconds": 19.2,
+     "offMaxM": 8.32,
+     "swings": 3,
+     "exitSwings": 3,
+     "slipMaxDeg": 115.35,
+     "slideMax": 0,
+     "lowestMps": 0.05,
+     "thumbPeak": 0.8,
+     "thumbOver50": 0.03,
+     "thumbOver75": 0,
+     "thumbAtRim": 0,
+     "lifted": 0,
+     "autopilotRows": 0,
+     "loopHz": 63.07,
+     "metres": 886,
+     "putBackOnTrack": 3,
+     "bends": [
+      {
+       "fromM": 824,
+       "turnDeg": 72.67,
+       "radiusM": 51.35,
+       "entryMps": 48.27,
+       "lowestMps": 40.79,
+       "thumbPeak": 0.64,
+       "thumbMean": 0.42,
+       "atRim": 0,
+       "lifted": 0,
+       "offMaxM": 7.59,
+       "slipMaxDeg": 18.42,
+       "slideMax": 0,
+       "putBack": true
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

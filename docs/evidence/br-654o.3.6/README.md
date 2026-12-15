@@ -129,7 +129,50 @@ Not run: the workspace matrix, `wasm-parity` in a browser (CI's lanes).
 
 ## 5. Through the real pages
 
-(Filled after the browser runs; see `self-review.md`.)
+A real host page (1280x720) and a real controller page (915x412) joined through the Join page in one Playwright
+Chromium on eris, drawn by the RTX 2080 SUPER, with CDP touches on the sticks (`steer-thumb-capture.mjs`). After:
+c6b08c13 built there with fresh WASM. Before: the published preview `v02-273c8382`. The Cruz Missile, Driving help
+Off. Not a phone, not a person, one machine. Data: `web/data/*.json`; stills: `self-review.md`.
+
+**Held thumbs on the skidpad** (deg/s; `jj feel` in brackets):
+
+| thumb travel | 31 m/s before | after | top speed (49.8 m/s) before | after |
+|---|---:|---:|---:|---:|
+| 15 % | 4.1 | 4.1 | 3.2 | 3.2 |
+| 25 % | 13.3 | 14.8 | 10.3 | 14.7 (13.7) |
+| 35 % | 22.1 | 25.9 | 17.1 | 28.1 |
+| 50 % | 37.2 | 45.2 | 28.8 (29.1) | **51.6** (52.2) |
+| 65 % | 53.5 | 59.6 | 41.4 | 58.7 |
+| 75 % | 66.4 | 70.8 | 51.3 (51.0) | 63.8 (63.5) |
+| 85 % | 77.4 | 80.4 | 59.8 | 68.1 |
+| rim | 97.2 | 97.5 | 75.0 | 75.0 (74.7) |
+
+The slow roll from centre to rim at top speed, yaw in each tenth of the travel: 0, 3, 10, 18, 26, 34, 43, 52, 61,
+71 before; 0, 3, 9, (no row), 44, 55, 59, 64, 69, 73 after: it climbs steeply to half the thumb and keeps climbing
+to the rim. A thumb at 15 % is as calm as it was. What the sim applied tracked the thumb's pixel to 0.019 RMS.
+
+**Three fast bends with the comfortable thumb** (one thumb, one run each; in / slowest in the bend, m/s; most off
+the middle of a 12 m road; most thumb):
+
+| bend | before | after |
+|---|---|---|
+| track 3 (session seed 2), 72 degrees at 51 m radius after 820 m | lifts; 38.9 / 37.1; 4.3 m; 0.86 | flat; 48.3 / 40.8; **7.6 m: off the right of the road on the way out, misses the ramp 60 m on**; 0.64 |
+| track 9 (seed 8), 44 degrees at 48 m radius | a touch of lift; 37.7 / 37.7; 5.4 m; 0.57 | flat; 42.1 / 41.5; 6.0 m (on the edge); 0.59 |
+| track 24 (seed 23), 37 degrees at 78 m radius | flat; 36.0 / 36.0; 2.7 m; 0.49 | flat; 36.0 / 36.0; 3.2 m; 0.42 |
+
+- The browser's "before" agrees with the native row (38.0 / 37.2, 2.8 m). The browser's "after" does not: natively
+  the three thumbs stayed 3.9 m from the middle flat out; in real time this one ran wide on the exit with the thumb
+  at 0.4 to 0.6, turn in hand and not used. **Flat through the reference bend is at the edge for this scripted
+  thumb.** It steers by the road's shape and corrects slowly; a person adds thumb. Not tested with a person.
+- The first laps of this capture were wrong and thrown away: the scripted lift did not lift (br-654o.3.6.2).
+
+**Journeys that steer**, on eris from the committed tree (c6b08c13, fresh WASM), each under the journeys' default
+software renderer (SwiftShader, as CI's browser slots) and again with `JJ_CHROMIUM_GPU=1` (the RTX): `fl13-buttons`
+(6 tests), `c02-wire` (1), `c07-settings` (7), `c07-tilt-join` (2), `jn2-lap` (1), `jn4-crashes` (1),
+`fl03-feel-lab` (3), `w05-weapons` (2), `fl19-takedown` (1), `br-2mxa-assist` (2). All 26 passed both ways, none
+skipped, none restated: no journey sets a stick fraction above 25 m/s and expects a wheel angle. The renderer of
+each run is by the environment it was given; the logs do not print it.
+
 
 # The wide candidate (CoralBasin, earlier on 16 Dec): measured, **not landed**
 

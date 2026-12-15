@@ -1,0 +1,220 @@
+{
+ "base": "http://127.0.0.1:35583/p/steer/",
+ "renderer": {
+  "name": "ANGLE (NVIDIA, Vulkan 1.4.341 (NVIDIA NVIDIA GeForce RTX 2080 SUPER (0x00001E81)), NVIDIA)",
+  "hardware": true
+ },
+ "browser": "Playwright Chromium 151.0.7922.34",
+ "preset": {
+  "deadzone": 0.08,
+  "gamma": 1.2
+ },
+ "throwShare": 0.42,
+ "hostSteer": {
+  "radialDeadzone": 0.04,
+  "gamma": 1
+ },
+ "thumb": {
+  "basePx": 130,
+  "preset": "gentle",
+  "reactionMs": 200,
+  "handMs": 90,
+  "handPerS": 12,
+  "tremor": 0.05,
+  "restOffset": 0.05,
+  "fullStickDeg": 25,
+  "lookS": 0.6,
+  "lookMinM": 10,
+  "liftDeg": 14,
+  "backOnDeg": 7,
+  "swingDeg": 4,
+  "inputAgeMs": 36,
+  "bendRadiusM": 60,
+  "seeds": 6,
+  "comfortable": {
+   "what": "The comfortable thumb (br-654o.3.6): a player a few laps in, Driving help off, on a real road (crates/jj-tools/src/feel/road.rs). seeM: a bend's cue and chevrons show about 100 m out, so that is how far it sees. leadS: it holds the turn the road needs 0.6 s ahead of the car (its reaction, hand and link, 0.33 s, and the car's own turn-in), so the car is turning as the bend starts: it turns in on time. holdS: it keeps that turn on until the road 0.3 s ahead straightens, so it is not early out of the bend. lookS: it steers back to its lane as a pursuit of a point 1.2 s ahead would. maxTravel: it never means to take the thumb past 0.7 of the stick's throw (38 px of 55), where a thumb still has room and precision; its tremor and resting offset are on top. It knows what its stick does and that its car pushes on the power: it holds the travel that asks for the turn it wants. liftAbove, backOnBelow: it lifts when the tightest 20 m of road in sight needs more than 0.9 of the turn that travel gives on the throttle at its speed, and gets back on under 0.75. It never brakes. Its hand, tremor, resting offset, pixels and link are the first-time thumb's.",
+   "seeM": 100,
+   "leadS": 0.6,
+   "holdS": 0.3,
+   "lookS": 1.2,
+   "lookMinM": 10,
+   "maxTravel": 0.7,
+   "liftAbove": 0.9,
+   "backOnBelow": 0.75
+  }
+ },
+ "runs": {
+  "track:cruz-missile-seed23": {
+   "vehicle": "Cruz Missile",
+   "sessionSeed": 23,
+   "track": {
+    "preparation": 1,
+    "seed": 24,
+    "recipe": "",
+    "plan": "redrawn-4",
+    "ms": 1605,
+    "attempts": 5,
+    "lengthM": 2502,
+    "reliefM": 59.026,
+    "features": [
+     "set-piece",
+     "crest"
+    ],
+    "bends": [
+     {
+      "fromM": 171,
+      "toM": 266,
+      "turnDeg": -67.45,
+      "radiusM": 68.01
+     },
+     {
+      "fromM": 327,
+      "toM": 351,
+      "turnDeg": -32.96,
+      "radiusM": 26.94
+     },
+     {
+      "fromM": 355,
+      "toM": 377,
+      "turnDeg": 32.21,
+      "radiusM": 26.95
+     },
+     {
+      "fromM": 473,
+      "toM": 529,
+      "turnDeg": -36.53,
+      "radiusM": 78.17
+     },
+     {
+      "fromM": 681,
+      "toM": 778,
+      "turnDeg": -67.4,
+      "radiusM": 68.36
+     },
+     {
+      "fromM": 949,
+      "toM": 1004,
+      "turnDeg": 35.58,
+      "radiusM": 78.37
+     },
+     {
+      "fromM": 1147,
+      "toM": 1204,
+      "turnDeg": -38.11,
+      "radiusM": 74.95
+     },
+     {
+      "fromM": 1368,
+      "toM": 1425,
+      "turnDeg": -92.91,
+      "radiusM": 27.76
+     },
+     {
+      "fromM": 2044,
+      "toM": 2087,
+      "turnDeg": -81.05,
+      "radiusM": 19.74
+     }
+    ]
+   },
+   "thumb": {
+    "hand": "comfortable",
+    "plainStick": false,
+    "seeM": 100,
+    "leadS": 0.6,
+    "holdS": 0.3,
+    "lookS": 1.2,
+    "lookMinM": 10,
+    "maxTravel": 0.7,
+    "liftAbove": 0.9,
+    "backOnBelow": 0.75
+   },
+   "thumbLaps": [
+    {
+     "seed": 0,
+     "filmed": true,
+     "through": false,
+     "upright": false,
+     "seconds": 18.79,
+     "offMaxM": 5.43,
+     "swings": 5,
+     "exitSwings": 5,
+     "slipMaxDeg": 1.69,
+     "slideMax": 0,
+     "lowestMps": 0.34,
+     "thumbPeak": 0.61,
+     "thumbOver50": 0.01,
+     "thumbOver75": 0,
+     "thumbAtRim": 0,
+     "lifted": 0.21,
+     "autopilotRows": 0,
+     "loopHz": 63.64,
+     "metres": 573,
+     "putBackOnTrack": 1,
+     "bends": [
+      {
+       "fromM": 171,
+       "turnDeg": -67.45,
+       "radiusM": 68.01,
+       "entryMps": 33.56,
+       "lowestMps": 30.71,
+       "thumbPeak": 0.5,
+       "thumbMean": 0.28,
+       "atRim": 0,
+       "lifted": 0.46,
+       "offMaxM": 4.61,
+       "slipMaxDeg": 0.88,
+       "slideMax": 0,
+       "putBack": false
+      },
+      {
+       "fromM": 327,
+       "turnDeg": -32.96,
+       "radiusM": 26.94,
+       "entryMps": 27.27,
+       "lowestMps": 24.19,
+       "thumbPeak": 0.61,
+       "thumbMean": 0.3,
+       "atRim": 0,
+       "lifted": 0.45,
+       "offMaxM": 5.43,
+       "slipMaxDeg": 1.69,
+       "slideMax": 0,
+       "putBack": false
+      },
+      {
+       "fromM": 355,
+       "turnDeg": 32.21,
+       "radiusM": 26.95,
+       "entryMps": 27.1,
+       "lowestMps": 26.37,
+       "thumbPeak": 0.61,
+       "thumbMean": 0.26,
+       "atRim": 0,
+       "lifted": 0.27,
+       "offMaxM": 5.43,
+       "slipMaxDeg": 1.69,
+       "slideMax": 0,
+       "putBack": true
+      },
+      {
+       "fromM": 473,
+       "turnDeg": -36.53,
+       "radiusM": 78.17,
+       "entryMps": 36.02,
+       "lowestMps": 36.02,
+       "thumbPeak": 0.42,
+       "thumbMean": 0.27,
+       "atRim": 0,
+       "lifted": 0,
+       "offMaxM": 3.15,
+       "slipMaxDeg": 0.68,
+       "slideMax": 0,
+       "putBack": false
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
