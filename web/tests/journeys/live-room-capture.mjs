@@ -318,7 +318,8 @@ async function round(mode, seed) {
       if (take(kind, 1)) still(kind, f, phones, true);
       if (kind === 'phase:Countdown') later(1600, 'countdown', bare(f));
       if (kind === 'phase:Running') later(2500, 'just-started', bare(f));
-      if (kind === 'phase:Intermission') for (const ms of [5000, 12_000]) later(ms, `after-results-${ms / 1000}s`, bare(f));
+      // br-654o.2.2: the third is the vote, open on the phones (`later` counts at half the sim's rate: about 13 s in).
+      if (kind === 'phase:Intermission') for (const ms of [5000, 12_000, 26_000]) later(ms, `after-results-${ms / 1000}s`, bare(f));
     } else if (kind.startsWith('used:') || kind.startsWith('hit:') || kind === 'refused') {
       const who = ours(f.car, f.by, f.victim);
       const mine = who.length > 0;
