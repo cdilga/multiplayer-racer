@@ -35,6 +35,7 @@
 //   JJ_LIVE_ROUNDS=race:3,race:28,race:27,derby:3            mode:session seed (a track's seed is that plus its
 //                                                            preparation id; `jj procgen --seed N --mix` names its features)
 //   JJ_LIVE_BOTS=9 JJ_LIVE_LAPS=2 JJ_LIVE_PER=2 JJ_LIVE_MAX_S=420 JJ_LIVE_DERBY_MS=75000
+//   JJ_LIVE_SLOW=Kev:60                                      that phone's car drives itself only after the first 60 s: it runs out of time
 //   JJ_LIVE_SKIP='^(used|hit|refused|inventory)'             facts not to still this run (a regular expression on the kind)
 //   JJ_LIVE_HOST_QUERY='&look=on'                            more for the host page's URL. A software rasteriser (SwiftShader,
 //                                                            eris outside CI) draws the plain look with no particle effects
@@ -73,6 +74,8 @@ const TICKS_PER_S = 60;
  *  at half the time asked for; the stills taken so far are timed that way). */
 const SIM_HZ = 120;
 const SKIP = process.env.JJ_LIVE_SKIP ? new RegExp(process.env.JJ_LIVE_SKIP) : null;
+/** `Kev:60`: that phone's car is not on the autopilot for the round's first 60 s (it holds its stick and goes nowhere much). */
+const SLOW = process.env.JJ_LIVE_SLOW ? process.env.JJ_LIVE_SLOW.split(':') : null;
 
 const browser = await chromium.launch({ args: chromiumArgs, channel: process.env.JJ_CHROMIUM_CHANNEL || undefined });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -399,6 +402,10 @@ async function round(mode, seed) {
       // The host hands a car back to its phone when fresh input follows a dropout (seen once: three cars at full
       // throttle with nobody steering never finished a lap), so the autopilot is asked for again on every tick.
       await host.evaluate(() => window.__jjTest.command({ cmd: 'autopilot', on: true }));
+      // br-654o.2.2: one of ours left to its phone's held stick for the round's first seconds, so it runs out of time
+      // (the results of a player who did not finish).
+      const slow = SLOW && phones.find((p) => p.name === SLOW[0]);
+      if (slow && startedAt && Date.now() - startedAt < Number(SLOW[1]) * 1000) await host.evaluate((car) => window.__jjTest.command({ cmd: 'autopilot', car, on: false }), slow.car);
     } catch {
       // The round closing under a tick.
     }
