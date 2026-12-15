@@ -45,7 +45,10 @@ The trap and the fix: `docs/learnings/sim.md`, "A yaw kick on an arcade-controll
 ## State
 
 - Commits: b4b5039e (the change), then this handoff's commit. br-654o.1.1 handed off `batch_pending` by `close.sh`.
-- CI: run 30554 (04b53540) was still in progress at every check this session; br-620t and br-cjko not finalised.
+- CI: run 30554 (04b53540) is red, 17 of 18 jobs green: `browser (3)` on truenas-ci, G07 remove-player, "nothing
+  paused" saw `performance-stall` (the slot had 9 of 24 threads idle: not starved). br-620t and br-cjko are not
+  finalised and no repair bead exists for it. Runs 30577/30578 (4904c5c4) were waiting when this was written.
+- eris scratch was not removed: the shell guard refuses a recursive delete over ssh.
 - RCH on eris works again: the damaged extracted sources were moved to `/tmp/rch-broken-beigeeagle-registry-src`
   (167 MB, deletable; recipe in `docs/learnings/ci.md`). The cache is still under `/tmp`.
 - eris, mine: `~/Work/runs/beigeeagle` (two scripts, traces), `~/Work/runs/beigeeagle-live` (250 stills, logs),
