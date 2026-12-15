@@ -48,3 +48,10 @@
 - `JJ_CHROMIUM_GPU=1` with `lib/chromium.mjs`'s arguments does draw on the RTX on eris itself now (it names the NVIDIA Vulkan driver alone); ask `webglRenderer(browser)` and write the string down.
 - The phone's stick base is 124 px upright and 130 px sideways on every phone size tried, never the stylesheet's 150: read `offsetWidth`, do not assume.
 - eris's LAN sshd refuses after a few quick connections; `ERIS_HOST=eris-remote` goes round it. Send the script on stdin and run it in the same `ssh`.
+
+## Timing the ways in (br-654o.4, `web/tests/journeys/drop-in-capture.mjs`)
+- The script taps the instant a screen appears, so its seconds are a floor: count the screens. A preview over its public address adds about 0.6 s of page load that a build on eris's loopback does not; compare taps across the two, not seconds.
+- Hit-test what a newcomer can reach (`elementFromPoint` at the stick's home and at Ready) instead of asking which overlay exists: that is how the coaching card over the upright Ready and the Turn sideways card over a live car's sticks were found.
+- eris's clone can hold WASM packages and a `jj-server` older than its commit: a build served from them leaves the host short of the Lobby with no error. Check their dates against the last Rust commit, or build in the run dir.
+- `while pgrep -f <name>` inside an `ssh '…'` matches its own command line and never ends. Wait on a line in the job's log.
+- The guard refuses heredocs that carry TypeScript or CSS and `rsync` with variable paths over ssh: use Edit for code, and scp a small script for remote file moves.

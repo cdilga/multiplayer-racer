@@ -1,0 +1,6059 @@
+{
+ "base": "https://jammers-preview.dilger.dev/p/v02-a22455b0/",
+ "renderer": {
+  "name": "ANGLE (NVIDIA, Vulkan 1.4.341 (NVIDIA NVIDIA GeForce RTX 2080 SUPER (0x00001E81)), NVIDIA)",
+  "hardware": true
+ },
+ "browser": "Playwright Chromium 151.0.7922.34",
+ "tv": "1920x1080",
+ "bots": 3,
+ "runs": [
+  {
+   "id": "lobby-375x667",
+   "kind": "lobby",
+   "size": "375x667",
+   "taps": 5,
+   "steps": [
+    {
+     "at": 0.8,
+     "what": "join-card",
+     "still": "lobby-375x667-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Lobby",
+     "words": "YOU’RE IN KPPA",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 1.1,
+     "what": "car-picker",
+     "still": "lobby-375x667-02-car-picker.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "Tap Ready when you are",
+     "line": null
+    },
+    {
+     "at": 1.3,
+     "what": "turn-sideways",
+     "still": "lobby-375x667-03-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    },
+    {
+     "at": 1.5,
+     "what": "tutorial",
+     "still": "lobby-375x667-04-tutorial.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "Tap Ready when you are",
+     "line": null
+    },
+    {
+     "at": 1.7,
+     "what": "lobby-ready",
+     "still": "lobby-375x667-05-lobby-ready.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "Tap Ready when you are",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.4,
+    "joinCard": 0.8,
+    "tappedJoin": 0.9,
+    "seated": 1.1,
+    "sticksFree": 1.7,
+    "tappedReady": 1.8,
+    "carOnTrack": 3.4,
+    "driving": 5.8
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Lobby",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "nm",
+       "text": "Bonza",
+       "px": 43
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Preparing",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Bonza",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Bonza",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.4,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.7,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.8,
+     "phase": "ready-to-join",
+     "roomPhase": "Lobby",
+     "need": "join",
+     "card": "YOU’RE IN KPPA",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.1,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": "car",
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "menusheet car-sheet"
+    },
+    {
+     "at": 1.3,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 1.5,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": "tutorial",
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.7,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.9,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Go!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 3,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 3.5,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 4.1,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 2 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.1,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 1 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.8,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 0.9194123148918152,
+    "held": false,
+    "protected": false,
+    "late": false,
+    "auto": false
+   },
+   "name": "Bonza",
+   "seconds": 5.8,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 27.989225387573242,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "lobby-412x915",
+   "kind": "lobby",
+   "size": "412x915",
+   "taps": 5,
+   "steps": [
+    {
+     "at": 0.8,
+     "what": "join-card",
+     "still": "lobby-412x915-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Lobby",
+     "words": "YOU’RE IN F746",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 1,
+     "what": "car-picker",
+     "still": "lobby-412x915-02-car-picker.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "Tap Ready when you are",
+     "line": null
+    },
+    {
+     "at": 1.3,
+     "what": "turn-sideways",
+     "still": "lobby-412x915-03-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    },
+    {
+     "at": 1.5,
+     "what": "tutorial",
+     "still": "lobby-412x915-04-tutorial.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "Tap Ready when you are",
+     "line": null
+    },
+    {
+     "at": 1.7,
+     "what": "lobby-ready",
+     "still": "lobby-412x915-05-lobby-ready.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "Tap Ready when you are",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.8,
+    "tappedJoin": 0.9,
+    "seated": 1,
+    "sticksFree": 1.7,
+    "tappedReady": 1.8,
+    "carOnTrack": 4,
+    "driving": 6.1
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Lobby",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "nm",
+       "text": "Kazza",
+       "px": 43
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Preparing",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Kazza",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Kazza",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.5,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.8,
+     "phase": "ready-to-join",
+     "roomPhase": "Lobby",
+     "need": "join",
+     "card": "YOU’RE IN F746",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": "car",
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "menusheet car-sheet"
+    },
+    {
+     "at": 1.3,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 1.5,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": "tutorial",
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.7,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 2,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Go!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 3.2,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 4.1,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 4.4,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 2 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.3,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 1 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 6.1,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 1.0030670166015625,
+    "held": false,
+    "protected": false,
+    "late": false,
+    "auto": false
+   },
+   "name": "Kazza",
+   "seconds": 6.1,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 28.769649505615234,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "lobby-915x412",
+   "kind": "lobby",
+   "size": "915x412",
+   "taps": 4,
+   "steps": [
+    {
+     "at": 0.7,
+     "what": "join-card",
+     "still": "lobby-915x412-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Lobby",
+     "words": "YOU’RE IN G435",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 1,
+     "what": "car-picker",
+     "still": "lobby-915x412-02-car-picker.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "Tap Ready when you are",
+     "line": null
+    },
+    {
+     "at": 1.3,
+     "what": "tutorial",
+     "still": "lobby-915x412-03-tutorial.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "Tap Ready when you are",
+     "line": null
+    },
+    {
+     "at": 1.6,
+     "what": "lobby-ready",
+     "still": "lobby-915x412-04-lobby-ready.jpg",
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "words": "Tap Ready when you are",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.4,
+    "joinCard": 0.7,
+    "tappedJoin": 0.9,
+    "seated": 1,
+    "sticksFree": 1.6,
+    "tappedReady": 1.7,
+    "carOnTrack": 4.8,
+    "driving": 5.9
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Lobby",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "nm",
+       "text": "Dazza",
+       "px": 43
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Preparing",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Dazza",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Dazza",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.4,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.6,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.7,
+     "phase": "ready-to-join",
+     "roomPhase": "Lobby",
+     "need": "join",
+     "card": "YOU’RE IN G435",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": "car",
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "menusheet car-sheet"
+    },
+    {
+     "at": 1.3,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": "tutorial",
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.6,
+     "phase": "playing",
+     "roomPhase": "Lobby",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Tap Ready when you are",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.9,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Go!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 3.1,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 4.9,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 2 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.2,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 1 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.9,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 1.253291368484497,
+    "held": false,
+    "protected": false,
+    "late": false,
+    "auto": false
+   },
+   "name": "Dazza",
+   "seconds": 5.9,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 28.88429069519043,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "race-375x667",
+   "kind": "race",
+   "size": "375x667",
+   "taps": 2,
+   "steps": [
+    {
+     "at": 0.8,
+     "what": "join-card",
+     "still": "race-375x667-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "words": "YOU’RE IN K2DX",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 1,
+     "what": "turn-sideways",
+     "still": "race-375x667-02-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.8,
+    "tappedJoin": 0.9,
+    "seated": 1,
+    "carOnTrack": 1.4,
+    "sticksFree": 1.5,
+    "driving": 1.7
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Jonesy",
+       "px": 48
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Jonesy",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Jonesy",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.5,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.8,
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "need": "join",
+     "card": "YOU’RE IN K2DX",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 1.5,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 1.2379347085952759,
+    "held": false,
+    "protected": true,
+    "late": true,
+    "auto": false
+   },
+   "name": "Jonesy",
+   "seconds": 1.7,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 12.421422004699707,
+    "late": true,
+    "protected": false
+   }
+  },
+  {
+   "id": "race-412x915",
+   "kind": "race",
+   "size": "412x915",
+   "taps": 2,
+   "steps": [
+    {
+     "at": 0.8,
+     "what": "join-card",
+     "still": "race-412x915-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "words": "YOU’RE IN XWSG",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 1,
+     "what": "turn-sideways",
+     "still": "race-412x915-02-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.8,
+    "tappedJoin": 0.9,
+    "seated": 1,
+    "carOnTrack": 1.1,
+    "sticksFree": 1.3,
+    "driving": 1.3
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Jonesy",
+       "px": 48
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Jonesy",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Jonesy",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.7,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.8,
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "need": "join",
+     "card": "YOU’RE IN XWSG",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 1.3,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 0.0996532291173935,
+    "held": false,
+    "protected": true,
+    "late": true,
+    "auto": false
+   },
+   "name": "Jonesy",
+   "seconds": 1.3,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 13.143487930297852,
+    "late": true,
+    "protected": false
+   }
+  },
+  {
+   "id": "race-915x412",
+   "kind": "race",
+   "size": "915x412",
+   "taps": 1,
+   "steps": [
+    {
+     "at": 0.7,
+     "what": "join-card",
+     "still": "race-915x412-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "words": "YOU’RE IN 7UUQ",
+     "line": "Pick a name, then join the race."
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.7,
+    "tappedJoin": 0.8,
+    "seated": 0.9,
+    "sticksFree": 0.9,
+    "carOnTrack": 1,
+    "driving": 1
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Blinky",
+       "px": 48
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Blinky",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Blinky",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.6,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.7,
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "need": "join",
+     "card": "YOU’RE IN 7UUQ",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.9,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 0.3217158317565918,
+    "held": false,
+    "protected": true,
+    "late": true,
+    "auto": false
+   },
+   "name": "Blinky",
+   "seconds": 1,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 10.657644271850586,
+    "late": true,
+    "protected": false
+   }
+  },
+  {
+   "id": "derby-375x667",
+   "kind": "derby",
+   "size": "375x667",
+   "taps": 2,
+   "steps": [
+    {
+     "at": 0.9,
+     "what": "join-card",
+     "still": "derby-375x667-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "words": "YOU’RE IN P9HH",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 1.1,
+     "what": "turn-sideways",
+     "still": "derby-375x667-02-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.9,
+    "tappedJoin": 1,
+    "seated": 1.1,
+    "carOnTrack": 1.2,
+    "sticksFree": 1.3,
+    "driving": 1.4
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Running",
+     "seats": 1,
+     "tiles": 0,
+     "seat": null,
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "identity-nameplate",
+       "text": "#2 Sully",
+       "px": 33
+      },
+      {
+       "cls": "nm",
+       "text": "Sully",
+       "px": 42
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "identity-nameplate",
+       "text": "#2 Sully",
+       "px": 33
+      },
+      {
+       "cls": "nm",
+       "text": "Sully",
+       "px": 42
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "identity-nameplate",
+       "text": "#2 Sully",
+       "px": 33
+      },
+      {
+       "cls": "nm",
+       "text": "Sully",
+       "px": 42
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.7,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.9,
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "need": "join",
+     "card": "YOU’RE IN P9HH",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.1,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 1.3,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 0.1688939332962036,
+    "held": false,
+    "protected": true,
+    "late": false,
+    "auto": false
+   },
+   "name": "Sully",
+   "seconds": 1.4,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 8.171384811401367,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "derby-412x915",
+   "kind": "derby",
+   "size": "412x915",
+   "taps": 2,
+   "steps": [
+    {
+     "at": 0.8,
+     "what": "join-card",
+     "still": "derby-412x915-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "words": "YOU’RE IN PEH5",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 1,
+     "what": "turn-sideways",
+     "still": "derby-412x915-02-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.8,
+    "tappedJoin": 0.9,
+    "seated": 1,
+    "carOnTrack": 1.1,
+    "sticksFree": 1.2,
+    "driving": 1.3
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Running",
+     "seats": 1,
+     "tiles": 0,
+     "seat": null,
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "identity-nameplate",
+       "text": "#2 Sully",
+       "px": 33
+      },
+      {
+       "cls": "nm",
+       "text": "Sully",
+       "px": 42
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "identity-nameplate",
+       "text": "#2 Sully",
+       "px": 33
+      },
+      {
+       "cls": "nm",
+       "text": "Sully",
+       "px": 42
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "identity-nameplate",
+       "text": "#2 Sully",
+       "px": 33
+      },
+      {
+       "cls": "nm",
+       "text": "Sully",
+       "px": 42
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.6,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.8,
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "need": "join",
+     "card": "YOU’RE IN PEH5",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 1.2,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 1.4129638671875,
+    "held": false,
+    "protected": true,
+    "late": false,
+    "auto": false
+   },
+   "name": "Sully",
+   "seconds": 1.3,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 7.0646233558654785,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "derby-915x412",
+   "kind": "derby",
+   "size": "915x412",
+   "taps": 1,
+   "steps": [
+    {
+     "at": 0.8,
+     "what": "join-card",
+     "still": "derby-915x412-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "words": "YOU’RE IN UD2X",
+     "line": "Pick a name, then join the race."
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.8,
+    "tappedJoin": 0.9,
+    "seated": 1,
+    "sticksFree": 1,
+    "carOnTrack": 1.1,
+    "driving": 1.2
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "identity-nameplate",
+       "text": "#2 Dingo",
+       "px": 33
+      },
+      {
+       "cls": "nm",
+       "text": "Dingo",
+       "px": 42
+      }
+     ]
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "identity-nameplate",
+       "text": "#2 Dingo",
+       "px": 33
+      },
+      {
+       "cls": "nm",
+       "text": "Dingo",
+       "px": 42
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "identity-nameplate",
+       "text": "#2 Dingo",
+       "px": 33
+      },
+      {
+       "cls": "nm",
+       "text": "Dingo",
+       "px": 42
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 0,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "identity-nameplate",
+       "text": "#2 Dingo",
+       "px": 33
+      },
+      {
+       "cls": "nm",
+       "text": "Dingo",
+       "px": 42
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.7,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.8,
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "need": "join",
+     "card": "YOU’RE IN UD2X",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 1.5142267942428589,
+    "held": false,
+    "protected": true,
+    "late": false,
+    "auto": false
+   },
+   "name": "Dingo",
+   "seconds": 1.2,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 7.191471099853516,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "lastlap-375x667",
+   "kind": "lastlap",
+   "size": "375x667",
+   "taps": 2,
+   "steps": [
+    {
+     "at": 0.8,
+     "what": "join-card",
+     "still": "lastlap-375x667-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "words": "YOU’RE IN QTUR",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 1,
+     "what": "turn-sideways",
+     "still": "lastlap-375x667-02-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.8,
+    "tappedJoin": 0.9,
+    "seated": 1,
+    "carOnTrack": 1.2,
+    "sticksFree": 1.3,
+    "driving": 1.4
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Stevo",
+       "px": 48
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Stevo",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Stevo",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.5,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.8,
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "need": "join",
+     "card": "YOU’RE IN QTUR",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 1.3,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 0.9296427369117737,
+    "held": false,
+    "protected": true,
+    "late": true,
+    "auto": false
+   },
+   "name": "Stevo",
+   "seconds": 1.4,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 9.69591236114502,
+    "late": true,
+    "protected": false
+   }
+  },
+  {
+   "id": "lastlap-412x915",
+   "kind": "lastlap",
+   "size": "412x915",
+   "taps": 2,
+   "steps": [
+    {
+     "at": 0.8,
+     "what": "join-card",
+     "still": "lastlap-412x915-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "words": "YOU’RE IN U5P7",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 1,
+     "what": "turn-sideways",
+     "still": "lastlap-412x915-02-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.8,
+    "tappedJoin": 0.9,
+    "seated": 1,
+    "carOnTrack": 1.2,
+    "sticksFree": 1.3,
+    "driving": 1.4
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Ronnie",
+       "px": 48
+      }
+     ]
+    },
+    "arrive1s": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Ronnie",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 4,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Ronnie",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.6,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.8,
+     "phase": "ready-to-join",
+     "roomPhase": "Racing",
+     "need": "join",
+     "card": "YOU’RE IN U5P7",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 1.3,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 0.20894932746887207,
+    "held": false,
+    "protected": true,
+    "late": true,
+    "auto": false
+   },
+   "name": "Ronnie",
+   "seconds": 1.4,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 10.657739639282227,
+    "late": true,
+    "protected": false
+   }
+  },
+  {
+   "id": "results-375x667",
+   "kind": "results",
+   "size": "375x667",
+   "taps": 2,
+   "steps": [
+    {
+     "at": 0.7,
+     "what": "join-card",
+     "still": "results-375x667-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "words": "YOU’RE IN S3ZZ",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 29.4,
+     "what": "turn-sideways",
+     "still": "results-375x667-02-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.7,
+    "tappedJoin": 0.8,
+    "seated": 0.9,
+    "sticksFree": 0.9,
+    "carOnTrack": 29.5,
+    "driving": 32.4
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Intermission",
+     "seats": 1,
+     "tiles": 1,
+     "seat": null,
+     "where": []
+    },
+    "arrive1s": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Kylie",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Kylie",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.6,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.7,
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "need": "join",
+     "card": "YOU’RE IN S3ZZ",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.9,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 8 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.5,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 7 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 2.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 6 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 3.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 5 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 4.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 4 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 3 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 6.5,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 2 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 7.5,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 1 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 8.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 15 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 9.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 14 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 10.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 13 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 11.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 12 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 12.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 11 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 13.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 10 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 14.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 9 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 15.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 8 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 16.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 7 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 17.5,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 6 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 18.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 5 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 19.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 4 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 20.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 3 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 21.5,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 2 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 22.5,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 1 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 23.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next: New track · watch the TV Skip the flyover",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 29.4,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 29.6,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 30.4,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 2 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 31.4,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 1 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 32.3,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 1.8896496295928955,
+    "held": false,
+    "protected": false,
+    "late": false,
+    "auto": false
+   },
+   "name": "Kylie",
+   "seconds": 32.4,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 32.52561950683594,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "results-412x915",
+   "kind": "results",
+   "size": "412x915",
+   "taps": 2,
+   "steps": [
+    {
+     "at": 0.7,
+     "what": "join-card",
+     "still": "results-412x915-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "words": "YOU’RE IN 6ZHJ",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 29.3,
+     "what": "turn-sideways",
+     "still": "results-412x915-02-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.7,
+    "tappedJoin": 0.9,
+    "seated": 1,
+    "sticksFree": 1,
+    "carOnTrack": 29.5,
+    "driving": 32.4
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "arrive1s": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Robbo",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Robbo",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.5,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.7,
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "need": "join",
+     "card": "YOU’RE IN 6ZHJ",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 8 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.5,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 7 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 2.5,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 6 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 3.5,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 5 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 4.6,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 4 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 3 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 6.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 2 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 7.5,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 1 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 8.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 15 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 9.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 14 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 10.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 13 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 11.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 12 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 12.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 11 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 13.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 10 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 14.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 9 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 15.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 8 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 16.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 7 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 17.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 6 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 18.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 5 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 19.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 4 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 20.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 3 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 21.4,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 2 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 22.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 1 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 23.3,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next: New track · watch the TV Skip the flyover",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 29.3,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 29.6,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 30.5,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 2 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 31.5,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 1 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 32.4,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 1.8896496295928955,
+    "held": false,
+    "protected": false,
+    "late": false,
+    "auto": false
+   },
+   "name": "Robbo",
+   "seconds": 32.4,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 32.914058685302734,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "results-915x412",
+   "kind": "results",
+   "size": "915x412",
+   "taps": 1,
+   "steps": [
+    {
+     "at": 0.7,
+     "what": "join-card",
+     "still": "results-915x412-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "words": "YOU’RE IN 2BBE",
+     "line": "Pick a name, then join the race."
+    }
+   ],
+   "marks": {
+    "loaded": 0.4,
+    "joinCard": 0.7,
+    "tappedJoin": 0.9,
+    "seated": 1,
+    "sticksFree": 1,
+    "carOnTrack": 29.2,
+    "driving": 32.2
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "arrive1s": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Thommo",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Thommo",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.4,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.6,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.7,
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "need": "join",
+     "card": "YOU’RE IN 2BBE",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 8 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 7 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 2.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 6 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 3.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 5 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 4.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 4 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 3 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 6.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 2 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 7.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Vote for the next track here in 1 s",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 8.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 15 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 9.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 14 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 10.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 13 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 11.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 12 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 12.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 11 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 13.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 10 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 14.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 9 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 15.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 8 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 16.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 7 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 17.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 6 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 18.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 5 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 19.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 4 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 20.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 3 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 21.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 2 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 22.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 1 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 23.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next: New track · watch the TV Skip the flyover",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 29,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Next: New track · tap READY to go again",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 29.2,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 30.2,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 2 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 31.2,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 1 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 32.1,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 2.323927879333496,
+    "held": false,
+    "protected": false,
+    "late": false,
+    "auto": false
+   },
+   "name": "Thommo",
+   "seconds": 32.2,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 32.55259704589844,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "vote-375x667",
+   "kind": "vote",
+   "size": "375x667",
+   "taps": 2,
+   "steps": [
+    {
+     "at": 0.8,
+     "what": "join-card",
+     "still": "vote-375x667-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "words": "YOU’RE IN 9X24",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 21.1,
+     "what": "turn-sideways",
+     "still": "vote-375x667-02-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.8,
+    "tappedJoin": 0.8,
+    "seated": 1,
+    "sticksFree": 1,
+    "carOnTrack": 21.4,
+    "driving": 24
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "arrive1s": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Fitzy",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Fitzy",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.6,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.8,
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "need": "join",
+     "card": "YOU’RE IN 9X24",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 15 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 14 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 2.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 13 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 3.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 12 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 4.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 11 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 10 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 6.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 9 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 7.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 8 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 8.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 7 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 9,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 6 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 10,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 5 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 11.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 4 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 12.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 3 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 13.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 2 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 14.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 1 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 15.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next: New track · watch the TV Skip the flyover",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 21.1,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 21.5,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 22.2,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 2 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 23.1,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 1 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 24,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 0.9041792750358582,
+    "held": false,
+    "protected": false,
+    "late": false,
+    "auto": false
+   },
+   "name": "Fitzy",
+   "seconds": 24,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 32.45387268066406,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "vote-412x915",
+   "kind": "vote",
+   "size": "412x915",
+   "taps": 2,
+   "steps": [
+    {
+     "at": 0.8,
+     "what": "join-card",
+     "still": "vote-412x915-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "words": "YOU’RE IN CWB8",
+     "line": "Pick a name, then join the race."
+    },
+    {
+     "at": 21,
+     "what": "turn-sideways",
+     "still": "vote-412x915-02-turn-sideways.jpg",
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "words": "TURN SIDEWAYS The sticks get the whole width, and your thumbs sit where they rest. Play upright anyway",
+     "line": null
+    }
+   ],
+   "marks": {
+    "loaded": 0.3,
+    "joinCard": 0.8,
+    "tappedJoin": 1,
+    "seated": 1.1,
+    "sticksFree": 1.1,
+    "carOnTrack": 21.1,
+    "driving": 24
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "arrive1s": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Kazza",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Kazza",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.3,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.6,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.8,
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "need": "join",
+     "card": "YOU’RE IN CWB8",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 14 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 13 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 3.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 12 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 4.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 11 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 10 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 6.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 9 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 7.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 8 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 8.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 7 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 9,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 6 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 10,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 5 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 11,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 4 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 12,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 3 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 13,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 2 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 14,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 1 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 14.9,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next: New track · watch the TV Skip the flyover",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 20.9,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Next: New track · tap READY to go again",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 21,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": "rotate",
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": "rotate-card panel"
+    },
+    {
+     "at": 21.2,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 22,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 2 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 23.1,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 1 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 23.9,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 2.323927879333496,
+    "held": false,
+    "protected": false,
+    "late": false,
+    "auto": false
+   },
+   "name": "Kazza",
+   "seconds": 24,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 33.31258010864258,
+    "late": false,
+    "protected": false
+   }
+  },
+  {
+   "id": "vote-915x412",
+   "kind": "vote",
+   "size": "915x412",
+   "taps": 1,
+   "steps": [
+    {
+     "at": 0.7,
+     "what": "join-card",
+     "still": "vote-915x412-01-join-card.jpg",
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "words": "YOU’RE IN STTX",
+     "line": "Pick a name, then join the race."
+    }
+   ],
+   "marks": {
+    "loaded": 0.2,
+    "joinCard": 0.7,
+    "tappedJoin": 0.8,
+    "seated": 1,
+    "sticksFree": 1,
+    "carOnTrack": 21.2,
+    "driving": 24.2
+   },
+   "tv": {
+    "arrive": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "arrive1s": {
+     "phase": "Intermission",
+     "seats": 2,
+     "tiles": 1,
+     "seat": {
+      "car": null,
+      "number": 2,
+      "autopilot": false,
+      "prompt": null,
+      "late": null
+     },
+     "where": []
+    },
+    "driving": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Stevo",
+       "px": 48
+      }
+     ]
+    },
+    "after": {
+     "phase": "Running",
+     "seats": 2,
+     "tiles": 2,
+     "seat": {
+      "car": 1,
+      "number": 2,
+      "autopilot": false,
+      "prompt": 0,
+      "late": null
+     },
+     "where": [
+      {
+       "cls": "hud-name",
+       "text": "Stevo",
+       "px": 48
+      }
+     ]
+    }
+   },
+   "said": [
+    {
+     "at": 0.2,
+     "phase": "finding",
+     "roomPhase": null,
+     "need": null,
+     "card": "FINDING ROOM …",
+     "line": "Hang on, looking for the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.5,
+     "phase": "connecting",
+     "roomPhase": null,
+     "need": null,
+     "card": "CONNECTING…",
+     "line": "Linking your controller to the TV.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 0.7,
+     "phase": "ready-to-join",
+     "roomPhase": "Results",
+     "need": "join",
+     "card": "YOU’RE IN STTX",
+     "line": "Pick a name, then join the race.",
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 15 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 1.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 14 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 2.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 13 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 3.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 12 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 4.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 11 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 5.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 10 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 6.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 9 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 7.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 8 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 8.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 7 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 9.2,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 6 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 10.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 5 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 11.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 4 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 12.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 3 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 13.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 2 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 14.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next track? 1 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 15.1,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": "Next: New track · watch the TV Skip the flyover",
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 21,
+     "phase": "playing",
+     "roomPhase": "Results",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": "ROUND COMPLETE Next: New track · tap READY to go again",
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 21.1,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 3 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 22.2,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 2 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 23.2,
+     "phase": "playing",
+     "roomPhase": "Countdown",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": "Get ready: 1 3 laps · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    },
+    {
+     "at": 24.1,
+     "phase": "playing",
+     "roomPhase": "Racing",
+     "need": null,
+     "card": null,
+     "line": null,
+     "banner": null,
+     "end": null,
+     "vote": null,
+     "practice": null,
+     "over": null
+    }
+   ],
+   "atDriving": {
+    "phase": "Running",
+    "throttle": 1,
+    "speed": 2.863480567932129,
+    "held": false,
+    "protected": false,
+    "late": false,
+    "auto": false
+   },
+   "name": "Stevo",
+   "seconds": 24.2,
+   "final": {
+    "phase": "playing",
+    "roomPhase": "Racing",
+    "seat": 2,
+    "need": null,
+    "over": null,
+    "sticks": true,
+    "readyShown": false,
+    "isReady": false,
+    "card": null,
+    "cardLine": null,
+    "banner": null,
+    "end": null,
+    "vote": null,
+    "practice": null,
+    "rotate": null,
+    "name": null
+   },
+   "moved": {
+    "speed": 32.736061096191406,
+    "late": false,
+    "protected": false
+   }
+  }
+ ],
+ "loop": {
+  "marks": {
+   "firstFinish": 91.9,
+   "results": 114.6,
+   "voteOpen": 124.3,
+   "voteDecided": 139.2,
+   "flyover": 139.2,
+   "countdown": 145.4,
+   "greenLight": 148.5
+  },
+  "said": [
+   {
+    "at": 0,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": null,
+    "vote": null
+   },
+   {
+    "at": 91.9,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 40 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 93,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 39 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 94,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 38 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 94.8,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 37 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 95.8,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 36 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 96.8,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 35 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 97.8,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 34 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 98.9,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 33 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 99.9,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 32 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 100.9,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 31 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 101.9,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 30 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 102.9,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 29 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 103.9,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 28 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 105,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 27 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 106,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 26 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 106.8,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 25 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 107.8,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 24 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 108.8,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 23 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 109.8,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 22 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 110.8,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 21 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 111.8,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 20 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 112.9,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 19 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 113.9,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "FINISHED! 1ST 1:31.8 Results in 18 s · watch the TV",
+    "vote": null
+   },
+   {
+    "at": 114.3,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 10 s",
+    "vote": null
+   },
+   {
+    "at": 114.6,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 10 s",
+    "vote": null
+   },
+   {
+    "at": 115.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 9 s",
+    "vote": null
+   },
+   {
+    "at": 116.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 8 s",
+    "vote": null
+   },
+   {
+    "at": 117.4,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 7 s",
+    "vote": null
+   },
+   {
+    "at": 118.4,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 6 s",
+    "vote": null
+   },
+   {
+    "at": 119.4,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 5 s",
+    "vote": null
+   },
+   {
+    "at": 120.4,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 4 s",
+    "vote": null
+   },
+   {
+    "at": 121.5,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 3 s",
+    "vote": null
+   },
+   {
+    "at": 122.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 2 s",
+    "vote": null
+   },
+   {
+    "at": 123.4,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": "YOU WON! 1ST 1:31.8 +30 pts MOST HITS 6 landed Vote for the next track here in 1 s",
+    "vote": null
+   },
+   {
+    "at": 124.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 15 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 125.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 14 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 126.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 13 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 127.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 12 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 128.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 11 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 129.4,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 10 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 130.4,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 9 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 131.4,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 8 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 132.5,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 7 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 133.5,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 6 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 134.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 5 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 135.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 4 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 136.3,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 3 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 137.4,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 2 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 138.4,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "1st · +30 pts · Most hits Next track? 1 s Rematch Same track 0 New track Same style 0 Surprise me Any style 0"
+   },
+   {
+    "at": 139.2,
+    "tvPhase": "Intermission",
+    "banner": null,
+    "end": null,
+    "vote": "Next: New track · watch the TV Skip the flyover"
+   },
+   {
+    "at": 145.4,
+    "tvPhase": "Countdown",
+    "banner": "Get ready: 3 1 lap · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+    "end": null,
+    "vote": null
+   },
+   {
+    "at": 146.4,
+    "tvPhase": "Countdown",
+    "banner": "Get ready: 2 1 lap · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+    "end": null,
+    "vote": null
+   },
+   {
+    "at": 147.4,
+    "tvPhase": "Countdown",
+    "banner": "Get ready: 1 1 lap · first over the line wins · +5 pts for finishing Hold the left stick back · snap it forward on GO!",
+    "end": null,
+    "vote": null
+   },
+   {
+    "at": 148.3,
+    "tvPhase": "Countdown",
+    "banner": null,
+    "end": null,
+    "vote": null
+   },
+   {
+    "at": 148.5,
+    "tvPhase": "Running",
+    "banner": null,
+    "end": null,
+    "vote": null
+   }
+  ],
+  "seats": [
+   {
+    "name": "Davo",
+    "car": 0,
+    "ready": false
+   }
+  ],
+  "lastFinishToGreen": 33.9
+ },
+ "errors": [
+  "lastlap-915x412: page.waitForFunction: Timeout 120000ms exceeded."
+ ]
+}

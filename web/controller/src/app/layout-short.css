@@ -102,7 +102,14 @@
 .round-banner[data-launch=dropin][hidden] { display: none; }
 .round-banner[data-launch=dropin] .di-head { font-size: 24px; font-weight: 900; line-height: 1.05; }
 .round-banner[data-launch=dropin] .di-how { font-size: 16px; font-weight: 700; line-height: 1.15; }
-@media (orientation: portrait) { .round-banner[data-launch=dropin] { top: 46%; } }
+/* Upright it sits where the round's other lines do (clear of the tool rows and the pod); sideways it sits low between the
+   sticks' homes, under the pod and above the device tray. */
+@media (orientation: portrait) { .round-banner[data-launch=dropin] { top: 50%; } }
+@media (orientation: landscape) {
+  .round-banner[data-launch=dropin] { top: 75%; padding: 6px 14px 8px; }
+  .round-banner[data-launch=dropin] .di-head { font-size: 20px; }
+  .round-banner[data-launch=dropin] .di-how { font-size: 14px; }
+}
 /* br-654o.4: in the Lobby the line is Ready itself: it takes the tap. */
 .round-banner[data-tap] { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 

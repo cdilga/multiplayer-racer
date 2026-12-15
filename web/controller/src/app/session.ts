@@ -130,6 +130,8 @@ export class Session {
   /** br-654o.4: when this visit's player pressed Join (this page's clock); null for a seat that came back by itself (a
    *  reload, a resume). The newcomer's first lines ("You're in…") go by it. */
   claimedAt: number | null = null;
+  /** The room's phase when Join was pressed ('Racing': they dropped into a running round). */
+  claimedIn: string | null = null;
   /** G03's idle cue: when it arrived (null once the player steers) and the autopilot's delay after it. */
   idleCueAt: number | null = null;
   idleCueMs = 0;
@@ -459,6 +461,7 @@ export class Session {
     if (!this.stored) return;
     this.removed = false;
     this.claimedAt = performance.now();
+    this.claimedIn = this.roomPhase;
     this.name = name;
     // A hub source's name ("Davo's pad") is not this device's name: only the page's own player remembers its name.
     if (!this.parent) this.saveName(name);

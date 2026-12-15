@@ -48,6 +48,8 @@ async function racingRoom(laps) {
   await davo.getByRole('button', { name: 'Skip tutorial' }).click();
   await davo.getByRole('button', { name: /^Ready/ }).click();
   await wait(host, () => window.__jjRoom.view().phase === 'Running', undefined, 120_000);
+  // Davo joined in the Lobby and started on the grid: the "You're in, at the back" line is not for him.
+  assert.notEqual(await davo.evaluate(() => document.querySelector('[data-round-banner]')?.dataset.launch), 'dropin');
   const keep = setInterval(() => {
     void host.evaluate(() => window.__jjTest.command({ cmd: 'autopilot', car: window.__jjRoom.view().seats.find((s) => s.name === 'Davo')?.car, on: true })).catch(() => {});
     void davo.evaluate(() => window.__jjController.setSticks({ x: 0, y: -1, touch: true }, { x: 0, y: 0, touch: false })).catch(() => {});

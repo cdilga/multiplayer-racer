@@ -1,49 +1,46 @@
-# Handoff: the steering change through the real controller and host (br-654o.3.2.1), GreenSpring, 2026-12-15
+# Handoff: drop in and play (br-654o.4), CoralMarsh, 2026-12-15
 
-Branch `main`. One task, one worker session. Numbers, method and limits: `docs/evidence/br-654o.3.2.1/README.md`; stills
-and what they show: its `self-review.md`. All of it is a scripted CDP touch in desktop Chromium on eris's RTX, loopback
-WebRTC: **not a phone, not Wi-Fi, not a person.**
+Branch `main`. One task, one worker session. The table, method and limits: `docs/evidence/br-654o.4/README.md`; what
+was looked at: its `self-review.md`. Everything was timed by a script in desktop Chromium on eris (RTX), every page in
+one browser: **not a phone, not Wi-Fi, not TURN, not a person.**
 
 ## What holds
 
-- The real stick is the shared data, pixel for pixel (0.08 / 1.2, throw 0.42 of the base), on 375x667, 412x915, 915x412
-  and 667x375; the sim's applied steer is within 0.018 RMS of it. Half a thumb at top speed: Cruz 28.8 deg/s, Postie
-  29.1; the rim 75 and 76; every tenth of the travel adds turn. Before (preview `v02-c57d626e`): the top 35 % did nothing.
-- The first-time thumb on the skidpad's 60 m bend: 4 of 4 through in both vehicles, 3 degrees of slip; before 0 of 4, 31.
-- The published preview `v02-a22455b0` carries it (checked through its own pages: same curve, same 28.8 and 75 deg/s).
-- Run 30669 (a22455b0) was green on every lane, browser lanes included; nothing to repair. CI GPU run 30671 is red (the
-  separate, older red; not a lane) and its fl17 line is the input age: touchToTick p50 7.3 ms, p99 35.8 ms.
+- Every way in walked through the real Join page and host at 375x667, 412x915 and 915x412, before (preview
+  `v02-a22455b0`) and after (this branch built on eris): Lobby 5 screens to 3; a race, a derby and the last lap 2 screens
+  to 1 on an upright phone (1 sideways, unchanged); results 32 s and vote 24 s, unchanged, one screen instead of two.
+- `drop-in.test.mjs` (new, 2 tests, about 46 s): an upright mid-race join (one tap, free sticks, the landing line, a real
+  touch reaching the car, the TV's callout by name, Back, a second scan), and a last-lap plus a results join (a results
+  row, "You're in!", both on the next grid untouched). 14 of 14 with portrait-coach, c06-coach-portrait, c06-tutorial and
+  finish-feedback on the final state; 49 of 49 one tweak earlier with c13, jn3, jn5, jn6/jn7, jn6b, g01, c03-states.
+- The untouched loop on the preview: results to the next green light 33.9 s; a phone that never pressed Ready raced.
 
-## What does not
+## What I changed (web only, no Rust)
 
-- **A real fast bend at top speed.** Session seed 2 (track seed 3), 72 degrees at 51 m after an 820 m straight: the
-  first-time thumb, which only lifts, meets the outside rail in the Cruz and the Postie (about 9 m wide, the thumb at
-  the rim 56 % of the bend). Before, it left the road before the bend. `jj feel`'s bend target allows 11 m off the line
-  on a pad with no rails. br-654o.3.2.1.1 (P0) carries the decision and the fix.
-- A thrown slide and its catch look the same before and after with a firm thumb; the difference is the hesitant one.
+- `web/controller/src/app/`: `view.ts` (the landing line, the Lobby line as Ready, the screen's `data-room`), `session.ts`
+  (`claimedAt`, `claimedIn`), `endcard.ts` (a newcomer's results words; "it starts by itself · READY skips the wait"),
+  `controller.css` and `layout-short.css` (the slim Turn sideways line while a round runs; the landing line's place).
+- `web/host/src/round/`: `arrivals.ts` (new: the TV's "#2 NAME IS IN!", `window.__jjArrivals.shown()`), `screens.ts`
+  (mounts it), `round.css` (its look; the footer's code docked in any round with no grid cell for one).
+- `web/tests/journeys/drop-in-capture.mjs` (new, not a `.test.mjs`: the timing walk, `JJ_BASE_URL` for a preview,
+  `JJ_DROPIN_STILL_IN=1` for landing stills) and `drop-in.test.mjs`.
 
-## What I changed
+## Not done (child beads carry each, acceptance moved verbatim where it was the bead's)
 
-- `assets/profiles/feel.json`: `basePx` 150 to 130 (no phone gets a 150 px base: 124 upright, 130 sideways), `inputAgeMs`
-  45 to 36 (the joined p99). `feel_cli` passes with both (release, RCH on eris). No car, curve or controller change:
-  at the bots' pace no bend on four generated tracks needs more than half the thumb (a hairpin 69 %), every one below
-  32 m/s, so the flat-out half-thumb cost does not land on a bend at race pace.
-- `web/tests/journeys/steer-thumb-capture.mjs` (new; not a `.test.mjs`, CI does not run it): modes `sizes`, `pad`, `track`,
-  a build served here or a preview by `JJ_BASE_URL`. Traps it met are in `docs/learnings/ui.md`.
-- The owner's steering rows name the preview and give three steps.
-
-## Not done
-
-- br-pz5a.1 and br-pz5a.2 are **not closed** (moved verbatim to br-654o.3.2.1.1): the entry slide was thrown only on
-  the skidpad, there is no capture of a bike landing, and the Postie's bot spun nine times in four browser laps and
-  lapped 5 to 9 % behind the Cruz on three of four tracks.
-- Not run: a phone, Safari, Firefox, the Buttons layout, tilt, boost speed, the other five vehicles, SwiftShader, the
-  workspace matrix. Only `feel_cli` ran in Rust.
+- br-654o.4.1 (P0): a join code a phone can scan from the couch mid-round. It is 46 px at 1080p in every state but the
+  Lobby. The layout was an owner POC verdict, so it needs the owner's call.
+- br-654o.4.2: an arrival renumbers the bots mid-round. br-654o.4.3: the 24 to 32 s wait between rounds (no early close
+  of the vote). br-654o.4.5: the derby header's clipped line; Leave says the room ended.
+- br-654o.4.4: the rest of this bead's acceptance (4K TV review, lock and resume and a dropped link for a mid-round
+  joiner, a last-lap fixture, the derby late joiner's second protection, one-press Start) and the three small overlaps
+  in the self-review. br-6pjn was not reproduced (C06's late-joiner test passed 3 of 3 here, not looped).
+- The after numbers are from a build on eris's loopback: time the published preview with
+  `JJ_BASE_URL=<preview> node web/tests/journeys/drop-in-capture.mjs` once it is out.
 
 ## State
 
-- br-654o.3.2.1: acceptance narrowed to what landed, handed to CI with `close.sh`. Pending handoffs are the manager's.
-- eris, mine: `~/Work/runs/greenspring` (`src` a copy of the clone at a22455b0 plus the script, `target` its WASM and
-  jj-server build, `out` every run's stills and records, `out/sheets1` the contact sheets). The shell guard refuses a
-  recursive delete, so all of it is still there and all of it is deletable. Nothing of mine is running.
+- br-654o.4: handed to CI with `close.sh` on what landed; pending handoffs are the manager's. CI was not waited for.
+- eris, mine: `~/Work/runs/coralmarsh` (`src` a copy of the clone with my files over it and GreenSpring's WASM packages,
+  `out` every run's stills and logs, `run.sh`, `prep.sh`). Nothing of mine is running. It used GreenSpring's
+  `~/Work/runs/greenspring/target/debug/jj-server` and WASM (built at a22455b0): leave those until this is green.
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.

@@ -1040,13 +1040,13 @@ function roundBanner(app: HTMLElement, session: Session, controls: 'dual' | 'cla
     }
   } else if (session.roomPhase === 'Racing' && dropInShows(session)) {
     // br-654o.4: a newcomer dropped into a running round: where they are and the one thing to do, until they do it.
-    const [head, how] = session.hud?.derby ? ['You’re in the derby!', `${goHow(controls)} · ram the others for points`] : ['You’re in, at the back!', `${goHow(controls)} to go · steer with the right`];
+    const [head, how] = session.hud?.derby ? ['You’re in the derby!', `${goHow(controls)} to go · ram for points`] : ['You’re in, at the back!', `${goHow(controls)} to go · right stick steers`];
     if (b.dataset.launch !== 'dropin' || !b.querySelector('.di-head')) b.innerHTML = '<b class="di-head"></b><span class="di-how"></span>';
     b.dataset.launch = 'dropin';
     const hEl = b.querySelector<HTMLElement>('.di-head')!;
     if (hEl.textContent !== head) hEl.textContent = head;
     const wEl = b.querySelector<HTMLElement>('.di-how')!;
-    const words = controls === 'dual' ? how : how.replace(' · steer with the right', '');
+    const words = controls === 'dual' ? how : how.replace(' · right stick steers', '');
     if (wEl.textContent !== words) wEl.textContent = words;
     b.removeAttribute('aria-label');
     b.hidden = false;
@@ -1068,10 +1068,10 @@ function roundBanner(app: HTMLElement, session: Session, controls: 'dual' | 'cla
 let dropInDrove = false;
 const DROP_IN_SHOWN_MS = 12_000;
 function dropInShows(session: Session): boolean {
-  return session.claimedAt !== null && !dropInDrove && !!session.you && performance.now() - session.claimedAt < DROP_IN_SHOWN_MS;
+  return session.claimedAt !== null && session.claimedIn === 'Racing' && !dropInDrove && !!session.you && performance.now() - session.claimedAt < DROP_IN_SHOWN_MS;
 }
 /** The one thing that makes the car go, in the player's own controls. */
-const goHow = (controls: 'dual' | 'classic' | 'buttons'): string => (controls === 'buttons' ? 'Hold Gas' : `Push the ${controls === 'dual' ? 'left stick' : 'stick'} up`);
+const goHow = (controls: 'dual' | 'classic' | 'buttons'): string => (controls === 'buttons' ? 'Hold Gas' : controls === 'dual' ? 'Left stick up' : 'Stick up');
 
 /** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th, 21st. */
 function ordinal(n: number): string {

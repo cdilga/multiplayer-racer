@@ -11,6 +11,7 @@
 //   JJ_DROPIN_CASES=lobby,race,derby,lastlap,results,vote,loop   which ways in (loop: the round loop, untouched)
 //   JJ_DROPIN_SIZES=375x667,412x915,915x412                 the newcomer's screen
 //   JJ_DROPIN_BOTS=3 JJ_DROPIN_TV=1920x1080 JJ_DROPIN_TURN=1 (a portrait newcomer turns the phone instead of tapping)
+//   JJ_DROPIN_STILL_IN=1 (a still of the phone as the newcomer lands, before the thumb goes down)
 //
 // A desktop Chromium at a phone's size is not a phone, and every page here is in one browser on one machine: no camera
 // scan, no phone radio, no TURN. What the numbers leave out is said in docs/evidence/br-654o.4/README.md.
@@ -25,6 +26,8 @@ const SIZES = (process.env.JJ_DROPIN_SIZES ?? '375x667,412x915,915x412').split('
 const BOTS = Number(process.env.JJ_DROPIN_BOTS ?? 3);
 const TV = (process.env.JJ_DROPIN_TV ?? '1920x1080').split('x').map(Number);
 const TURN = process.env.JJ_DROPIN_TURN === '1';
+/** JJ_DROPIN_STILL_IN=1: still the phone as the newcomer lands, before the thumb goes down (it costs the run ~0.5 s). */
+const STILL_IN = process.env.JJ_DROPIN_STILL_IN === '1';
 mkdirSync(OUT, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -264,6 +267,7 @@ async function newcomer(kind, w, h, r) {
       tvArrival = true;
       // The TV as they arrive, and a second later (a callout needs a frame or two).
       void (async () => {
+        if (STILL_IN && says.over) { await sleep(350); await shot(page, `${id}-phone-in`); }
         run.tv.arrive = await tvSays(r.host, name);
         await shot(r.host, `${id}-tv-arrive`);
         await sleep(1200);
@@ -298,6 +302,11 @@ async function newcomer(kind, w, h, r) {
       else if (says.overKind === 'tutorial') await tap('[data-act=skip]');
       else { run.stuck = says.over; await sleep(400); }
     } else if (says.phase === 'playing' && says.sticks && !says.over && !thumb) {
+      if (STILL_IN && !run.stilledIn) {
+        run.stilledIn = true;
+        await sleep(350);
+        await shot(page, `${id}-phone-in`);
+      }
       await thumbDown();
     }
     if (says.phase === 'playing' && name) {

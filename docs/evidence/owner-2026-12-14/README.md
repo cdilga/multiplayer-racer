@@ -116,3 +116,21 @@ Not changed here: bots (they drive exactly as before), top speeds, full-stick tu
 open from the first measurement: bikes land a jump 40 to 59 degrees off their line with the throttle held, and the Postie
 into a guard rail at 20 degrees spins round and stops (br-654o.3.3); camera, sound and haptics for boost, slides,
 landings and hits (br-654o.3.4).
+
+## Drop in and play (br-654o.4)
+
+Numbers, method and limits: `docs/evidence/br-654o.4/README.md`. Timed by a script in desktop Chromium on eris, not on
+a phone. In the default build from the first preview after `d100a689`.
+
+| What you will notice | What the build does now | Try it |
+|---|---|---|
+| Walking in on a race, you drive after one tap | Open the join link while a race runs and press Join (a name is filled in, a car is given): the sticks work at once, also on an upright phone. "Turn sideways" is a line under the sticks while a round runs, no longer a card over them. | Start a race with one phone. On a second phone held upright, open the join link and press Join. Push the left stick. |
+| Your phone tells you that you are in | "You're in, at the back! Left stick up to go · right stick steers" over the sticks, until you push one. In a derby: "You're in the derby!" | The same join; read the yellow line before touching anything. |
+| The TV says who walked in | "#2 MACCA IS IN! dropping in at the back" in your colour, over your own new tile; in a derby, on the countdown, the results and the vote it is at the top of the screen. | Watch the TV as the second phone joins; then join a third during the results. |
+| Walking in between rounds, you are told to wait and do nothing | The phone says "You're in!" and counts down to the vote, then "you're in the next round, nothing to press". You are on the next grid without touching Ready. It takes 24 to 32 s: that is the room's own results and vote (br-654o.4.3). | Join while the results are up. Put the phone down until the countdown. |
+| Nobody is told to tap Ready after a race | The results say "it starts by itself · READY skips the wait". Untouched, the next green light comes 34 s after the results. | Finish a race and leave every phone alone. |
+| In the Lobby the yellow "Tap Ready when you are" is a button | A tap on it is Ready. On an upright phone the coaching card used to sit over the only Ready. | Join in the Lobby on an upright phone, choose the vehicle, tap the yellow line. |
+| A derby has a join code on the TV | The footer's small code now shows in a derby and whenever no tile has room for the big one. It is too small to scan from the couch (br-654o.4.1 is the proper fix and needs your call on the layout). | Start a derby and look at the footer. |
+
+Not in this build: a code you can scan from the couch mid-round (br-654o.4.1); bots keeping their numbers when someone
+joins (br-654o.4.2); a shorter wait between rounds (br-654o.4.3).
