@@ -2,11 +2,15 @@
 //! skidpad and the greybox straight and must sit inside every target in `assets/profiles/feel.json` (each names the
 //! arcade game it is taken from): turn-in, the whole stick live at every speed, the full-stick radius at top and boost
 //! speed, a slide that starts, exits and is caught, a weapon's spin that agrees with the one-hit fixtures, wall and
-//! rail brushes that keep their speed, a nose-on wall, a roof, a landing, and a noisy first-time thumb on a straight.
+//! rail brushes that keep their speed, a nose-on wall, a roof, a landing, a noisy first-time thumb on a straight and
+//! round the skidpad's bend, and (br-654o.3.2.1.1) the same thumb from the grid of a generated track to its first fast
+//! bend on the help a new phone starts with: through every time, inside the road's half width, no guard rail, never
+//! put back. The skidpad bend's "at most 11 m off the line" is gone: a car in the rail passed it.
 //!
-//! Known gaps (not asserted here, named in docs/evidence/br-654o.3/README.md): the first-time thumb's 90-degree
-//! bend, a bike into a rail at 20 degrees, a bike landing a jump with the throttle pinned, and a car thrown sideways
-//! with no hands on the sticks.
+//! Known gaps (not asserted here, named in docs/evidence/br-654o.3/README.md): a bike into a rail at 20 degrees, a
+//! bike landing a jump with the throttle pinned, and a car thrown sideways with no hands on the sticks. With assists
+//! Off the flat-out thumb still meets the rail at that bend in every vehicle (the `road.off` rows): by the manager's
+//! decision of 2026-12-15 that bend asks for a lift, and the tile's cue is what tells an unassisted player.
 
 use std::path::Path;
 use std::process::Command;

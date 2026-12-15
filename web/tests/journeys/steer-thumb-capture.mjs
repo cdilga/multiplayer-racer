@@ -123,6 +123,11 @@ async function joinPhone(joinUrl, w, h, name, vehicle) {
     const el = phone.locator(sel).first();
     if ((await el.count()) && (await el.isVisible())) await el.click().catch(() => {});
   }
+  // JJ_STEER_ASSIST=off|some|lots sets the phone's Driving help as Settings would (br-654o.3.2.1.1); unset, the phone
+  // keeps what a new phone starts on. Either way the log says which level drove.
+  const want = process.env.JJ_STEER_ASSIST;
+  if (want) await phone.evaluate((a) => window.__jjController.setAssist(a), want);
+  log(`# phone ${name}: driving help ${await phone.evaluate(() => window.__jjController.inspect().assist)}${want ? ' (set)' : ' (a new phone\'s default)'}`);
   // Every touch on a stick zone, as the page's own handlers see it, on the shared clock.
   await phone.evaluate(() => {
     window.__thumbRec = [];

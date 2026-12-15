@@ -7,8 +7,9 @@
 //!
 //! Writes `feel.json` and `feel.md` to `target/jj-runs/feel/` (or `--out`). `--check` holds the table against the
 //! targets in `assets/profiles/feel.json` (each with the arcade game it is taken from) and exits 1 on a miss.
-//! Everything is the native sim on flat tarmac (`maps/test/skidpad.json`) or the greybox straight
-//! (`maps/greybox-loop.json`, with a line of guard rail along its edge for the wall rows); nothing here is a browser.
+//! Everything is the native sim on flat tarmac (`maps/test/skidpad.json`), the greybox straight
+//! (`maps/greybox-loop.json`, with a line of guard rail along its edge for the wall rows) or, for the `road` rows, a
+//! generated bank track driven from the grid at each learner-assist level (`feel/road.rs`); nothing here is a browser.
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -19,6 +20,8 @@ use jj_map::{LoadedMap, Registry, load_json};
 use jj_sim::{CarId, CarState, DriveInput, Sim, SpawnPose, TICK_HZ, UtilityKind, VehicleProfile};
 use jj_types::axis::quantise_axis;
 use serde_json::{Value, json};
+
+mod road;
 
 const S: u64 = TICK_HZ as u64;
 const DT: f32 = 1.0 / TICK_HZ as f32;
@@ -713,7 +716,113 @@ impl Bend {
 
 /// A first-time thumb: it points the stick in proportion to how far off its aim the nose is, a reaction time late,
 /// through a hand that takes time to move, with tremor and a thumb that rests off centre; the phone then quantises it
-/// to pixels, sends it at its change rate and the link delays it. Every number is `thumb` in `assets/profiles/feel.json`.
+/// to pixels, sends it at its change rate and the link delays it. It lifts when the corner looks like too much and
+/// gets back on it when it doesn't; it never brakes. Every number is `thumb` in `assets/profiles/feel.json`.
+pub(crate) struct Thumb {
+    curve: StickCurve,
+    host: jj_input::Resolved,
+    throw_px: f32,
+    rng: Rng,
+    seeing: VecDeque<f32>,
+    link: VecDeque<f32>,
+    full_stick_deg: f32,
+    hand_ms: f32,
+    hand_per_s: f32,
+    tremor_amp: f32,
+    rest_amp: f32,
+    lift_deg: f32,
+    back_on_deg: f32,
+    pub look_s: f32,
+    pub look_min_m: f32,
+    pub swing_deg: f32,
+    hand: f32,
+    tremor: f32,
+    rest: f32,
+    sent: f32,
+    /// The thumb is off the throttle.
+    pub lifted: bool,
+    /// The stick's raw deflection this tick (−1..1 of its throw) and what the thumb saw (deg off its aim).
+    pub raw: f32,
+    pub seen_deg: f32,
+}
+
+impl Thumb {
+    pub(crate) fn new(t: &Value, seed: u64) -> Self {
+        let f = |k: &str| t[k].as_f64().unwrap_or(0.0) as f32;
+        let preset = &t["presets"][t["preset"].as_str().unwrap_or("gentle")];
+        let mut rng = Rng(0x9E37_79B9_7F4A_7C15 ^ (seed.wrapping_mul(0xD134_2543_DE82_EF95) | 1));
+        let delay = |ms: f32| ((ms / 1000.0) * TICK_HZ as f32).round() as usize;
+        let rest = f("restOffset") * rng.unit();
+        Self {
+            curve: StickCurve {
+                deadzone: preset["deadzone"].as_f64().unwrap_or(0.0) as f32,
+                gamma: preset["gamma"].as_f64().unwrap_or(1.0) as f32,
+            },
+            host: InputProfile::standard().resolve(),
+            throw_px: (f("basePx") * f("throwShare")).max(1.0),
+            rng,
+            seeing: std::iter::repeat_n(0.0, delay(f("reactionMs"))).collect(),
+            link: std::iter::repeat_n(0.0, delay(f("inputAgeMs"))).collect(),
+            full_stick_deg: f("fullStickDeg"),
+            hand_ms: f("handMs"),
+            hand_per_s: f("handPerS"),
+            tremor_amp: f("tremor"),
+            rest_amp: f("restOffset"),
+            lift_deg: f("liftDeg"),
+            back_on_deg: f("backOnDeg"),
+            look_s: f("lookS"),
+            look_min_m: f("lookMinM"),
+            swing_deg: f("swingDeg"),
+            hand: 0.0,
+            tremor: 0.0,
+            rest,
+            sent: 0.0,
+            lifted: false,
+            raw: 0.0,
+            seen_deg: 0.0,
+        }
+    }
+
+    /// How far ahead along its line the thumb aims at `v` m/s.
+    pub(crate) fn look(&self, v: f32) -> f32 {
+        (self.look_s * v).max(self.look_min_m)
+    }
+
+    /// One tick: `aim` is the angle from the nose to the thumb's aim point now (rad). The input the sim gets.
+    pub(crate) fn step(&mut self, tick: u64, aim: f32) -> DriveInput {
+        self.seeing.push_back(aim);
+        let seen = self.seeing.pop_front().unwrap_or(0.0);
+        let want = (seen.to_degrees() / self.full_stick_deg).clamp(-1.0, 1.0);
+        let step = ((want - self.hand) * (DT / (self.hand_ms / 1000.0)).min(1.0))
+            .clamp(-self.hand_per_s * DT, self.hand_per_s * DT);
+        self.hand += step;
+        self.tremor += -self.tremor * DT / 0.08
+            + self.tremor_amp * f32::sqrt(2.0 * DT / 0.08) * self.rng.normal();
+        self.rest += -self.rest * DT / 2.0
+            + self.rest_amp * f32::sqrt(2.0 * DT / 2.0) * self.rng.normal() * 0.5;
+        let raw = (((self.hand + self.tremor + self.rest).clamp(-1.0, 1.0) * self.throw_px)
+            .round()
+            / self.throw_px)
+            .clamp(-1.0, 1.0);
+        if tick.is_multiple_of((S / 60).max(1)) {
+            self.sent =
+                jj_input::dual::steer([quantise_axis(self.curve.apply(raw)), 0], &self.host);
+        }
+        self.link.push_back(self.sent);
+        let steer = self.link.pop_front().unwrap_or(0.0);
+        // A first-timer lifts when the corner looks like too much and gets back on it when it doesn't.
+        self.lifted = if self.lifted {
+            seen.to_degrees().abs() > self.back_on_deg
+        } else {
+            seen.to_degrees().abs() > self.lift_deg
+        };
+        self.raw = raw;
+        self.seen_deg = seen.to_degrees();
+        inp(steer, if self.lifted { 0.0 } else { 1.0 }, 0.0, false)
+    }
+}
+
+/// The first-time thumb ([`Thumb`]) on the skidpad along `bend` from `v0` m/s.
 fn thumb_run(
     map: &LoadedMap,
     p: &VehicleProfile,
@@ -723,20 +832,7 @@ fn thumb_run(
     v0: f32,
     secs: u64,
 ) -> Value {
-    let f = |k: &str| t[k].as_f64().unwrap_or(0.0) as f32;
-    let preset = &t["presets"][t["preset"].as_str().unwrap_or("gentle")];
-    let curve = StickCurve {
-        deadzone: preset["deadzone"].as_f64().unwrap_or(0.0) as f32,
-        gamma: preset["gamma"].as_f64().unwrap_or(1.0) as f32,
-    };
-    let host = InputProfile::standard().resolve();
-    let throw_px = (f("basePx") * f("throwShare")).max(1.0);
-    let mut rng = Rng(0x9E37_79B9_7F4A_7C15 ^ (seed.wrapping_mul(0xD134_2543_DE82_EF95) | 1));
-    let delay = |ms: f32| ((ms / 1000.0) * TICK_HZ as f32).round() as usize;
-    let mut seeing: VecDeque<f32> = std::iter::repeat_n(0.0, delay(f("reactionMs"))).collect();
-    let mut link: VecDeque<f32> = std::iter::repeat_n(0.0, delay(f("inputAgeMs"))).collect();
-    let (mut hand, mut tremor, mut rest, mut sent, mut lifted) =
-        (0.0f32, 0.0f32, f("restOffset") * rng.unit(), 0.0f32, false);
+    let mut thumb = Thumb::new(t, seed);
     let mut r = Run::pad(map, p, v0);
     let mut st = r.state();
     let (mut s, mut off_max, mut off_sq, mut n) = (0.0f32, 0.0f32, 0.0f32, 0u32);
@@ -753,39 +849,20 @@ fn thumb_run(
         let (ps, off) = bend.project(s, st.position[0], st.position[2]);
         s = ps;
         let v = hspeed(&st);
-        let ([ax, az], _) = bend.at(s + (f("lookS") * v).max(f("lookMinM")));
+        let ([ax, az], _) = bend.at(s + thumb.look(v));
         let aim = wrap(f32::atan2(ax - st.position[0], az - st.position[2]) - st.heading);
-        seeing.push_back(aim);
-        let seen = seeing.pop_front().unwrap_or(0.0);
-        let want = (seen.to_degrees() / f("fullStickDeg")).clamp(-1.0, 1.0);
-        let step = ((want - hand) * (DT / (f("handMs") / 1000.0)).min(1.0))
-            .clamp(-f("handPerS") * DT, f("handPerS") * DT);
-        hand += step;
-        tremor += -tremor * DT / 0.08 + f("tremor") * f32::sqrt(2.0 * DT / 0.08) * rng.normal();
-        rest += -rest * DT / 2.0 + f("restOffset") * f32::sqrt(2.0 * DT / 2.0) * rng.normal() * 0.5;
-        let raw = (((hand + tremor + rest).clamp(-1.0, 1.0) * throw_px).round() / throw_px)
-            .clamp(-1.0, 1.0);
-        if tick % (S / 60).max(1) == 0 {
-            sent = jj_input::dual::steer([quantise_axis(curve.apply(raw)), 0], &host);
-        }
-        link.push_back(sent);
-        let steer = link.pop_front().unwrap_or(0.0);
-        // A first-timer lifts when the corner looks like too much and gets back on it when it doesn't.
-        lifted = if lifted {
-            seen.to_degrees().abs() > f("backOnDeg")
-        } else {
-            seen.to_degrees().abs() > f("liftDeg")
-        };
-        st = r.step(inp(steer, if lifted { 0.0 } else { 1.0 }, 0.0, false));
+        let input = thumb.step(tick, aim);
+        let (raw, lifted) = (thumb.raw, thumb.lifted);
+        st = r.step(input);
         if trace {
             eprintln!(
                 "{:.3} s={:.1} off={:.2} seen={:.1} raw={:.2} steer={:.2} lift={} v={:.1} slip={:.1} slide={:.2} yaw={:.0}",
                 tick as f32 * DT,
                 s,
                 off,
-                seen.to_degrees(),
+                thumb.seen_deg,
                 raw,
-                steer,
+                jj_types::axis::dequantise_axis(input.steer),
                 u8::from(lifted),
                 v,
                 slip(&st),
@@ -802,7 +879,7 @@ fn thumb_run(
         let e = wrap(st.heading - line).to_degrees();
         far = far.max(e.abs());
         if e * side < 0.0 {
-            if far >= f("swingDeg") {
+            if far >= thumb.swing_deg {
                 swings += 1;
                 if s > exit_s {
                     exit_swings += 1;
@@ -876,6 +953,7 @@ fn row(
     pad: &LoadedMap,
     grey: &LoadedMap,
     walls: &LoadedMap,
+    road_map: Option<&LoadedMap>,
     data: &Value,
 ) -> Value {
     let top = p.top_speed_mps();
@@ -898,6 +976,7 @@ fn row(
             "pinned": landing(pad, p, 1.0, 0.0), "neutral": landing(pad, p, 0.0, 0.0), "crooked": landing(pad, p, 1.0, 20.0),
         },
         "thumb": thumb(pad, p, data, top),
+        "road": road_map.map_or(Value::Null, |m| road::reference(p, data, m)),
     })
 }
 
@@ -1170,6 +1249,50 @@ fn markdown(table: &Value) -> String {
             )
         },
     );
+    for (level, title) in [
+        (
+            "newcomer",
+            "The same thumb from the grid to the first fast bend of a real track, on the help a new phone starts with (worst of the seeds)",
+        ),
+        ("off", "The same, assists Off"),
+        ("lots", "The same, assists Lots"),
+    ] {
+        let keys: Vec<String> = [
+            "through",
+            "arriveMps",
+            "lowestMps",
+            "offMaxM",
+            "halfM",
+            "overEdgeM",
+            "rail",
+            "stopped",
+            "putBack",
+            "slowedFromM",
+            "seconds",
+            "lostS",
+        ]
+        .iter()
+        .map(|k| format!("road.{level}.{k}"))
+        .collect();
+        section(
+            title,
+            &[
+                "through",
+                "arrive m/s",
+                "lowest m/s",
+                "off m",
+                "half road m",
+                "past the edge m",
+                "rail (thumbs of 3)",
+                "stopped dead",
+                "put back",
+                "help brakes from m",
+                "150 m in to 100 m out, s",
+                "behind a Normal bot, s",
+            ],
+            &|c| get(c, &keys.iter().map(String::as_str).collect::<Vec<_>>()),
+        );
+    }
     md
 }
 
@@ -1181,9 +1304,10 @@ fn root() -> Option<PathBuf> {
 }
 
 pub fn command(args: &[String]) -> ExitCode {
-    const USAGE: &str = "usage: jj feel [--vehicles <id>,…] [--out <dir>] [--print] [--check]";
+    const USAGE: &str = "usage: jj feel [--vehicles <id>,…] [--out <dir>] [--print] [--check] [--road [--tracks <seed>,<seed>…]]";
     let (mut only, mut out, mut print, mut checking) =
         (None, PathBuf::from("target/jj-runs/feel"), false, false);
+    let (mut survey, mut tracks) = (false, vec![3u64, 12, 24, 9]);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match (a.as_str(), it.clone().next()) {
@@ -1197,6 +1321,11 @@ pub fn command(args: &[String]) -> ExitCode {
             }
             ("--print", _) => print = true,
             ("--check", _) => checking = true,
+            ("--road", _) => survey = true,
+            ("--tracks", Some(v)) => {
+                tracks = v.split(',').filter_map(|s| s.parse().ok()).collect();
+                it.next();
+            }
             _ => {
                 eprintln!("{USAGE}");
                 return ExitCode::from(2);
@@ -1249,13 +1378,40 @@ pub fn command(args: &[String]) -> ExitCode {
         .into_iter()
         .filter(|(id, _)| only.as_ref().is_none_or(|o| o.iter().any(|v| v == id)))
         .collect();
+    if survey {
+        let v = road::survey(&picked, &data, &tracks);
+        let md = road::survey_markdown(&v);
+        let written = std::fs::create_dir_all(&out)
+            .and_then(|()| {
+                std::fs::write(
+                    out.join("road.json"),
+                    serde_json::to_string(&v).unwrap_or_default() + "\n",
+                )
+            })
+            .and_then(|()| std::fs::write(out.join("road.md"), &md));
+        if let Err(e) = written {
+            eprintln!("{}: {e}", out.display());
+            return ExitCode::from(2);
+        }
+        if print {
+            println!("{md}");
+        }
+        println!("{}", out.join("road.md").display());
+        return ExitCode::SUCCESS;
+    }
+    // The reference road: the bank track `road.trackSeed` names (a generated track, as a race prepares it).
+    let road_map = data["road"]["trackSeed"]
+        .as_u64()
+        .and_then(crate::balance::load)
+        .map(|(m, _)| m);
     // One vehicle a thread: each row is its own sims.
     let rows: Vec<Value> = std::thread::scope(|s| {
         let hands: Vec<_> = picked
             .iter()
             .map(|(id, p)| {
-                let (pad, grey, walls, data) = (&pad, &grey, &walls, &data);
-                s.spawn(move || row(id, p, pad, grey, walls, data))
+                let (pad, grey, walls, data, road_map) =
+                    (&pad, &grey, &walls, &data, road_map.as_ref());
+                s.spawn(move || row(id, p, pad, grey, walls, road_map, data))
             })
             .collect();
         hands.into_iter().filter_map(|h| h.join().ok()).collect()

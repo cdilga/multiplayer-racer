@@ -19,6 +19,13 @@
     "bendRadiusM": 60.0,
     "seeds": 6
   },
+  "road": {
+    "what": "The reference road (br-654o.3.2.1.1): bank track 3 (a room on session seed 2 races it first), the 72-degree bend at 51 m radius that starts 824 m along the lap after an 820 m straight from the grid. The thumb drives it from the grid at each learner-assist level; newcomer is the level a new phone starts on (web/controller/src/app/prefs-data.ts DEFAULTS.assist).",
+    "trackSeed": 3,
+    "bendAtM": 824,
+    "seeds": 3,
+    "newcomer": "some"
+  },
   "targets": [
     { "metric": "launch.to20S", "max": 2.5, "from": "Mario Kart 8: a kart is at racing pace a couple of seconds after GO" },
     { "metric": "turn.20.t90S", "max": 0.25, "from": "Rocket League: the car answers the stick inside a quarter of a second at any speed" },
@@ -57,6 +64,11 @@
     { "metric": "thumb.bend.through", "min": 6, "from": "Mario Kart Tour: a first-time thumb gets round a fast bend every time" },
     { "metric": "thumb.bend.slipMaxDeg", "max": 8, "from": "Mario Kart Tour: lifting in a bend with the stick wound on does not throw a first-timer into a drift" },
     { "metric": "thumb.bend.exitSwings", "max": 4, "from": "Mario Kart Tour: out of the bend a first-timer straightens up in a wobble or two, not a weave down the road" },
-    { "metric": "thumb.bend.offMaxM", "max": 11, "from": "Mario Kart Tour: a first-timer who arrives too fast runs a car's length or two wide, not off the road" }
+    { "metric": "road.newcomer.through", "min": 3, "from": "Mario Kart Tour: a first-timer holding the stick up gets round the first fast bend of a real track, every time (the reference road, on the help a new phone starts with)" },
+    { "metric": "road.newcomer.offMaxM", "max": 6.0, "from": "Mario Kart Tour: a first-timer who arrives too fast stays on the road. Half the reference road's width; this replaces the skidpad bend's 11 m, which a car in the guard rail passed (br-654o.3.2.1.1)" },
+    { "metric": "road.newcomer.overEdgeM", "max": 0, "from": "the same: not a metre past the road's edge, whatever its width" },
+    { "metric": "road.newcomer.rail", "max": 0, "from": "the same: the outside guard rail is not touched" },
+    { "metric": "road.newcomer.putBack", "max": 0, "from": "the same: never put back on the road" },
+    { "metric": "road.newcomer.lostS", "max": 2.5, "from": "Mario Kart 8's auto-accelerate and smart steering: the help costs a little pace, it does not park the kart (a Normal bot through the same 150 m in, bend and 100 m out)" }
   ]
 }

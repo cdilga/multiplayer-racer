@@ -1,6 +1,6 @@
 {
   "contract": "jj-assist/1",
-  "what": "R125 learner assists and gentle catch-up, as data (br-2mxa). Assists are input-side (P1-FL06: they carry the stability on the arcade handling; Lots catches slides, Some damps them, Off is the raw car): they edit the player's DRIVE/ACTION input before the normal vehicle path, never fight a deliberate full-lock input with the line pull (the slide catch alone acts on a slide under any stick), and never add force that the engine, brakes and tyres don't. Catch-up scales the engine force of a car behind the leader. The autopilot (bots, idle and finished cars) plans up to topSpeedShare of each car's own top speed and holds to takeoffMps on a jump's ramp (br-4tbo); the host's bots race at a botSkills share of that plan (hard is the plan itself, br-8h3u.14). Every number is a starting value tunable in the owner tuning menu (br-2sdu); crates/jj-sim validates this file at load.",
+  "what": "R125 learner assists and gentle catch-up, as data (br-2mxa). Assists are input-side (P1-FL06: they carry the stability on the arcade handling; Lots catches slides, Some damps them, Off is the raw car): they edit the player's DRIVE/ACTION input before the normal vehicle path, never fight a deliberate full-lock input with the line pull (the slide catch alone acts on a slide under any stick), and never add force that the engine, brakes and tyres don't. Catch-up scales the engine force of a car behind the leader. The autopilot (bots, idle and finished cars) plans up to topSpeedShare of each car's own top speed and holds to takeoffMps on a jump's ramp (br-4tbo); the host's bots race at a botSkills share of that plan (hard is the plan itself, br-8h3u.14). Some is what a new phone starts on (br-654o.3.2.1.1, web/controller/src/app/prefs-data.ts): its speedSkill is 1.2, so it brakes a flat-out car to a little over a Hard bot's bend speed (25.7 m/s for a 51 m bend, where the bot plans 23) instead of well under it (0.9: 19.3 m/s). Measured with the scripted first-time thumb over four bank tracks, three thumbs and the whole roster (525 bend passes, `jj feel --road`): 0.9 left the road on 41 and lost a median 1.6 s a bend to a Normal bot, 1.2 on 24 and lost none; 1.1, 1.3 and 1.4 were each worse than 1.2 (docs/evidence/br-654o.3.2.1.1). Lots keeps 0.9. Every number is a starting value tunable in the owner tuning menu (br-2sdu); crates/jj-sim validates this file at load.",
   "line": {
     "lookAheadS": 0.8,
     "minLookAheadM": 6.0,
@@ -20,7 +20,7 @@
     "some": {
       "steerToLine": 0.45,
       "slideCatch": 0.5,
-      "speedSkill": 0.9,
+      "speedSkill": 1.2,
       "brakeAssist": true,
       "autoThrottle": false,
       "wheelie": true,

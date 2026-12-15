@@ -74,7 +74,9 @@ export class Preferences {
 
   /** Changes some settings: applied now, saved if the player lets this device remember. */
   update(patch: Partial<ControllerPreferences>): void {
-    this.value = sanitise({ ...this.value, ...patch, v: 1 });
+    // Picking a Driving help level is a choice the phone keeps, whatever the default becomes (a reset is not one).
+    const chose = patch.assist !== undefined && patch.assistChosen === undefined ? { assistChosen: true } : {};
+    this.value = sanitise({ ...this.value, ...patch, ...chose, v: 1 });
     this.persist();
     this.apply();
     for (const f of this.listeners) f(this.value);
@@ -205,7 +207,7 @@ export class SettingsSheet {
         ${p.controls === 'buttons' ? this.buttonsRows() : ''}
         <div class="row">Steering${seg('steering', 'Steering response', [['gentle', 'Gentle'], ['direct', 'Direct']], p.steering)}</div>
         <div class="row">Camera distance${seg('cameraDistance', 'Camera distance', [['near', 'Near'], ['host', "Host's"], ['far', 'Far']], p.cameraDistance)}</div>
-        <div class="row assist-row" data-row="assist"><span>Driving help<small>New to this? Some steers and brakes for bends; Lots drives the throttle too.</small></span>${seg('assist', 'Driving help', [['off', 'Off'], ['some', 'Some'], ['lots', 'Lots']], p.assist)}</div>
+        <div class="row assist-row" data-row="assist"><span>Driving help<small>Some brakes for bends and steadies the car: new phones start here. Lots works the throttle too. Off is all you.</small></span>${seg('assist', 'Driving help', [['off', 'Off'], ['some', 'Some'], ['lots', 'Lots']], p.assist)}</div>
         ${toggle('vibration', 'Vibration', haptics && p.vibration, haptics ? '' : "This phone can't vibrate from a web page", !haptics)}
         ${toggle('reducedMotion', 'Reduced motion', p.reducedMotion, 'Fewer flashes, no shake')}
         ${this.fullscreenRow()}

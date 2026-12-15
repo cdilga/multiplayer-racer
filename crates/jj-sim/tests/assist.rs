@@ -273,6 +273,11 @@ fn assists_never_fight_a_full_lock_input() {
             let line = line_steer(&route, pose(&sim, car));
             sim.step();
             let got = dequantise_axis(sim.applied_input(car).unwrap().steer);
+            // A car nobody steers runs wide of the bend and slides (Some now lets it into a bend at 1.2 of the plan,
+            // br-654o.3.2.1.1); while the slide catch has the steering, the share is not what is applied.
+            if sim.assist_report(car).unwrap().slide_catch > 0.0 {
+                continue;
+            }
             if line.abs() > 0.2 {
                 seen = true;
                 assert!(

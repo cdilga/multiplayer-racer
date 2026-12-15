@@ -22,7 +22,8 @@ export const DEFAULT_BUTTONS: ButtonsLayout = {
   steer: 'left',
   slots: { gas: 5, brake: 4, boost: 2, fire: 1, drop: 0 },
 };
-/** Learner assist (R125): Off, Some (steering and brake help) or Lots (auto-throttle too). */
+/** Learner assist (R125): Off, Some (steering and brake help) or Lots (auto-throttle too). A new phone starts on Some
+ *  (br-654o.3.2.1.1): held flat out with Off, a first-timer met the outside rail of the first fast bend. */
 export type Assist = 'off' | 'some' | 'lots';
 export type CameraDistance = 'near' | 'host' | 'far';
 export type TiltDeadzone = 'small' | 'medium' | 'large';
@@ -37,6 +38,9 @@ export interface ControllerPreferences {
   steering: Steering;
   cameraDistance: CameraDistance;
   assist: Assist;
+  /** The player picked the Driving help level themselves. Until they do, the phone follows the default, so a default
+   *  that changes reaches a phone that stored the old one. */
+  assistChosen: boolean;
   vibration: boolean;
   reducedMotion: boolean;
   /** Full screen and a screen wake lock where the phone allows it (R101). */
@@ -57,7 +61,8 @@ export const DEFAULTS: ControllerPreferences = {
   buttons: DEFAULT_BUTTONS,
   steering: 'gentle',
   cameraDistance: 'host',
-  assist: 'off',
+  assist: 'some',
+  assistChosen: false,
   vibration: true,
   reducedMotion: false,
   keepAwake: true,
@@ -80,6 +85,8 @@ const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : 
 /** A stored (or any) value read back into a valid record: each unknown or invalid field takes its default. */
 export function sanitise(raw: unknown): ControllerPreferences {
   const r = raw && typeof raw === 'object' && (raw as { v?: unknown }).v === 1 ? (raw as Record<string, unknown>) : {};
+  // A record stored before `assistChosen` existed: Off was the default then, so only Some or Lots was a choice.
+  const assistChosen = bool(r.assistChosen, r.assist === 'some' || r.assist === 'lots');
   return {
     v: 1,
     layout: oneOf(r.layout, ['floating', 'fixed'], DEFAULTS.layout),
@@ -87,7 +94,8 @@ export function sanitise(raw: unknown): ControllerPreferences {
     buttons: sanitiseButtons(r.buttons),
     steering: oneOf(r.steering, ['gentle', 'direct'], DEFAULTS.steering),
     cameraDistance: oneOf(r.cameraDistance, ['near', 'host', 'far'], DEFAULTS.cameraDistance),
-    assist: oneOf(r.assist, ['off', 'some', 'lots'], DEFAULTS.assist),
+    assist: assistChosen ? oneOf(r.assist, ['off', 'some', 'lots'], DEFAULTS.assist) : DEFAULTS.assist,
+    assistChosen,
     vibration: bool(r.vibration, DEFAULTS.vibration),
     reducedMotion: bool(r.reducedMotion, DEFAULTS.reducedMotion),
     keepAwake: bool(r.keepAwake, DEFAULTS.keepAwake),
