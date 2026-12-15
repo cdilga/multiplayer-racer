@@ -59,9 +59,9 @@ by itself", "Get ready: N".
 | `after-idle-cue-phones.jpg` | the idle cue at 375x667 and 412x915, fixed build (state opener) | Two lines, whole |
 | `after-r3-derby-countdown-tv.jpg`, `after-r3-derby-countdown-phones.jpg` | derby countdown, fixed build (ev5) | Eleven cars, eleven different plates ("#11 Tommo" once, "#10 Bot"). "Get ready: 2" is on the sideways phones too, above the "You" box |
 
-## Defects, ranked by what a player would feel
+## Remaining defects, and the whole list ranked by what a player would feel
 
-Cross-feature faults (two changes of the last three days disagreeing on one screen) are marked ✕.
+Every row not marked Fixed is a remaining defect with its bead. Cross-feature faults (two changes of the last three days disagreeing on one screen) are marked ✕.
 
 | # | What | Where seen | What a player feels | State |
 |---|---|---|---|---|

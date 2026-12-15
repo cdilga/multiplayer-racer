@@ -31,8 +31,9 @@ opens with the evening, how to try it in five steps and what is known to be wron
 - `tsc --noEmit` in `web/`: clean.
 - On eris in a scratch copy of the clone with the changed files laid over (`~/Work/runs/jadecliff/tree`): the five
   tests above without the fixes (all fail, each on its own assertion), with them on SwiftShader and on the RTX (pass);
-  the whole of `c03-states` (RTX), `c07-landscape-short` (SwiftShader). The last batch (`round-screens` whole file on
-  SwiftShader, `g-between-rounds` on the RTX, `drop-in` on SwiftShader) is recorded in the session's final message.
+  the whole of `c03-states` (RTX), `c07-landscape-short` (SwiftShader), then with the final files `round-screens`
+  whole (SwiftShader), `g-between-rounds` (RTX), `drop-in` (SwiftShader): all pass. `c02-held-thumb` passed 2 of 2 on
+  eris under SwiftShader with nothing else running.
 - ev5: the fixed build through the same evening: cards whole, one plate per car, banners above the tray, idle cue
   whole; one stick of one phone still dead at GO, which the stacked buttons answer (state test and stills only).
 
