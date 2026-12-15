@@ -1,19 +1,19 @@
 # Self-review: race results on the TV (br-654o.2.7)
 
-DustyGrove, 2026-12-15. This bead and br-654o.2.2 (the phone) are one moment on two screens, reviewed together: the
-stills, what each was checked for, the defects found and fixed, what remains and what was not covered are in
-`docs/evidence/br-654o.2.2/self-review.md`.
+DustyGrove, 2026-12-15. This bead and br-654o.2.2 (the phone) are one moment on two screens, reviewed together: every
+still, what each was checked for, the defects found and fixed, what remains and what was not covered are in
+`docs/evidence/br-654o.2.2/self-review.md`. Three of the TV's stills are copied here.
 
-## Looked at (the TV's stills, all in `docs/evidence/br-654o.2.2/`)
+## Looked at
 
-- `before-results-tv-gpu.jpg`: before, a live room on the RTX 2080 Super; and `docs/evidence/br-654o.1.2.1/results-tv.jpg`,
-  the same screen on a software host with the panel empty.
-- `after-results-tv-0s.jpg`, `after-results-tv-12s.jpg`: a live room as the results appear and 6 s of game time later.
-  The two lie over each other exactly.
-- `after-tv-board-3-players-9-bots-1920x1080.jpg`, `after-tv-board-1-player-9-bots-1920x1080.jpg`,
-  `after-tv-board-12-players-long-names-1920x1080.jpg`, `after-tv-board-30-players-1920x1080.jpg`,
-  `after-tv-board-12-players-laptop-1366x768.jpg`: the host's round fixture, no replay.
-- `after-derby-results-tv.jpg`: a derby's results in a live room.
+- `after-results-tv-0s.jpg`, `after-results-tv-12s.jpg`: a live room (TV 1920x1080, nine bots, three phones;
+  Playwright Chromium on eris's RTX 2080 Super) as the results appear and 6 s of game time later. The players' board
+  along the bottom of the replay, players' rows marked in the placings, Keep this track outlined; the two stills lie
+  over each other exactly.
+- `after-tv-board-3-players-9-bots-1920x1080.jpg`: the host's round fixture (SwiftShader), no replay: the board has the
+  panel, three two-line cards, a long name, a player out of time.
+- In the phone's folder, listed in its self-review: the before stills, the board with one, twelve and thirty players and
+  on a laptop host, and a derby's results.
 
 ## Defects found and fixed
 
