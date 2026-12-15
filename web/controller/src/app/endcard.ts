@@ -32,7 +32,7 @@ function nextWords(session: Session): string {
   if (b?.decided) return `Next: ${NEXT[b.decided]} · ${ready}`;
   if (session.voteOpensAt !== null) {
     const s = Math.ceil((session.voteOpensAt - performance.now()) / 1000);
-    if (s > 0) return `Next: vote for the next track here in ${s} s`;
+    if (s > 0) return `Vote for the next track here in ${s} s`;
   }
   return `Next round soon · ${ready}`;
 }

@@ -63,8 +63,8 @@ export const awardLine = (a: Award): string => {
   return `${w.name} · ${w.detail}`;
 };
 
-/** A finishing time as the TV tile says it: 148000 → "2:28.0". */
-export const finishTime = (ms: number): string => `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toFixed(1).padStart(4, '0')}`;
+/** A finishing time as the TV tile says it (tenths, cut and not rounded, as the tile cuts them): 148050 → "2:28.0". */
+export const finishTime = (ms: number): string => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}.${Math.floor((ms % 1000) / 100)}`;
 
 /** The finish, as the TV tile says it: "1st 2:28.0". */
 export const finishWords = (place: number, ms: number | null): string => `${place ? placeWord(place) : ''}${ms === null ? '' : ` ${finishTime(ms)}`}`.trim();

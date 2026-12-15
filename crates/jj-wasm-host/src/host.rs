@@ -2139,7 +2139,8 @@ impl Host {
                             seat,
                             HostCmd::Finished {
                                 place: place.min(u32::from(u16::MAX)) as u16,
-                                time_ms,
+                                // The tick it crossed the line, which is the time the tile and the results show.
+                                time_ms: tick_ms(tick.saturating_sub(start)) as u32,
                             },
                         );
                     }

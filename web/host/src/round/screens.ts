@@ -550,7 +550,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
   let lapsNoted = '';
   const paintKeep = async (room: RoomView) => {
     const keep = screen.querySelector<HTMLElement>('[data-keep]');
-    const best = screen.querySelector<HTMLElement>('[data-best]');
+    const best = screen.querySelector<HTMLElement>('.rs-best[data-best]');
     if (!keep || !best || room.mode === 'derby') return;
     const now = await currentKey();
     // br-654o.2.7: a race's results hold these two lines' room from their first paint (they fill in a moment later, and
@@ -570,16 +570,21 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     }
     const isKept = kept().some((k) => keyOf(k) === now.key);
     keep.hidden = false;
-    keep.removeAttribute('data-pending');
+    if (keep.hasAttribute('data-pending')) {
+      keep.removeAttribute('data-pending');
+      paintKit(keep);
+    }
     const btn = keep.querySelector<HTMLButtonElement>('[data-act=keep]')!;
     btn.disabled = isKept;
     btn.textContent = isKept ? 'Kept ✓' : 'Keep this track';
     keep.querySelector<HTMLElement>('[data-code]')!.textContent = now.code ?? 'tuned generator: kept on this host only';
     const rows = Object.entries(bestLaps(now.key)).sort((a, b) => a[1].ms - b[1].ms);
-    best.toggleAttribute('data-pending', rows.length === 0);
+    // Nobody has a lap here yet (no car finished one): the line gives its room back.
+    best.hidden = rows.length === 0;
+    best.removeAttribute('data-pending');
     best.innerHTML = rows.length
       ? `<b>Best laps here</b> ${rows.map(([car, l]) => `<span class="bl">${esc(CAR_NAMES.get(car) ?? car)} ${raceTime(l.ms)} <small>${esc(shortName(l.name, 12))}</small></span>`).join(' · ')}`
-      : '&nbsp;';
+      : '';
   };
 
   // ---------- Round complete ----------
@@ -659,7 +664,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
       const s = seatOf(r.number);
       const badge = `<span class="badge" style="${colourVars(s?.colourIndex ?? r.number - 1)}">#${r.number}</span>`;
       const w = r.award ? awardWords(r.award) : null;
-      const award = w ? `<span class="ar-award"${r.award!.best ? ' data-best' : ''}><b class="display">${esc(w.name)}</b>${tier === 'seat' ? '' : `<i>${esc(w.detail)}</i>`}</span>` : '<span class="ar-award" data-none></span>';
+      const award = w ? `<span class="ar-award"${r.award!.best ? ' data-title' : ''}><b class="display">${esc(w.name)}</b>${tier === 'seat' ? '' : `<i>${esc(w.detail)}</i>`}</span>` : '<span class="ar-award" data-none></span>';
       if (tier === 'num') return `<div class="acard" data-award-row data-number="${r.number}" data-rank="${r.rank}" title="${esc(w ? `${w.name}: ${w.detail}` : '')}">${badge}</div>`;
       if (tier === 'seat') return `<div class="acard" data-award-row data-number="${r.number}" data-rank="${r.rank}">${badge}${award}</div>`;
       const total = r.total !== r.points ? `<small> · ${r.total} total</small>` : '';

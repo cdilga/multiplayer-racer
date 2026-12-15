@@ -679,7 +679,7 @@ body:has(#jj-caption .capt) .jj-drive-qr { bottom: calc(max(5vh, 30px) + 12px + 
 .acard .pts small { font: 700 .62em/1 var(--font-body); font-style: normal; color: var(--c-ink-soft); }
 .acard .ar-award { grid-area: award; min-width: 0; display: flex; align-items: baseline; gap: .45em; overflow: hidden; white-space: nowrap; }
 .acard .ar-award b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: .06em .4em .14em; font-size: .92em; font-style: italic; background: var(--c-ink); color: var(--c-paper); border-radius: .25em; }
-.acard .ar-award[data-best] b { color: var(--c-saffron); }
+.acard .ar-award[data-title] b { color: var(--c-saffron); }
 .acard .ar-award i { flex: 0 2 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 .85em/1.15 var(--font-body); font-style: normal; }
 .acard .ar-how { grid-area: how; justify-self: end; white-space: nowrap; font: 600 .78em/1 var(--font-body); color: var(--c-ink-soft); font-variant-numeric: tabular-nums; }
 /* The replay's caption sits above the board. */
@@ -699,5 +699,11 @@ body:has(#jj-caption .capt) .jj-drive-qr { bottom: calc(max(5vh, 30px) + 12px + 
 /* The foot keeps its height from the first paint (Keep this track and the best laps fill in a moment later; a head or
    a foot line that wrapped moved every placing above it). */
 .rs-keep[data-pending], .rs-best[data-pending] { visibility: hidden; }
-.rs-best { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rs-vote .vhead, .rs-vote .vfoot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-aspect-ratio: 11/10) and (min-height: 501px) {
+  .rs-best, .rs-vote .vhead, .rs-vote .vfoot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* The announcer's caption has a lane of its own under the results: the screen ended a caption's height higher while
+   one was up (every round opens with one), so the placings refitted a few seconds after they appeared. A caption of
+   more than one line still takes what it needs. */
+.jj-screen > .results { --caption-lane: calc(var(--capt-size, 18px) * 1.9); padding-bottom: calc(8px * var(--k));
+  bottom: calc(var(--foot) + max(var(--jj-caption-space, 0px), var(--caption-lane))); inset-block-end: calc(var(--foot) + max(var(--jj-caption-space, 0px), var(--caption-lane))); }

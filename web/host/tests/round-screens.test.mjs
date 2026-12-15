@@ -651,6 +651,62 @@ for (const n of [1, 2, 8, 32, 99]) {
   });
 }
 
+// br-654o.2.7: the cases that break a results layout: twelve players, thirty (a sample, not a limit), long names, one
+// player among nine bots, and a player who ran out of time. No replay plays in a fixture room, so these are also the
+// panel with no replay (a host too slow to record one): the board fills it. JJ_BOARD_CAPTURES=<dir> keeps the stills.
+test('results: the players\' board holds twelve and thirty players, long names, and one player among bots', { timeout: 300_000 }, async () => {
+  const LONG = ['Captain Snaggletooth', 'Wolfeschlegelsteinhausen', 'Davo', 'The Honourable Shazza of Wagga', 'Kev', 'Bartholomew-Fitzgerald', 'Tiggy', 'Maximilian Featherstonehaugh', 'Roo', 'Big Kev From Accounts', 'Dusty', 'Matilda Waltzing'];
+  const make = (n, bots, long, dnf) => {
+    const r = window.__jjRoundFixture.make('results', n);
+    // The bots take every second place from 2nd, so the players' places over the line differ from their ranks.
+    const taken = Array.from({ length: bots }, (_, i) => 2 + i * 2);
+    const free = Array.from({ length: n + bots }, (_, i) => i + 1).filter((p) => !taken.includes(p));
+    r.results = r.results.map((row, i) => ({ ...row, name: long[(row.number - 1) % long.length] ?? row.name, place: free[i], time_ms: dnf && i === n - 1 ? null : row.time_ms }));
+    r.seats = r.seats.map((s) => ({ ...s, name: long[(s.number - 1) % long.length] ?? s.name }));
+    r.botList = taken.map((_, i) => ({ id: i, skill: 1, assist: 0, position: null, slot: i }));
+    r.botCars = taken.map((_, i) => ({ id: i, position: null }));
+    r.botResults = taken.map((p, i) => ({ index: i, place: p, timeMs: 90_000 + p * 1_500 }));
+    return r;
+  };
+  const out = process.env.JJ_BOARD_CAPTURES;
+  if (out) await mkdir(out, { recursive: true });
+  for (const [name, n, bots, long, dnf, vp] of [['3-players-9-bots', 3, 9, true, true, [1920, 1080]], ['1-player-9-bots', 1, 9, false, false, [1920, 1080]], ['12-players-long-names', 12, 0, true, true, [1920, 1080]], ['30-players', 30, 0, true, false, [1920, 1080]], ['12-players-laptop', 12, 3, true, true, [1366, 768]]]) {
+    const page = await open(`results-${n}`, vp);
+    try {
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(`window.__jjRoundFixture.set((${make})(${n}, ${bots}, ${long ? JSON.stringify(LONG) : '[]'}, ${dnf}))`);
+      await page.waitForTimeout(250);
+      if (out) await page.screenshot({ path: join(out, `tv-board-${name}-${vp.join('x')}.jpg`), type: 'jpeg', quality: 70 });
+      const board = await page.evaluate(() => {
+        const panel = document.querySelector('.rs-reel').getBoundingClientRect();
+        const head = document.querySelector('.rs-head .bn').getBoundingClientRect();
+        const rows = [...document.querySelectorAll('[data-award-row]')].map((e) => {
+          const r = e.getBoundingClientRect();
+          return { number: e.dataset.number, text: e.textContent, x: r.x, y: r.y, r: r.right, b: r.bottom, over: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1,
+            inside: r.left >= panel.left - 1 && r.right <= panel.right + 1 && r.top >= head.bottom - 1 && r.bottom <= panel.bottom + 1, award: e.querySelector('.ar-award b')?.textContent ?? '' };
+        });
+        return { tier: document.querySelector('[data-award-rows]').dataset.tier, fs: parseFloat(getComputedStyle(document.querySelector('[data-award-rows]')).fontSize), rows,
+          placings: document.querySelectorAll('[data-results] [data-row]').length, marked: document.querySelectorAll('[data-results] [data-row].player').length };
+      });
+      assert.equal(board.rows.length, n, `${name}: a line for every player (${board.tier})`);
+      assert.equal(board.placings, n + bots, `${name}: every car in the placings`);
+      assert.equal(board.marked, n, `${name}: the players' rows are marked in the placings`);
+      for (const r of board.rows) {
+        assert.ok(r.inside && !r.over, `${name}: #${r.number}'s line is whole, inside the panel and clear of the heading (${board.tier}): ${r.text}`);
+        if (board.tier !== 'num') assert.ok(r.award.length > 0, `${name}: #${r.number} has its award (${board.tier})`);
+      }
+      for (let i = 0; i < board.rows.length; i++) for (let j = i + 1; j < board.rows.length; j++) {
+        const [a, b] = [board.rows[i], board.rows[j]];
+        assert.ok(a.r <= b.x + 1 || b.r <= a.x + 1 || a.b <= b.y + 1 || b.b <= a.y + 1, `${name}: lines ${a.number} and ${b.number} do not overlap`);
+      }
+      // Couch-size: three players get the two-line card; twelve still get a line each with the award in words.
+      if (n <= 3) assert.equal(board.tier, 'two', `${name}: a few players get the full card`);
+      if (n === 12 && vp[1] >= 1080) assert.ok(['two', 'one'].includes(board.tier) && board.fs >= 16, `${name}: twelve players keep their names and awards (${board.tier}, ${board.fs}px)`);
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); }
+  }
+});
+
 test('captures: lobby, countdown, race and results across sizes and counts (docs/evidence/P1-R07)', { skip: process.env.JJ_NO_CAPTURES === '1', timeout: 600_000 }, async () => {
   await mkdir(evidenceDir, { recursive: true });
   const matrix = [

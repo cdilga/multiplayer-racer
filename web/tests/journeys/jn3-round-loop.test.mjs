@@ -153,7 +153,7 @@ test('JN3: two players race a 1-lap round, see results, and the next round start
   assert.match(mine.place, /^(1st|2nd)$/, JSON.stringify(mine));
   assert.match(mine.points, /^\+\d+$/, JSON.stringify(mine));
   assert.ok(mine.award.length > 0, `an award from the round: ${JSON.stringify(mine)}`);
-  assert.match(mine.next, /^Next/, JSON.stringify(mine));
+  assert.match(mine.next, /^(Vote for the next track here in \d+ s|Next)/, JSON.stringify(mine));
   await shot(a.page, 'phone-results');
 
   // The next round.
