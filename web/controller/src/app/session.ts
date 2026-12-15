@@ -130,8 +130,12 @@ export class Session {
   /** br-654o.4: when this visit's player pressed Join (this page's clock); null for a seat that came back by itself (a
    *  reload, a resume). The newcomer's first lines ("You're in…") go by it. */
   claimedAt: number | null = null;
-  /** The room's phase when Join was pressed ('Racing': they dropped into a running round). */
-  claimedIn: string | null = null;
+  /** The room's phase when that Join was seated, as the host said it with the seat (its first RoomState carrying `you`
+   *  after the Join), and when that arrived: 'Racing' is a newcomer dropped into a running round. Never what this page
+   *  knew at the tap: a phone with no seat hears the room's phase once, in reply to its Hello, so a quick tap beats it
+   *  (null: CI runs 30713 and 30731) and a Join card left open outlives it (opened in the Lobby, pressed mid-race). */
+  seatedIn: string | null = null;
+  seatedAt: number | null = null;
   /** G03's idle cue: when it arrived (null once the player steers) and the autopilot's delay after it. */
   idleCueAt: number | null = null;
   idleCueMs = 0;
@@ -461,7 +465,7 @@ export class Session {
     if (!this.stored) return;
     this.removed = false;
     this.claimedAt = performance.now();
-    this.claimedIn = this.roomPhase;
+    this.seatedIn = this.seatedAt = null;
     this.name = name;
     // A hub source's name ("Davo's pad") is not this device's name: only the page's own player remembers its name.
     if (!this.parent) this.saveName(name);
@@ -618,6 +622,10 @@ export class Session {
         results: ResultRow[] | null;
       };
       this.roomPhase = rs.phase;
+      if (rs.you && this.claimedAt !== null && this.seatedAt === null) {
+        this.seatedIn = rs.phase;
+        this.seatedAt = performance.now();
+      }
       if (rs.phase === 'Countdown' || rs.phase === 'Lobby') this.finish = null;
       if (rs.phase !== 'Results') this.voteOpensAt = null;
       if (rs.phase !== 'Racing') this.idleCueAt = null;
@@ -920,6 +928,7 @@ export class Session {
       lastItemEvent: this.lastItemEvent,
       raceCalls: this.raceCalls.slice(),
       roomPhase: this.roomPhase,
+      seatedIn: this.seatedIn,
       practising: this.practising,
       ready: this.isReady,
       countdownMs: this.countdownMs,

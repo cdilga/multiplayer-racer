@@ -733,3 +733,50 @@ Read from the job logs (`slot-host:` lines for starvation). ci.yml was **green o
   `CARGO_HOME=/tmp/rch-cargo-cache-eris`), output to a file under `~/Work/runs/<you>/logs`, and grep it.
 - `cargo test` stops at the first failing test binary: add `--no-fail-fast` or the later crates never run.
 - The shell guard also refuses `>` to a home path inside an ssh or job snippet: put the snippet in a script, `scp` it.
+
+## Three red batches after the drop-in change: two journeys, three player faults, one test trap (SilverBison, br-6p3z, 2026-12-16)
+
+ci.yml, read from the job logs. The last green was 30695 (d5951480). None of these slots was starved by its
+`slot-host:` line. Reproduced on eris with the journeys' default SwiftShader (not the RTX) in a scratch copy of the
+clone at 123b57bf with fresh WASM, eris at load 9 to 13 of 12 threads (gpu.yml's scheduled run shared it), and again
+pinned to four cores.
+
+| Run | Failed | Cause | Class |
+|---|---|---|---|
+| 30713 (2806a16a), 30731 (8a554d32), 30753 (123b57bf) | `c02b-fullscreen` :163, a 30 s click on `[data-act=upright]` | the journey pressed "Play upright anyway", which br-654o.4 (d100a689) stopped showing mid-round on purpose | the journey, restated |
+| the same three | `drop-in` :91, a 30 s wait for the phone's "You're in" line | the phone took "dropped into a race" from the room phase it knew when Join was pressed (2806a16a) | the game |
+| 30731 | `br-2mxa-assist`, `c02-wire`, `c07-settings`, `c07-tilt-join`, `fl13-buttons`, `jn6-jn7-dropout-restart` | the new Driving help default; fixed by CobaltCarp in 123b57bf, all six green in 30753 | recent commit, fixed |
+| 30753, browser (10), eris-browser | `c13-one-join` carrier drop :399 | older (30252, 30514): br-cjko.2, now with a cause read from the code | older, not fixed |
+| gpu.yml 30755 (not a lane) | `c10-practice` :285, Help's Practice | Help did nothing on a phone still carrying the turn-sideways line (d100a689) | the game |
+| gpu.yml 30755 | `lap-lines` twice, `r11-overview` | red since 30403 and 30461: br-fahy, br-jzwi | older |
+
+- **The phone's "You're in" line.** A phone with no seat hears the room's phase once, in the host's reply to its
+  Hello, and `session.claim` kept whatever it had heard as `claimedIn`. The journey taps Join the moment the card is
+  up: at HEAD on SwiftShader the phase was still `null` at the tap in 6 of 6 runs (the seat came 0.6 to 0.9 s later),
+  so the line never showed; on the RTX the reply wins and it passed. For a player the same fact goes stale the other
+  way: a code scanned in the Lobby or the countdown and Join pressed once the race is on showed no line. The phone now
+  goes by the first `RoomState` that carries its seat after a Join (`seatedIn`, `seatedAt`), and the 12 s count from
+  there. `drop-in.test.mjs` holds both: a tap at once, and a Join card left open since the Lobby.
+- **A slow host seats a newcomer quickly.** On that SwiftShader host (1 to 2 frames a second with two tiles) the
+  phone was seated and showed the line 0.6 to 0.9 s after the tap and the TV logged its call 0.5 to 0.9 s after it.
+  Nothing in the game waited for the renderer; no deadline was changed.
+- **Help was dead on an upright phone mid-race.** `showTutorial` waits for the turn-sideways card to be put away, and
+  since d100a689 that card is a line with no button while a round runs. Help now answers while a round runs.
+  `drop-in.test.mjs` taps it; `c10-practice` (GPU lane only) passed once on eris with `JJ_CHROMIUM_GPU=1` after the fix
+  and failed at :285 before it.
+- **The full-screen prompt had been drawn under the players tray**, in both orientations, for as long as the tray has
+  listed the phone's own player on the driving screen. C02b never saw it. **Trap: an overlay with `pointer-events:
+  none` is invisible to Playwright's click and to `elementFromPoint`.** A tap that lands proves nothing about what is
+  drawn there: compare the rectangles of whatever is painted above (`.hub-tray` is z 8), and look at the capture. The
+  lone tray now steps aside for the prompt; a device carrying several players is br-6p3z.1.
+- **Trap: the Join card offers one of fifty names and Davo is one.** A journey that seats "Davo" and then finds the
+  newcomer by the offered name fails one run in fifty a newcomer (the room calls the second one "Davo #2"): a 10 s
+  timeout on the TV's arrival, seen twice in four runs here and reproduced by typing Davo. Find seats by number.
+- **Trap: two short-lived facts on two screens, waited for one after the other.** The TV's call stays 4.5 s and the
+  phone's line 12 s; under SwiftShader the journey's two waits on the TV took 6 to 9 s between them. Wait for both at once (`Promise.all`).
+- **Running an uncommitted web change on eris:** `rsync` the clone (no `target`, `.git`, `node_modules`, `web/dist*`,
+  `docs`, `spikes`: 450 MB) to `~/Work/runs/<you>/src`, symlink both `node_modules`, `tar` the changed files over one
+  `ssh`, set `JJ_SERVER_BIN` to the clone's `target/debug/jj-server`. Build the WASM in the clone through `eris.sh`
+  first and copy the four `pkg` directories across. `taskset -c 0-3 node --test ...` stands in for a busy slot.
+  `scripts/ci-status.sh --wait` returns at the first failed lane, not when the run ends: read the jobs again.
+

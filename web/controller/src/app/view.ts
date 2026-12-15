@@ -87,9 +87,12 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
   let sticks: { drive: StickHandle; action: StickHandle } | null = null;
   let tutorial: Tutorial | null = null;
   let tutorialOffered = false;
-  // Orientation is the first choice; coaching starts once it is settled, without opening a hidden menu.
+  // Orientation is the first choice; coaching starts once it is settled, without opening a hidden menu. While a round
+  // runs "Turn sideways" is one line with nothing to press (br-654o.4, controller.css), so it settles nothing and Help
+  // answers over it: gated on it, Help did nothing for an upright phone that joined mid-round, all round, every round.
   const showTutorial = (from = 0) => {
-    if (!app.querySelector('[data-overlay=rotate]')) tutorial?.show(from);
+    const lineOnly = session.roomPhase === 'Racing' || session.roomPhase === 'Countdown';
+    if (lineOnly || !app.querySelector('[data-overlay=rotate]')) tutorial?.show(from);
   };
   let firstPerson = false;
   let shown: string | null = null;
@@ -1065,12 +1068,12 @@ function roundBanner(app: HTMLElement, session: Session, controls: 'dual' | 'cla
 }
 
 /** br-654o.4: a newcomer who came in through the Join card (`session.claimedAt`; a reload or a resume did not) and
- *  landed in a running round reads "You're in" with the one thing to do, for DROP_IN_SHOWN_MS or until the first push
- *  of a stick. */
+ *  was seated in a running round (`session.seatedIn`, the host's word with the seat) reads "You're in" with the one
+ *  thing to do, for DROP_IN_SHOWN_MS from the moment they were seated or until the first push of a stick. */
 let dropInDrove = false;
 const DROP_IN_SHOWN_MS = 12_000;
 function dropInShows(session: Session): boolean {
-  return session.claimedAt !== null && session.claimedIn === 'Racing' && !dropInDrove && !!session.you && performance.now() - session.claimedAt < DROP_IN_SHOWN_MS;
+  return session.claimedAt !== null && session.seatedIn === 'Racing' && session.seatedAt !== null && !dropInDrove && !!session.you && performance.now() - session.seatedAt < DROP_IN_SHOWN_MS;
 }
 /** The one thing that makes the car go, in the player's own controls. */
 const goHow = (controls: 'dual' | 'classic' | 'buttons'): string => (controls === 'buttons' ? 'Hold Gas' : controls === 'dual' ? 'Left stick up' : 'Stick up');

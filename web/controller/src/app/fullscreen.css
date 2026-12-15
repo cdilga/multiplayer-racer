@@ -14,3 +14,8 @@
 /* Owner playtest 1: a sheet over the sticks (settings has its own full-screen switch, cars, the scanner) hides the prompt,
    which sat over the sheet's controls; it comes back when the sheet closes and you're driving again. */
 :root:has([data-overlay=settings], [data-overlay=cars], [data-overlay=scan]) .fs-prompt { display: none; }
+/* The players tray (sources.css, drawn above this and taking no touches) sits in the same place: a lost full screen
+   mid-race showed a sliver of the prompt behind "#1 You", though a tap there still went back in (found 2026-12-16 by
+   looking at C02b's own capture; so since the tray listed the phone's own player on the driving screen). As for the
+   coaching card (br-nbn2): a tray of just this device steps aside while the prompt is up. */
+body:has(.fs-prompt) .hub-tray:not(:has(.hub-row + .hub-row)) { display: none; }

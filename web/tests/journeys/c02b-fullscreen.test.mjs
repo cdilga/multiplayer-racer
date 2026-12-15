@@ -120,16 +120,20 @@ test('C02b: the full-screen toggle (tools and settings) enters and leaves and fo
   await page.evaluate(() => document.exitFullscreen()); // not the page's own toggle: a gesture or the browser's control
   await wait(page, () => window.__jjFullscreen.inspect().prompt === true);
   await shot(page, 'phone-915x412-race-fullscreen-lost');
-  // The prompt sits off the stick bases, and the drive stick drives with it showing.
+  // The prompt sits off the stick bases, and the drive stick drives with it showing. It is seen: the players tray (drawn
+  // above it, taking no touches, so a tap proves nothing) and the turn-sideways line are not over it. Until 2026-12-16
+  // the tray was: this capture showed "#1 You" where the prompt should be.
   const geo = await page.evaluate(() => {
     const r = (e) => e.getBoundingClientRect();
     const p = r(document.querySelector('[data-overlay=fs-prompt]'));
     const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     const bases = [...document.querySelectorAll('.zone .base')].map(r);
     const zone = r(document.querySelector('.zone.drive'));
-    return { onBase: bases.some((b) => hit(p, b)), zone: { x: zone.left + zone.width * 0.4, y: zone.top + zone.height * 0.5 } };
+    const over = [...document.querySelectorAll('.hub-tray, [data-overlay=rotate]')].filter((e) => e.getClientRects().length > 0 && hit(r(e), p)).map((e) => e.className);
+    return { onBase: bases.some((b) => hit(p, b)), over, zone: { x: zone.left + zone.width * 0.4, y: zone.top + zone.height * 0.5 } };
   });
   assert.equal(geo.onBase, false, 'the prompt covers a stick');
+  assert.deepEqual(geo.over, [], 'nothing is drawn over the prompt');
   await page.mouse.move(geo.zone.x, geo.zone.y);
   await page.mouse.down();
   await page.mouse.move(geo.zone.x + 40, geo.zone.y - 40, { steps: 4 });
@@ -157,15 +161,51 @@ test('C02b: the full-screen toggle (tools and settings) enters and leaves and fo
   await wait(page, () => window.__jjFullscreen.inspect().prompt === false);
   assert.equal(await page.evaluate(() => !!document.fullscreenElement), false);
 
-  // Portrait: the prompt fits the upright layout too.
+  // Portrait: the prompt fits the upright layout too. An upright phone in a running round has free sticks and nothing
+  // to put away (br-654o.4): "Turn sideways" is one line under the sticks that takes no touches, and the Lobby card's
+  // "Play upright anyway" is not shown, so nothing is pressed here (this journey pressed it until then). Held instead:
+  // with that line up the full-screen button takes a real tap, a lost full screen prompts, the prompt and the line sit
+  // off both stick bases, nothing is drawn over the prompt, the stick drives under them, and one tap goes back in.
   await page.setViewportSize({ width: 412, height: 915 });
-  await page.waitForTimeout(400);
-  if (await page.locator('[data-act=upright]').count()) await page.locator('[data-act=upright]').click();
+  await wait(page, () => !!document.querySelector('[data-overlay=rotate]'), undefined, 5_000);
+  assert.equal(await page.locator('[data-act=upright]').isVisible(), false, 'nothing to put away on an upright phone mid-race');
   await page.locator('.tools [data-act=fullscreen]').click();
   await wait(page, () => !!document.fullscreenElement);
   await page.evaluate(() => document.exitFullscreen());
   await wait(page, () => window.__jjFullscreen.inspect().prompt === true);
   await shot(page, 'phone-412x915-race-fullscreen-lost');
+  const up = await page.evaluate(() => {
+    const r = (e) => e.getBoundingClientRect();
+    const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const p = r(document.querySelector('[data-overlay=fs-prompt]'));
+    const line = r(document.querySelector('[data-overlay=rotate]'));
+    const bases = [...document.querySelectorAll('.zone .base')].map(r);
+    const zoneEl = document.querySelector('.zone.drive');
+    const zone = r(zoneEl);
+    const at = { x: zone.left + zone.width * 0.4, y: zone.top + zone.height * 0.5 };
+    return {
+      promptOnBase: bases.some((b) => hit(p, b)),
+      lineOnBase: bases.some((b) => hit(line, b)),
+      overPrompt: [...document.querySelectorAll('.hub-tray, [data-overlay=rotate]')].filter((e) => e.getClientRects().length > 0 && hit(r(e), p)).map((e) => e.className),
+      inView: p.top >= 0 && p.left >= 0 && p.right <= innerWidth && p.bottom <= innerHeight,
+      free: zoneEl.contains(document.elementFromPoint(at.x, at.y)),
+      at,
+    };
+  });
+  assert.deepEqual(
+    { promptOnBase: up.promptOnBase, lineOnBase: up.lineOnBase, overPrompt: up.overPrompt, inView: up.inView, free: up.free },
+    { promptOnBase: false, lineOnBase: false, overPrompt: [], inView: true, free: true },
+    'upright mid-race: the prompt and the turn-sideways line cover no stick, and nothing is drawn over the prompt',
+  );
+  await page.mouse.move(up.at.x, up.at.y);
+  await page.mouse.down();
+  await page.mouse.move(up.at.x + 40, up.at.y - 40, { steps: 4 });
+  const driveUp = await page.evaluate(() => window.__jjController.inspect().sticks.drive);
+  assert.ok(driveUp.touch && (Math.abs(driveUp.x) > 0.1 || Math.abs(driveUp.y) > 0.1), `upright, the stick drives under the prompt: ${JSON.stringify(driveUp)}`);
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Back to full screen' }).click();
+  await wait(page, () => !!document.fullscreenElement);
+  await wait(page, () => window.__jjFullscreen.inspect().prompt === false);
   assert.deepEqual(page.errors, []);
 });
 
