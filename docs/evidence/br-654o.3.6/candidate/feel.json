@@ -1,0 +1,2685 @@
+{
+  "format": "jj-feel.v1",
+  "misses": [
+    {
+      "car": "postie-bike",
+      "from": "Burnout 3: a glancing wall scrapes and keeps the speed",
+      "max": null,
+      "metric": "brush.wall20.lowestShare",
+      "min": 0.8,
+      "value": 0.0
+    }
+  ],
+  "thumb": {
+    "backOnDeg": 7.0,
+    "basePx": 130,
+    "bendRadiusM": 60.0,
+    "fullStickDeg": 25.0,
+    "fullStickS": 0.3,
+    "handMs": 90,
+    "handPerS": 12.0,
+    "inputAgeMs": 36,
+    "liftDeg": 14.0,
+    "lookMinM": 10.0,
+    "lookS": 0.6,
+    "preset": "gentle",
+    "presets": {
+      "direct": {
+        "deadzone": 0.03,
+        "gamma": 1.0
+      },
+      "gentle": {
+        "deadzone": 0.08,
+        "gamma": 1.2
+      }
+    },
+    "reactionMs": 200,
+    "restOffset": 0.05,
+    "seeds": 6,
+    "swingDeg": 4.0,
+    "throwShare": 0.42,
+    "tremor": 0.05
+  },
+  "tickHz": 120,
+  "vehicles": [
+    {
+      "boostMps": 59.33,
+      "brush": {
+        "rail10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -2.02,
+          "keptAt1S": 1.11,
+          "lowestShare": 0.98,
+          "minUpY": 1.0,
+          "wall": false,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 140.09
+        },
+        "rail20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -0.17,
+          "keptAt1S": 0.69,
+          "lowestShare": 0.5,
+          "minUpY": 1.0,
+          "wall": false,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 141.52
+        },
+        "wall10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -31.19,
+          "keptAt1S": 1.09,
+          "lowestShare": 0.9,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 274.75
+        },
+        "wall20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -3.3,
+          "keptAt1S": 1.1,
+          "lowestShare": 0.95,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 208.08
+        },
+        "wall45": {
+          "angleDeg": 45.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -15.84,
+          "keptAt1S": 0.92,
+          "lowestShare": 0.71,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 362.09
+        }
+      },
+      "car": "cruz-missile",
+      "carry": {
+        "r100": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 59.33,
+            "lowMps": 57.79,
+            "offM": 2.44
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 59.33,
+            "lowMps": 44.49,
+            "offM": 1.08
+          },
+          "slide": {
+            "at": "boost",
+            "entryMps": 59.33,
+            "lowMps": 59.97,
+            "offM": 5.95
+          }
+        },
+        "r25": {
+          "flat": {
+            "at": "top",
+            "entryMps": 50.55,
+            "lowMps": 50.51,
+            "offM": 5.85
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 59.33,
+            "lowMps": 55.04,
+            "offM": 4.68
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 30.0,
+            "lowMps": 28.92,
+            "offM": 5.81
+          }
+        },
+        "r50": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 59.33,
+            "lowMps": 60.58,
+            "offM": 4.62
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 59.33,
+            "lowMps": 51.5,
+            "offM": 1.77
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 46.0,
+            "lowMps": 43.16,
+            "offM": 5.81
+          }
+        }
+      },
+      "flip": {
+        "drivingS": 4.03,
+        "uprightS": 3.34
+      },
+      "landing": {
+        "crooked": {
+          "airS": 1.63,
+          "bounces": 0,
+          "keptAt1S": 1.08,
+          "landed": true,
+          "lineOffDeg": 24.42,
+          "minUpY": 0.88,
+          "settleS": 0.38,
+          "slipMaxDeg": 26.39
+        },
+        "neutral": {
+          "airS": 1.48,
+          "bounces": 0,
+          "keptAt1S": 1.3,
+          "landed": true,
+          "lineOffDeg": 0.14,
+          "minUpY": 1.0,
+          "settleS": 0.04,
+          "slipMaxDeg": 0.12
+        },
+        "pinned": {
+          "airS": 1.62,
+          "bounces": 0,
+          "keptAt1S": 1.33,
+          "landed": true,
+          "lineOffDeg": 10.4,
+          "minUpY": 0.88,
+          "settleS": 0.31,
+          "slipMaxDeg": 11.95
+        }
+      },
+      "launch": {
+        "at1SMps": 10.82,
+        "to20S": 1.99
+      },
+      "road": {
+        "bend": {
+          "fromM": 824,
+          "radiusM": 51.35,
+          "straightM": 825.0,
+          "turnDeg": 72.67
+        },
+        "botS": 9.76,
+        "lots": {
+          "arriveMps": 19.09,
+          "halfM": 6.0,
+          "lostS": 2.61,
+          "lowestMps": 18.97,
+          "of": 3,
+          "offMaxM": 0.84,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 12.37,
+          "slipMaxDeg": 2.04,
+          "slowedFromM": 255.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomer": {
+          "arriveMps": 25.15,
+          "halfM": 6.0,
+          "lostS": 1.44,
+          "lowestMps": 17.25,
+          "of": 3,
+          "offMaxM": 1.46,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.2,
+          "slipMaxDeg": 2.56,
+          "slowedFromM": 255.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomerLevel": "some",
+        "off": {
+          "arriveMps": 48.33,
+          "halfM": 6.0,
+          "lostS": 6.42,
+          "lowestMps": 0.0,
+          "of": 3,
+          "offMaxM": 8.7,
+          "overEdgeM": 2.7,
+          "putBack": 0,
+          "rail": 3,
+          "seconds": 16.18,
+          "slipMaxDeg": 69.25,
+          "slowedFromM": null,
+          "stopped": 1,
+          "through": 3
+        },
+        "some": {
+          "arriveMps": 25.15,
+          "halfM": 6.0,
+          "lostS": 1.44,
+          "lowestMps": 17.25,
+          "of": 3,
+          "offMaxM": 1.46,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.2,
+          "slipMaxDeg": 2.56,
+          "slowedFromM": 255.0,
+          "stopped": 0,
+          "through": 3
+        }
+      },
+      "sideways": {
+        "kept": 0.08,
+        "minUpY": 1.0,
+        "straightS": 0.89
+      },
+      "slide": {
+        "catchHeldOvershootDeg": 0.0,
+        "catchOvershootDeg": 0.0,
+        "catchS": 0.21,
+        "entryS": 0.41,
+        "exitS": 0.37,
+        "keptIn1S": 0.81,
+        "minUpY": 1.0,
+        "peakSlipDeg": 26.96,
+        "slideState": 1.0,
+        "turnedDegIn1S": 165.8
+      },
+      "spin": {
+        "backAt18MpsS": 2.03,
+        "drivingAgainS": 0.98,
+        "entryMps": 15.57,
+        "hit": true,
+        "lowestMps": -13.22,
+        "minUpY": 1.0,
+        "spunDeg": 403.23
+      },
+      "stuck": {
+        "freeS": 2.45
+      },
+      "thumb": {
+        "bend": {
+          "exitSwings": 2.0,
+          "lowestMps": 37.62,
+          "of": 6,
+          "offMaxM": 7.52,
+          "slipMaxDeg": 2.41,
+          "swings": 4.0,
+          "through": 6
+        },
+        "straight": {
+          "offMaxM": 0.87,
+          "offRmsM": 0.55,
+          "slipMaxDeg": 0.12,
+          "stickFlips": 0.0,
+          "swings": 0.0
+        }
+      },
+      "topMps": 50.55,
+      "turn": {
+        "10": {
+          "halfStick": 0.48,
+          "halfThumbDegS": 31.87,
+          "halfThumbShare": 0.37,
+          "kept": 1.02,
+          "lateralG": 1.6,
+          "minUpY": 1.0,
+          "peakDegS": 85.56,
+          "quarterStick": 0.24,
+          "radiusM": 7.14,
+          "slipMaxDeg": 10.02,
+          "speedMps": 10.5,
+          "stickFor90": 0.95,
+          "t90S": 0.14,
+          "threeQuarterStick": 0.73,
+          "thumbFor90": 0.95,
+          "yawDegS": 85.44
+        },
+        "20": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 46.84,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 4.46,
+          "minUpY": 1.0,
+          "peakDegS": 123.96,
+          "quarterStick": 0.24,
+          "radiusM": 9.44,
+          "slipMaxDeg": 7.08,
+          "speedMps": 20.27,
+          "stickFor90": 0.95,
+          "t90S": 0.17,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 123.75
+        },
+        "30": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 53.95,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 7.54,
+          "minUpY": 1.0,
+          "peakDegS": 141.39,
+          "quarterStick": 0.24,
+          "radiusM": 12.2,
+          "slipMaxDeg": 5.08,
+          "speedMps": 30.03,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 141.17
+        },
+        "boost": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 49.17,
+          "halfThumbShare": 0.39,
+          "kept": 1.03,
+          "lateralG": 13.48,
+          "minUpY": 1.0,
+          "peakDegS": 127.0,
+          "quarterStick": 0.25,
+          "radiusM": 27.6,
+          "slipMaxDeg": 1.75,
+          "speedMps": 59.89,
+          "stickFor90": 0.95,
+          "t90S": 0.16,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 126.48
+        },
+        "top": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 49.21,
+          "halfThumbShare": 0.39,
+          "kept": 1.01,
+          "lateralG": 11.39,
+          "minUpY": 1.0,
+          "peakDegS": 127.29,
+          "quarterStick": 0.25,
+          "radiusM": 22.86,
+          "slipMaxDeg": 2.3,
+          "speedMps": 50.5,
+          "stickFor90": 0.95,
+          "t90S": 0.16,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 126.78
+        }
+      }
+    },
+    {
+      "boostMps": 54.83,
+      "brush": {
+        "rail10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -0.09,
+          "keptAt1S": 1.09,
+          "lowestShare": 0.98,
+          "minUpY": 1.0,
+          "wall": false,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 101.11
+        },
+        "rail20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -0.02,
+          "keptAt1S": 1.06,
+          "lowestShare": 0.96,
+          "minUpY": 1.0,
+          "wall": false,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 137.51
+        },
+        "wall10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -11.94,
+          "keptAt1S": 1.13,
+          "lowestShare": 0.96,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 155.87
+        },
+        "wall20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -1.95,
+          "keptAt1S": 1.09,
+          "lowestShare": 0.95,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 179.18
+        },
+        "wall45": {
+          "angleDeg": 45.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -17.08,
+          "keptAt1S": 0.93,
+          "lowestShare": 0.72,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 315.45
+        }
+      },
+      "car": "tradie-ute",
+      "carry": {
+        "r100": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 54.83,
+            "lowMps": 51.51,
+            "offM": 2.11
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 54.83,
+            "lowMps": 35.56,
+            "offM": 0.93
+          },
+          "slide": {
+            "at": "top",
+            "entryMps": 47.08,
+            "lowMps": 45.42,
+            "offM": 4.38
+          }
+        },
+        "r25": {
+          "flat": {
+            "at": null,
+            "entryMps": 46.0,
+            "lowMps": 45.01,
+            "offM": 5.25
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 54.83,
+            "lowMps": 48.89,
+            "offM": 5.1
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 28.0,
+            "lowMps": 25.62,
+            "offM": 5.77
+          }
+        },
+        "r50": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 54.83,
+            "lowMps": 54.55,
+            "offM": 4.02
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 54.83,
+            "lowMps": 44.4,
+            "offM": 1.8
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 34.0,
+            "lowMps": 32.68,
+            "offM": 5.8
+          }
+        }
+      },
+      "flip": {
+        "drivingS": 4.24,
+        "uprightS": 3.03
+      },
+      "landing": {
+        "crooked": {
+          "airS": 1.74,
+          "bounces": 0,
+          "keptAt1S": 1.6,
+          "landed": true,
+          "lineOffDeg": 5.51,
+          "minUpY": 0.95,
+          "settleS": 0.25,
+          "slipMaxDeg": 4.2
+        },
+        "neutral": {
+          "airS": 1.46,
+          "bounces": 0,
+          "keptAt1S": 1.3,
+          "landed": true,
+          "lineOffDeg": 0.0,
+          "minUpY": 1.0,
+          "settleS": 0.11,
+          "slipMaxDeg": 0.0
+        },
+        "pinned": {
+          "airS": 1.75,
+          "bounces": 0,
+          "keptAt1S": 1.61,
+          "landed": true,
+          "lineOffDeg": 6.2,
+          "minUpY": 0.95,
+          "settleS": 0.24,
+          "slipMaxDeg": 7.81
+        }
+      },
+      "launch": {
+        "at1SMps": 11.0,
+        "to20S": 1.99
+      },
+      "road": {
+        "bend": {
+          "fromM": 824,
+          "radiusM": 51.35,
+          "straightM": 825.0,
+          "turnDeg": 72.67
+        },
+        "botS": 10.75,
+        "lots": {
+          "arriveMps": 19.16,
+          "halfM": 6.0,
+          "lostS": 1.66,
+          "lowestMps": 18.97,
+          "of": 3,
+          "offMaxM": 0.7,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 12.41,
+          "slipMaxDeg": 1.95,
+          "slowedFromM": 222.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomer": {
+          "arriveMps": 25.16,
+          "halfM": 6.0,
+          "lostS": 0.33,
+          "lowestMps": 18.12,
+          "of": 3,
+          "offMaxM": 1.27,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.08,
+          "slipMaxDeg": 2.42,
+          "slowedFromM": 222.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomerLevel": "some",
+        "off": {
+          "arriveMps": 45.03,
+          "halfM": 6.0,
+          "lostS": 3.75,
+          "lowestMps": 23.84,
+          "of": 3,
+          "offMaxM": 8.32,
+          "overEdgeM": 2.32,
+          "putBack": 0,
+          "rail": 2,
+          "seconds": 14.5,
+          "slipMaxDeg": 7.43,
+          "slowedFromM": null,
+          "stopped": 0,
+          "through": 3
+        },
+        "some": {
+          "arriveMps": 25.16,
+          "halfM": 6.0,
+          "lostS": 0.33,
+          "lowestMps": 18.12,
+          "of": 3,
+          "offMaxM": 1.27,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.08,
+          "slipMaxDeg": 2.42,
+          "slowedFromM": 222.0,
+          "stopped": 0,
+          "through": 3
+        }
+      },
+      "sideways": {
+        "kept": 0.08,
+        "minUpY": 1.0,
+        "straightS": 1.71
+      },
+      "slide": {
+        "catchHeldOvershootDeg": 0.0,
+        "catchOvershootDeg": 0.0,
+        "catchS": 0.25,
+        "entryS": 0.37,
+        "exitS": 0.43,
+        "keptIn1S": 0.78,
+        "minUpY": 1.0,
+        "peakSlipDeg": 30.7,
+        "slideState": 1.0,
+        "turnedDegIn1S": 94.67
+      },
+      "spin": {
+        "backAt18MpsS": 2.13,
+        "drivingAgainS": 1.0,
+        "entryMps": 14.97,
+        "hit": true,
+        "lowestMps": -12.4,
+        "minUpY": 1.0,
+        "spunDeg": 383.26
+      },
+      "stuck": {
+        "freeS": 2.68
+      },
+      "thumb": {
+        "bend": {
+          "exitSwings": 4.0,
+          "lowestMps": 21.01,
+          "of": 6,
+          "offMaxM": 5.97,
+          "slipMaxDeg": 6.29,
+          "swings": 6.0,
+          "through": 6
+        },
+        "straight": {
+          "offMaxM": 0.67,
+          "offRmsM": 0.4,
+          "slipMaxDeg": 0.09,
+          "stickFlips": 0.0,
+          "swings": 0.0
+        }
+      },
+      "topMps": 47.08,
+      "turn": {
+        "10": {
+          "halfStick": 0.48,
+          "halfThumbDegS": 27.36,
+          "halfThumbShare": 0.38,
+          "kept": 1.02,
+          "lateralG": 1.36,
+          "minUpY": 1.0,
+          "peakDegS": 73.03,
+          "quarterStick": 0.24,
+          "radiusM": 8.28,
+          "slipMaxDeg": 8.7,
+          "speedMps": 10.45,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.73,
+          "thumbFor90": 0.95,
+          "yawDegS": 72.96
+        },
+        "20": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 41.25,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 3.9,
+          "minUpY": 1.0,
+          "peakDegS": 108.74,
+          "quarterStick": 0.24,
+          "radiusM": 10.66,
+          "slipMaxDeg": 6.29,
+          "speedMps": 20.16,
+          "stickFor90": 0.95,
+          "t90S": 0.21,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 108.61
+        },
+        "30": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 39.99,
+          "halfThumbShare": 0.39,
+          "kept": 1.0,
+          "lateralG": 5.51,
+          "minUpY": 1.0,
+          "peakDegS": 103.78,
+          "quarterStick": 0.25,
+          "radiusM": 16.45,
+          "slipMaxDeg": 3.78,
+          "speedMps": 29.88,
+          "stickFor90": 0.95,
+          "t90S": 0.2,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 103.75
+        },
+        "boost": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 40.37,
+          "halfThumbShare": 0.39,
+          "kept": 1.03,
+          "lateralG": 10.2,
+          "minUpY": 1.0,
+          "peakDegS": 104.31,
+          "quarterStick": 0.25,
+          "radiusM": 30.84,
+          "slipMaxDeg": 1.63,
+          "speedMps": 55.22,
+          "stickFor90": 0.95,
+          "t90S": 0.19,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 103.81
+        },
+        "top": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 40.46,
+          "halfThumbShare": 0.39,
+          "kept": 1.01,
+          "lateralG": 8.71,
+          "minUpY": 1.0,
+          "peakDegS": 104.65,
+          "quarterStick": 0.25,
+          "radiusM": 25.86,
+          "slipMaxDeg": 2.09,
+          "speedMps": 47.02,
+          "stickFor90": 0.95,
+          "t90S": 0.19,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 104.18
+        }
+      }
+    },
+    {
+      "boostMps": 65.22,
+      "brush": {
+        "rail10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -11.69,
+          "keptAt1S": 1.13,
+          "lowestShare": 0.94,
+          "minUpY": 1.0,
+          "wall": false,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 168.77
+        },
+        "rail20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -20.28,
+          "keptAt1S": 1.12,
+          "lowestShare": 0.92,
+          "minUpY": 1.0,
+          "wall": false,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 230.53
+        },
+        "wall10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -11.27,
+          "keptAt1S": 1.1,
+          "lowestShare": 0.99,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 144.73
+        },
+        "wall20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -5.97,
+          "keptAt1S": 1.12,
+          "lowestShare": 0.95,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 199.55
+        },
+        "wall45": {
+          "angleDeg": 45.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -11.27,
+          "keptAt1S": 0.87,
+          "lowestShare": 0.7,
+          "minUpY": 0.99,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 377.0
+        }
+      },
+      "car": "hawk-dash",
+      "carry": {
+        "r100": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 65.22,
+            "lowMps": 65.07,
+            "offM": 2.6
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 65.22,
+            "lowMps": 51.2,
+            "offM": 1.61
+          },
+          "slide": {
+            "at": "top",
+            "entryMps": 56.51,
+            "lowMps": 54.84,
+            "offM": 5.03
+          }
+        },
+        "r25": {
+          "flat": {
+            "at": null,
+            "entryMps": 54.0,
+            "lowMps": 53.05,
+            "offM": 5.36
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 65.22,
+            "lowMps": 61.06,
+            "offM": 5.65
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 26.0,
+            "lowMps": 24.87,
+            "offM": 5.58
+          }
+        },
+        "r50": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 65.22,
+            "lowMps": 66.4,
+            "offM": 4.87
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 65.22,
+            "lowMps": 57.74,
+            "offM": 2.21
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 34.0,
+            "lowMps": 33.38,
+            "offM": 5.59
+          }
+        }
+      },
+      "flip": {
+        "drivingS": 5.0,
+        "uprightS": 4.0
+      },
+      "landing": {
+        "crooked": {
+          "airS": 1.77,
+          "bounces": 0,
+          "keptAt1S": 1.52,
+          "landed": true,
+          "lineOffDeg": 9.75,
+          "minUpY": 0.94,
+          "settleS": 0.23,
+          "slipMaxDeg": 12.9
+        },
+        "neutral": {
+          "airS": 1.48,
+          "bounces": 0,
+          "keptAt1S": 1.3,
+          "landed": true,
+          "lineOffDeg": 0.0,
+          "minUpY": 1.0,
+          "settleS": 0.06,
+          "slipMaxDeg": 0.0
+        },
+        "pinned": {
+          "airS": 1.78,
+          "bounces": 0,
+          "keptAt1S": 1.55,
+          "landed": true,
+          "lineOffDeg": 3.67,
+          "minUpY": 0.95,
+          "settleS": 0.23,
+          "slipMaxDeg": 1.69
+        }
+      },
+      "launch": {
+        "at1SMps": 10.97,
+        "to20S": 1.95
+      },
+      "road": {
+        "bend": {
+          "fromM": 824,
+          "radiusM": 51.35,
+          "straightM": 825.0,
+          "turnDeg": 72.67
+        },
+        "botS": 9.53,
+        "lots": {
+          "arriveMps": 19.16,
+          "halfM": 6.0,
+          "lostS": 2.84,
+          "lowestMps": 18.97,
+          "of": 3,
+          "offMaxM": 0.82,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 12.37,
+          "slipMaxDeg": 2.07,
+          "slowedFromM": 312.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomer": {
+          "arriveMps": 25.18,
+          "halfM": 6.0,
+          "lostS": 1.64,
+          "lowestMps": 17.56,
+          "of": 3,
+          "offMaxM": 1.4,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.17,
+          "slipMaxDeg": 2.77,
+          "slowedFromM": 309.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomerLevel": "some",
+        "off": {
+          "arriveMps": 53.04,
+          "halfM": 6.0,
+          "lostS": null,
+          "lowestMps": 0.0,
+          "of": 3,
+          "offMaxM": 11.59,
+          "overEdgeM": 5.59,
+          "putBack": 1,
+          "rail": 3,
+          "seconds": null,
+          "slipMaxDeg": 179.58,
+          "slowedFromM": null,
+          "stopped": 1,
+          "through": 2
+        },
+        "some": {
+          "arriveMps": 25.18,
+          "halfM": 6.0,
+          "lostS": 1.64,
+          "lowestMps": 17.56,
+          "of": 3,
+          "offMaxM": 1.4,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.17,
+          "slipMaxDeg": 2.77,
+          "slowedFromM": 309.0,
+          "stopped": 0,
+          "through": 3
+        }
+      },
+      "sideways": {
+        "kept": 0.08,
+        "minUpY": 1.0,
+        "straightS": 1.07
+      },
+      "slide": {
+        "catchHeldOvershootDeg": 0.0,
+        "catchOvershootDeg": 0.0,
+        "catchS": 0.23,
+        "entryS": 0.46,
+        "exitS": 0.39,
+        "keptIn1S": 0.82,
+        "minUpY": 1.0,
+        "peakSlipDeg": 27.11,
+        "slideState": 1.0,
+        "turnedDegIn1S": 155.27
+      },
+      "spin": {
+        "backAt18MpsS": 1.96,
+        "drivingAgainS": 0.98,
+        "entryMps": 16.07,
+        "hit": true,
+        "lowestMps": -13.68,
+        "minUpY": 1.0,
+        "spunDeg": 405.54
+      },
+      "stuck": {
+        "freeS": 2.61
+      },
+      "thumb": {
+        "bend": {
+          "exitSwings": 2.0,
+          "lowestMps": 37.23,
+          "of": 6,
+          "offMaxM": 9.14,
+          "slipMaxDeg": 2.71,
+          "swings": 4.0,
+          "through": 6
+        },
+        "straight": {
+          "offMaxM": 0.97,
+          "offRmsM": 0.58,
+          "slipMaxDeg": 0.11,
+          "stickFlips": 0.0,
+          "swings": 0.0
+        }
+      },
+      "topMps": 56.51,
+      "turn": {
+        "10": {
+          "halfStick": 0.48,
+          "halfThumbDegS": 29.22,
+          "halfThumbShare": 0.37,
+          "kept": 1.02,
+          "lateralG": 1.46,
+          "minUpY": 1.0,
+          "peakDegS": 78.14,
+          "quarterStick": 0.24,
+          "radiusM": 7.82,
+          "slipMaxDeg": 9.73,
+          "speedMps": 10.52,
+          "stickFor90": 0.95,
+          "t90S": 0.15,
+          "threeQuarterStick": 0.73,
+          "thumbFor90": 0.95,
+          "yawDegS": 78.05
+        },
+        "20": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 43.69,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 4.16,
+          "minUpY": 1.0,
+          "peakDegS": 115.28,
+          "quarterStick": 0.24,
+          "radiusM": 10.15,
+          "slipMaxDeg": 7.02,
+          "speedMps": 20.3,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 115.11
+        },
+        "30": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 52.62,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 7.35,
+          "minUpY": 1.0,
+          "peakDegS": 137.48,
+          "quarterStick": 0.24,
+          "radiusM": 12.57,
+          "slipMaxDeg": 5.29,
+          "speedMps": 30.08,
+          "stickFor90": 0.95,
+          "t90S": 0.2,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 137.3
+        },
+        "boost": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 49.19,
+          "halfThumbShare": 0.39,
+          "kept": 1.03,
+          "lateralG": 14.81,
+          "minUpY": 1.0,
+          "peakDegS": 127.11,
+          "quarterStick": 0.25,
+          "radiusM": 30.29,
+          "slipMaxDeg": 1.65,
+          "speedMps": 65.81,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 126.48
+        },
+        "top": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 49.24,
+          "halfThumbShare": 0.39,
+          "kept": 1.01,
+          "lateralG": 12.73,
+          "minUpY": 1.0,
+          "peakDegS": 127.39,
+          "quarterStick": 0.25,
+          "radiusM": 25.54,
+          "slipMaxDeg": 2.13,
+          "speedMps": 56.45,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 126.75
+        }
+      }
+    },
+    {
+      "boostMps": 65.22,
+      "brush": {
+        "rail10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -16.92,
+          "keptAt1S": 1.1,
+          "lowestShare": 0.9,
+          "minUpY": 1.0,
+          "wall": false,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 190.64
+        },
+        "rail20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -30.3,
+          "keptAt1S": 1.08,
+          "lowestShare": 0.88,
+          "minUpY": 1.0,
+          "wall": false,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 267.56
+        },
+        "wall10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -9.23,
+          "keptAt1S": 0.97,
+          "lowestShare": 0.94,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 206.09
+        },
+        "wall20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -6.68,
+          "keptAt1S": 1.12,
+          "lowestShare": 0.95,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 203.51
+        },
+        "wall45": {
+          "angleDeg": 45.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -6.56,
+          "keptAt1S": 0.9,
+          "lowestShare": 0.71,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 395.82
+        }
+      },
+      "car": "lion-president",
+      "carry": {
+        "r100": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 65.22,
+            "lowMps": 65.07,
+            "offM": 2.62
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 65.22,
+            "lowMps": 51.14,
+            "offM": 1.61
+          },
+          "slide": {
+            "at": "top",
+            "entryMps": 56.51,
+            "lowMps": 55.01,
+            "offM": 4.82
+          }
+        },
+        "r25": {
+          "flat": {
+            "at": null,
+            "entryMps": 54.0,
+            "lowMps": 53.05,
+            "offM": 5.4
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 65.22,
+            "lowMps": 61.05,
+            "offM": 5.65
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 26.0,
+            "lowMps": 24.91,
+            "offM": 5.43
+          }
+        },
+        "r50": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 65.22,
+            "lowMps": 66.4,
+            "offM": 4.91
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 65.22,
+            "lowMps": 57.73,
+            "offM": 2.24
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 34.0,
+            "lowMps": 33.37,
+            "offM": 5.71
+          }
+        }
+      },
+      "flip": {
+        "drivingS": 5.0,
+        "uprightS": 4.0
+      },
+      "landing": {
+        "crooked": {
+          "airS": 1.68,
+          "bounces": 0,
+          "keptAt1S": 1.49,
+          "landed": true,
+          "lineOffDeg": 25.12,
+          "minUpY": 0.92,
+          "settleS": 0.28,
+          "slipMaxDeg": 27.19
+        },
+        "neutral": {
+          "airS": 1.48,
+          "bounces": 0,
+          "keptAt1S": 1.3,
+          "landed": true,
+          "lineOffDeg": 0.32,
+          "minUpY": 1.0,
+          "settleS": 0.04,
+          "slipMaxDeg": 0.22
+        },
+        "pinned": {
+          "airS": 1.68,
+          "bounces": 0,
+          "keptAt1S": 1.49,
+          "landed": true,
+          "lineOffDeg": 13.56,
+          "minUpY": 0.92,
+          "settleS": 0.27,
+          "slipMaxDeg": 14.7
+        }
+      },
+      "launch": {
+        "at1SMps": 10.97,
+        "to20S": 1.95
+      },
+      "road": {
+        "bend": {
+          "fromM": 824,
+          "radiusM": 51.35,
+          "straightM": 825.0,
+          "turnDeg": 72.67
+        },
+        "botS": 9.56,
+        "lots": {
+          "arriveMps": 19.16,
+          "halfM": 6.0,
+          "lostS": 2.8,
+          "lowestMps": 18.97,
+          "of": 3,
+          "offMaxM": 0.84,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 12.36,
+          "slipMaxDeg": 2.01,
+          "slowedFromM": 312.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomer": {
+          "arriveMps": 25.17,
+          "halfM": 6.0,
+          "lostS": 1.62,
+          "lowestMps": 17.27,
+          "of": 3,
+          "offMaxM": 1.43,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.18,
+          "slipMaxDeg": 2.68,
+          "slowedFromM": 306.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomerLevel": "some",
+        "off": {
+          "arriveMps": 53.01,
+          "halfM": 6.0,
+          "lostS": 5.48,
+          "lowestMps": 0.0,
+          "of": 3,
+          "offMaxM": 8.87,
+          "overEdgeM": 2.87,
+          "putBack": 0,
+          "rail": 3,
+          "seconds": 15.04,
+          "slipMaxDeg": 179.66,
+          "slowedFromM": null,
+          "stopped": 1,
+          "through": 3
+        },
+        "some": {
+          "arriveMps": 25.17,
+          "halfM": 6.0,
+          "lostS": 1.62,
+          "lowestMps": 17.27,
+          "of": 3,
+          "offMaxM": 1.43,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.18,
+          "slipMaxDeg": 2.68,
+          "slowedFromM": 306.0,
+          "stopped": 0,
+          "through": 3
+        }
+      },
+      "sideways": {
+        "kept": 0.08,
+        "minUpY": 1.0,
+        "straightS": 1.07
+      },
+      "slide": {
+        "catchHeldOvershootDeg": 0.0,
+        "catchOvershootDeg": 0.0,
+        "catchS": 0.23,
+        "entryS": 0.46,
+        "exitS": 0.39,
+        "keptIn1S": 0.82,
+        "minUpY": 1.0,
+        "peakSlipDeg": 27.33,
+        "slideState": 1.0,
+        "turnedDegIn1S": 155.27
+      },
+      "spin": {
+        "backAt18MpsS": 1.96,
+        "drivingAgainS": 0.98,
+        "entryMps": 16.08,
+        "hit": true,
+        "lowestMps": -13.7,
+        "minUpY": 1.0,
+        "spunDeg": 405.88
+      },
+      "stuck": {
+        "freeS": 2.59
+      },
+      "thumb": {
+        "bend": {
+          "exitSwings": 2.0,
+          "lowestMps": 37.18,
+          "of": 6,
+          "offMaxM": 9.16,
+          "slipMaxDeg": 2.6,
+          "swings": 4.0,
+          "through": 6
+        },
+        "straight": {
+          "offMaxM": 0.97,
+          "offRmsM": 0.58,
+          "slipMaxDeg": 0.1,
+          "stickFlips": 0.0,
+          "swings": 0.0
+        }
+      },
+      "topMps": 56.51,
+      "turn": {
+        "10": {
+          "halfStick": 0.48,
+          "halfThumbDegS": 30.06,
+          "halfThumbShare": 0.37,
+          "kept": 1.02,
+          "lateralG": 1.5,
+          "minUpY": 1.0,
+          "peakDegS": 80.41,
+          "quarterStick": 0.24,
+          "radiusM": 7.6,
+          "slipMaxDeg": 9.71,
+          "speedMps": 10.52,
+          "stickFor90": 0.95,
+          "t90S": 0.15,
+          "threeQuarterStick": 0.73,
+          "thumbFor90": 0.95,
+          "yawDegS": 80.31
+        },
+        "20": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 44.95,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 4.28,
+          "minUpY": 1.0,
+          "peakDegS": 118.63,
+          "quarterStick": 0.24,
+          "radiusM": 9.87,
+          "slipMaxDeg": 6.99,
+          "speedMps": 20.3,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 118.46
+        },
+        "30": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 52.67,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 7.35,
+          "minUpY": 1.0,
+          "peakDegS": 137.46,
+          "quarterStick": 0.25,
+          "radiusM": 12.56,
+          "slipMaxDeg": 5.11,
+          "speedMps": 30.08,
+          "stickFor90": 0.95,
+          "t90S": 0.19,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 137.29
+        },
+        "boost": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 49.2,
+          "halfThumbShare": 0.39,
+          "kept": 1.03,
+          "lateralG": 14.81,
+          "minUpY": 1.0,
+          "peakDegS": 127.1,
+          "quarterStick": 0.25,
+          "radiusM": 30.29,
+          "slipMaxDeg": 1.57,
+          "speedMps": 65.81,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 126.47
+        },
+        "top": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 49.24,
+          "halfThumbShare": 0.39,
+          "kept": 1.01,
+          "lateralG": 12.73,
+          "minUpY": 1.0,
+          "peakDegS": 127.37,
+          "quarterStick": 0.25,
+          "radiusM": 25.54,
+          "slipMaxDeg": 2.04,
+          "speedMps": 56.45,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 126.74
+        }
+      }
+    },
+    {
+      "boostMps": 54.46,
+      "brush": {
+        "rail10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -19.01,
+          "keptAt1S": 1.03,
+          "lowestShare": 0.88,
+          "minUpY": 0.99,
+          "wall": false,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 173.57
+        },
+        "rail20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -32.18,
+          "keptAt1S": 0.93,
+          "lowestShare": 0.77,
+          "minUpY": 0.99,
+          "wall": false,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 242.27
+        },
+        "wall10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": 0.67,
+          "keptAt1S": 1.06,
+          "lowestShare": 0.98,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 87.95
+        },
+        "wall20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": 1.5,
+          "keptAt1S": 1.04,
+          "lowestShare": 0.95,
+          "minUpY": 1.0,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 181.0
+        },
+        "wall45": {
+          "angleDeg": 45.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -4.38,
+          "keptAt1S": 0.82,
+          "lowestShare": 0.69,
+          "minUpY": 0.96,
+          "wall": true,
+          "wheelsOnAtEnd": 4,
+          "yawMaxDegS": 300.19
+        }
+      },
+      "car": "au-hawk",
+      "carry": {
+        "r100": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 54.46,
+            "lowMps": 52.78,
+            "offM": 1.76
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 54.46,
+            "lowMps": 40.84,
+            "offM": 0.83
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 32.0,
+            "lowMps": 30.31,
+            "offM": 5.95
+          }
+        },
+        "r25": {
+          "flat": {
+            "at": "top",
+            "entryMps": 47.19,
+            "lowMps": 47.15,
+            "offM": 4.64
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 54.46,
+            "lowMps": 50.7,
+            "offM": 4.22
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 22.0,
+            "lowMps": 20.87,
+            "offM": 5.83
+          }
+        },
+        "r50": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 54.46,
+            "lowMps": 55.36,
+            "offM": 3.36
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 54.46,
+            "lowMps": 47.38,
+            "offM": 1.47
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 34.0,
+            "lowMps": 32.32,
+            "offM": 5.63
+          }
+        }
+      },
+      "flip": {
+        "drivingS": 5.0,
+        "uprightS": 4.0
+      },
+      "landing": {
+        "crooked": {
+          "airS": 1.7,
+          "bounces": 0,
+          "keptAt1S": 1.51,
+          "landed": true,
+          "lineOffDeg": 3.33,
+          "minUpY": 0.91,
+          "settleS": 0.31,
+          "slipMaxDeg": 2.06
+        },
+        "neutral": {
+          "airS": 1.48,
+          "bounces": 0,
+          "keptAt1S": 1.3,
+          "landed": true,
+          "lineOffDeg": 0.0,
+          "minUpY": 1.0,
+          "settleS": 0.11,
+          "slipMaxDeg": 0.0
+        },
+        "pinned": {
+          "airS": 1.69,
+          "bounces": 0,
+          "keptAt1S": 1.05,
+          "landed": true,
+          "lineOffDeg": 1.47,
+          "minUpY": 0.9,
+          "settleS": 0.28,
+          "slipMaxDeg": 0.92
+        }
+      },
+      "launch": {
+        "at1SMps": 10.42,
+        "to20S": 2.07
+      },
+      "road": {
+        "bend": {
+          "fromM": 824,
+          "radiusM": 51.35,
+          "straightM": 825.0,
+          "turnDeg": 72.67
+        },
+        "botS": 10.12,
+        "lots": {
+          "arriveMps": 19.16,
+          "halfM": 6.0,
+          "lostS": 6.84,
+          "lowestMps": 10.7,
+          "of": 3,
+          "offMaxM": 8.55,
+          "overEdgeM": 2.55,
+          "putBack": 0,
+          "rail": 1,
+          "seconds": 16.96,
+          "slipMaxDeg": 10.4,
+          "slowedFromM": 228.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomer": {
+          "arriveMps": 25.13,
+          "halfM": 6.0,
+          "lostS": 0.91,
+          "lowestMps": 18.1,
+          "of": 3,
+          "offMaxM": 1.2,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.03,
+          "slipMaxDeg": 2.64,
+          "slowedFromM": 228.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomerLevel": "some",
+        "off": {
+          "arriveMps": 45.41,
+          "halfM": 6.0,
+          "lostS": 7.24,
+          "lowestMps": 11.21,
+          "of": 3,
+          "offMaxM": 9.2,
+          "overEdgeM": 3.2,
+          "putBack": 0,
+          "rail": 2,
+          "seconds": 17.36,
+          "slipMaxDeg": 20.01,
+          "slowedFromM": null,
+          "stopped": 0,
+          "through": 3
+        },
+        "some": {
+          "arriveMps": 25.13,
+          "halfM": 6.0,
+          "lostS": 0.91,
+          "lowestMps": 18.1,
+          "of": 3,
+          "offMaxM": 1.2,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.03,
+          "slipMaxDeg": 2.64,
+          "slowedFromM": 228.0,
+          "stopped": 0,
+          "through": 3
+        }
+      },
+      "sideways": {
+        "kept": 0.07,
+        "minUpY": 1.0,
+        "straightS": 0.62
+      },
+      "slide": {
+        "catchHeldOvershootDeg": 0.0,
+        "catchOvershootDeg": 0.0,
+        "catchS": 0.33,
+        "entryS": 0.42,
+        "exitS": 0.44,
+        "keptIn1S": 0.82,
+        "minUpY": 1.0,
+        "peakSlipDeg": 28.07,
+        "slideState": 1.0,
+        "turnedDegIn1S": 136.74
+      },
+      "spin": {
+        "backAt18MpsS": 2.13,
+        "drivingAgainS": 0.99,
+        "entryMps": 14.88,
+        "hit": true,
+        "lowestMps": -12.51,
+        "minUpY": 1.0,
+        "spunDeg": 388.92
+      },
+      "stuck": {
+        "freeS": 0.68
+      },
+      "thumb": {
+        "bend": {
+          "exitSwings": 3.0,
+          "lowestMps": 32.38,
+          "of": 6,
+          "offMaxM": 5.88,
+          "slipMaxDeg": 2.65,
+          "swings": 5.0,
+          "through": 6
+        },
+        "straight": {
+          "offMaxM": 0.73,
+          "offRmsM": 0.44,
+          "slipMaxDeg": 0.12,
+          "stickFlips": 0.0,
+          "swings": 0.0
+        }
+      },
+      "topMps": 47.19,
+      "turn": {
+        "10": {
+          "halfStick": 0.48,
+          "halfThumbDegS": 27.67,
+          "halfThumbShare": 0.38,
+          "kept": 1.02,
+          "lateralG": 1.38,
+          "minUpY": 1.0,
+          "peakDegS": 73.71,
+          "quarterStick": 0.24,
+          "radiusM": 8.27,
+          "slipMaxDeg": 9.2,
+          "speedMps": 10.51,
+          "stickFor90": 0.95,
+          "t90S": 0.14,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 73.62
+        },
+        "20": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 40.31,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 3.82,
+          "minUpY": 1.0,
+          "peakDegS": 105.93,
+          "quarterStick": 0.24,
+          "radiusM": 11.02,
+          "slipMaxDeg": 6.47,
+          "speedMps": 20.28,
+          "stickFor90": 0.95,
+          "t90S": 0.17,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 105.8
+        },
+        "30": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 47.4,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 6.59,
+          "minUpY": 1.0,
+          "peakDegS": 123.64,
+          "quarterStick": 0.25,
+          "radiusM": 13.91,
+          "slipMaxDeg": 4.78,
+          "speedMps": 29.99,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 123.5
+        },
+        "boost": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 44.21,
+          "halfThumbShare": 0.39,
+          "kept": 1.03,
+          "lateralG": 11.12,
+          "minUpY": 1.0,
+          "peakDegS": 114.35,
+          "quarterStick": 0.25,
+          "radiusM": 28.13,
+          "slipMaxDeg": 1.97,
+          "speedMps": 54.96,
+          "stickFor90": 0.95,
+          "t90S": 0.17,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 113.74
+        },
+        "top": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 44.23,
+          "halfThumbShare": 0.39,
+          "kept": 1.01,
+          "lateralG": 9.56,
+          "minUpY": 1.0,
+          "peakDegS": 114.56,
+          "quarterStick": 0.25,
+          "radiusM": 23.73,
+          "slipMaxDeg": 2.48,
+          "speedMps": 47.14,
+          "stickFor90": 0.95,
+          "t90S": 0.17,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 113.96
+        }
+      }
+    },
+    {
+      "boostMps": 54.36,
+      "brush": {
+        "rail10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": 23.18,
+          "keptAt1S": 0.9,
+          "lowestShare": 0.6,
+          "minUpY": 0.98,
+          "wall": false,
+          "wheelsOnAtEnd": 2,
+          "yawMaxDegS": 396.16
+        },
+        "rail20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": 28.74,
+          "keptAt1S": 0.87,
+          "lowestShare": 0.7,
+          "minUpY": 0.98,
+          "wall": false,
+          "wheelsOnAtEnd": 2,
+          "yawMaxDegS": 310.11
+        },
+        "wall10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -1.88,
+          "keptAt1S": 0.97,
+          "lowestShare": 0.92,
+          "minUpY": 0.99,
+          "wall": true,
+          "wheelsOnAtEnd": 2,
+          "yawMaxDegS": 199.97
+        },
+        "wall20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": 135.99,
+          "keptAt1S": 0.44,
+          "lowestShare": 0.0,
+          "minUpY": 0.98,
+          "wall": true,
+          "wheelsOnAtEnd": 2,
+          "yawMaxDegS": 415.06
+        },
+        "wall45": {
+          "angleDeg": 45.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": 8.92,
+          "keptAt1S": 0.69,
+          "lowestShare": 0.55,
+          "minUpY": 0.97,
+          "wall": true,
+          "wheelsOnAtEnd": 2,
+          "yawMaxDegS": 632.58
+        }
+      },
+      "car": "postie-bike",
+      "carry": {
+        "r100": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 54.36,
+            "lowMps": 51.61,
+            "offM": 2.0
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 54.36,
+            "lowMps": 39.56,
+            "offM": 0.87
+          },
+          "slide": {
+            "at": "top",
+            "entryMps": 46.9,
+            "lowMps": 45.56,
+            "offM": 4.14
+          }
+        },
+        "r25": {
+          "flat": {
+            "at": "top",
+            "entryMps": 46.9,
+            "lowMps": 46.4,
+            "offM": 4.84
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 54.36,
+            "lowMps": 50.05,
+            "offM": 4.3
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 28.0,
+            "lowMps": 26.75,
+            "offM": 5.61
+          }
+        },
+        "r50": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 54.36,
+            "lowMps": 54.01,
+            "offM": 3.82
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 54.36,
+            "lowMps": 46.54,
+            "offM": 1.67
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 44.0,
+            "lowMps": 40.81,
+            "offM": 5.96
+          }
+        }
+      },
+      "flip": {
+        "drivingS": 0.78,
+        "uprightS": 0.54
+      },
+      "landing": {
+        "crooked": {
+          "airS": 2.22,
+          "bounces": 0,
+          "keptAt1S": 0.12,
+          "landed": true,
+          "lineOffDeg": 99.87,
+          "minUpY": 0.6,
+          "settleS": 0.79,
+          "slipMaxDeg": 180.0
+        },
+        "neutral": {
+          "airS": 1.47,
+          "bounces": 0,
+          "keptAt1S": 1.27,
+          "landed": true,
+          "lineOffDeg": 3.75,
+          "minUpY": 0.99,
+          "settleS": 0.03,
+          "slipMaxDeg": 1.41
+        },
+        "pinned": {
+          "airS": 2.32,
+          "bounces": 0,
+          "keptAt1S": 1.86,
+          "landed": true,
+          "lineOffDeg": 40.27,
+          "minUpY": 0.81,
+          "settleS": 0.23,
+          "slipMaxDeg": 31.63
+        }
+      },
+      "launch": {
+        "at1SMps": 18.69,
+        "to20S": 1.1
+      },
+      "road": {
+        "bend": {
+          "fromM": 824,
+          "radiusM": 51.35,
+          "straightM": 825.0,
+          "turnDeg": 72.67
+        },
+        "botS": 10.99,
+        "lots": {
+          "arriveMps": 19.1,
+          "halfM": 6.0,
+          "lostS": 2.3,
+          "lowestMps": 18.53,
+          "of": 3,
+          "offMaxM": 1.02,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 13.29,
+          "slipMaxDeg": 1.45,
+          "slowedFromM": 228.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomer": {
+          "arriveMps": 25.18,
+          "halfM": 6.0,
+          "lostS": 1.46,
+          "lowestMps": 16.12,
+          "of": 3,
+          "offMaxM": 1.69,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 12.45,
+          "slipMaxDeg": 1.84,
+          "slowedFromM": 228.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomerLevel": "some",
+        "off": {
+          "arriveMps": 45.38,
+          "halfM": 6.0,
+          "lostS": 25.55,
+          "lowestMps": 5.67,
+          "of": 3,
+          "offMaxM": 9.64,
+          "overEdgeM": 3.64,
+          "putBack": 0,
+          "rail": 2,
+          "seconds": 36.54,
+          "slipMaxDeg": 179.94,
+          "slowedFromM": null,
+          "stopped": 0,
+          "through": 3
+        },
+        "some": {
+          "arriveMps": 25.18,
+          "halfM": 6.0,
+          "lostS": 1.46,
+          "lowestMps": 16.12,
+          "of": 3,
+          "offMaxM": 1.69,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 12.45,
+          "slipMaxDeg": 1.84,
+          "slowedFromM": 228.0,
+          "stopped": 0,
+          "through": 3
+        }
+      },
+      "sideways": {
+        "kept": 0.08,
+        "minUpY": 1.0,
+        "straightS": 1.08
+      },
+      "slide": {
+        "catchHeldOvershootDeg": 0.0,
+        "catchOvershootDeg": 0.0,
+        "catchS": 0.22,
+        "entryS": 0.38,
+        "exitS": 0.4,
+        "keptIn1S": 0.8,
+        "minUpY": 0.98,
+        "peakSlipDeg": 29.19,
+        "slideState": 1.0,
+        "turnedDegIn1S": 161.97
+      },
+      "spin": {
+        "backAt18MpsS": 1.56,
+        "drivingAgainS": 0.91,
+        "entryMps": 14.77,
+        "hit": true,
+        "lowestMps": -12.47,
+        "minUpY": 1.0,
+        "spunDeg": 415.35
+      },
+      "stuck": {
+        "freeS": 2.7
+      },
+      "thumb": {
+        "bend": {
+          "exitSwings": 3.0,
+          "lowestMps": 32.4,
+          "of": 6,
+          "offMaxM": 6.5,
+          "slipMaxDeg": 1.7,
+          "swings": 5.0,
+          "through": 6
+        },
+        "straight": {
+          "offMaxM": 0.8,
+          "offRmsM": 0.48,
+          "slipMaxDeg": 0.09,
+          "stickFlips": 0.0,
+          "swings": 0.0
+        }
+      },
+      "topMps": 46.9,
+      "turn": {
+        "10": {
+          "halfStick": 0.48,
+          "halfThumbDegS": 37.11,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 1.87,
+          "minUpY": 0.99,
+          "peakDegS": 98.58,
+          "quarterStick": 0.24,
+          "radiusM": 6.23,
+          "slipMaxDeg": 8.25,
+          "speedMps": 10.65,
+          "stickFor90": 0.95,
+          "t90S": 0.15,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 98.55
+        },
+        "20": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 50.06,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 4.75,
+          "minUpY": 0.98,
+          "peakDegS": 130.96,
+          "quarterStick": 0.24,
+          "radiusM": 8.94,
+          "slipMaxDeg": 5.22,
+          "speedMps": 20.42,
+          "stickFor90": 0.95,
+          "t90S": 0.17,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 130.89
+        },
+        "30": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 52.54,
+          "halfThumbShare": 0.39,
+          "kept": 1.0,
+          "lateralG": 7.27,
+          "minUpY": 0.97,
+          "peakDegS": 136.4,
+          "quarterStick": 0.25,
+          "radiusM": 12.57,
+          "slipMaxDeg": 3.35,
+          "speedMps": 29.98,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 136.33
+        },
+        "boost": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 48.87,
+          "halfThumbShare": 0.39,
+          "kept": 1.04,
+          "lateralG": 12.28,
+          "minUpY": 0.97,
+          "peakDegS": 126.63,
+          "quarterStick": 0.25,
+          "radiusM": 25.57,
+          "slipMaxDeg": 1.2,
+          "speedMps": 54.98,
+          "stickFor90": 0.95,
+          "t90S": 0.16,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 125.53
+        },
+        "top": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 48.78,
+          "halfThumbShare": 0.39,
+          "kept": 1.01,
+          "lateralG": 10.46,
+          "minUpY": 0.97,
+          "peakDegS": 126.57,
+          "quarterStick": 0.25,
+          "radiusM": 21.4,
+          "slipMaxDeg": 1.61,
+          "speedMps": 46.85,
+          "stickFor90": 0.95,
+          "t90S": 0.16,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 125.44
+        }
+      }
+    },
+    {
+      "boostMps": 61.1,
+      "brush": {
+        "rail10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -0.43,
+          "keptAt1S": 0.86,
+          "lowestShare": 0.83,
+          "minUpY": 0.97,
+          "wall": false,
+          "wheelsOnAtEnd": 2,
+          "yawMaxDegS": 23.04
+        },
+        "rail20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -43.78,
+          "keptAt1S": 1.07,
+          "lowestShare": 0.92,
+          "minUpY": 0.97,
+          "wall": false,
+          "wheelsOnAtEnd": 2,
+          "yawMaxDegS": 347.6
+        },
+        "wall10": {
+          "angleDeg": 10.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": 13.17,
+          "keptAt1S": 0.8,
+          "lowestShare": 0.67,
+          "minUpY": 0.97,
+          "wall": true,
+          "wheelsOnAtEnd": 2,
+          "yawMaxDegS": 98.51
+        },
+        "wall20": {
+          "angleDeg": 20.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -45.3,
+          "keptAt1S": 1.07,
+          "lowestShare": 0.92,
+          "minUpY": 0.97,
+          "wall": true,
+          "wheelsOnAtEnd": 2,
+          "yawMaxDegS": 343.83
+        },
+        "wall45": {
+          "angleDeg": 45.0,
+          "entryMps": 30.0,
+          "headingOffWallDeg": -96.97,
+          "keptAt1S": 0.88,
+          "lowestShare": 0.69,
+          "minUpY": 0.89,
+          "wall": true,
+          "wheelsOnAtEnd": 2,
+          "yawMaxDegS": 661.74
+        }
+      },
+      "car": "pig-catcher",
+      "carry": {
+        "r100": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 61.1,
+            "lowMps": 58.5,
+            "offM": 2.68
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 61.1,
+            "lowMps": 46.52,
+            "offM": 1.43
+          },
+          "slide": {
+            "at": "top",
+            "entryMps": 49.64,
+            "lowMps": 48.07,
+            "offM": 4.34
+          }
+        },
+        "r25": {
+          "flat": {
+            "at": "top",
+            "entryMps": 49.64,
+            "lowMps": 49.16,
+            "offM": 5.62
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 61.1,
+            "lowMps": 57.07,
+            "offM": 5.31
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 28.0,
+            "lowMps": 26.78,
+            "offM": 5.59
+          }
+        },
+        "r50": {
+          "flat": {
+            "at": "boost",
+            "entryMps": 61.1,
+            "lowMps": 62.14,
+            "offM": 5.04
+          },
+          "lift": {
+            "at": "boost",
+            "entryMps": 61.1,
+            "lowMps": 53.48,
+            "offM": 2.25
+          },
+          "slide": {
+            "at": null,
+            "entryMps": 42.0,
+            "lowMps": 39.92,
+            "offM": 5.56
+          }
+        }
+      },
+      "flip": {
+        "drivingS": 0.68,
+        "uprightS": 0.5
+      },
+      "landing": {
+        "crooked": {
+          "airS": 2.2,
+          "bounces": 0,
+          "keptAt1S": 1.8,
+          "landed": true,
+          "lineOffDeg": 13.82,
+          "minUpY": 0.88,
+          "settleS": 0.26,
+          "slipMaxDeg": 12.29
+        },
+        "neutral": {
+          "airS": 1.48,
+          "bounces": 0,
+          "keptAt1S": 1.3,
+          "landed": true,
+          "lineOffDeg": 0.2,
+          "minUpY": 1.0,
+          "settleS": 0.53,
+          "slipMaxDeg": 0.09
+        },
+        "pinned": {
+          "airS": 2.18,
+          "bounces": 0,
+          "keptAt1S": 1.74,
+          "landed": true,
+          "lineOffDeg": 58.53,
+          "minUpY": 0.68,
+          "settleS": 0.29,
+          "slipMaxDeg": 65.89
+        }
+      },
+      "launch": {
+        "at1SMps": 19.46,
+        "to20S": 1.04
+      },
+      "road": {
+        "bend": {
+          "fromM": 824,
+          "radiusM": 51.35,
+          "straightM": 825.0,
+          "turnDeg": 72.67
+        },
+        "botS": 9.68,
+        "lots": {
+          "arriveMps": 19.23,
+          "halfM": 6.0,
+          "lostS": 2.54,
+          "lowestMps": 18.95,
+          "of": 3,
+          "offMaxM": 0.9,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 12.22,
+          "slipMaxDeg": 1.26,
+          "slowedFromM": 252.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomer": {
+          "arriveMps": 25.19,
+          "halfM": 6.0,
+          "lostS": 1.45,
+          "lowestMps": 16.29,
+          "of": 3,
+          "offMaxM": 1.6,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.13,
+          "slipMaxDeg": 1.47,
+          "slowedFromM": 252.0,
+          "stopped": 0,
+          "through": 3
+        },
+        "newcomerLevel": "some",
+        "off": {
+          "arriveMps": 47.84,
+          "halfM": 6.0,
+          "lostS": 6.84,
+          "lowestMps": 19.48,
+          "of": 3,
+          "offMaxM": 9.15,
+          "overEdgeM": 3.15,
+          "putBack": 0,
+          "rail": 3,
+          "seconds": 16.52,
+          "slipMaxDeg": 39.61,
+          "slowedFromM": null,
+          "stopped": 0,
+          "through": 3
+        },
+        "some": {
+          "arriveMps": 25.19,
+          "halfM": 6.0,
+          "lostS": 1.45,
+          "lowestMps": 16.29,
+          "of": 3,
+          "offMaxM": 1.6,
+          "overEdgeM": 0.0,
+          "putBack": 0,
+          "rail": 0,
+          "seconds": 11.13,
+          "slipMaxDeg": 1.47,
+          "slowedFromM": 252.0,
+          "stopped": 0,
+          "through": 3
+        }
+      },
+      "sideways": {
+        "kept": 0.08,
+        "minUpY": 1.0,
+        "straightS": 1.08
+      },
+      "slide": {
+        "catchHeldOvershootDeg": 0.0,
+        "catchOvershootDeg": 0.0,
+        "catchS": 0.23,
+        "entryS": 0.38,
+        "exitS": 0.41,
+        "keptIn1S": 0.8,
+        "minUpY": 0.98,
+        "peakSlipDeg": 29.81,
+        "slideState": 1.0,
+        "turnedDegIn1S": 161.95
+      },
+      "spin": {
+        "backAt18MpsS": 1.51,
+        "drivingAgainS": 0.91,
+        "entryMps": 15.39,
+        "hit": true,
+        "lowestMps": -13.01,
+        "minUpY": 1.0,
+        "spunDeg": 423.93
+      },
+      "stuck": {
+        "freeS": 2.38
+      },
+      "thumb": {
+        "bend": {
+          "exitSwings": 2.0,
+          "lowestMps": 37.31,
+          "of": 6,
+          "offMaxM": 7.31,
+          "slipMaxDeg": 1.26,
+          "swings": 4.0,
+          "through": 6
+        },
+        "straight": {
+          "offMaxM": 0.85,
+          "offRmsM": 0.51,
+          "slipMaxDeg": 0.06,
+          "stickFlips": 0.0,
+          "swings": 0.0
+        }
+      },
+      "topMps": 49.64,
+      "turn": {
+        "10": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 35.4,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 1.77,
+          "minUpY": 0.99,
+          "peakDegS": 93.26,
+          "quarterStick": 0.24,
+          "radiusM": 6.57,
+          "slipMaxDeg": 6.96,
+          "speedMps": 10.66,
+          "stickFor90": 0.95,
+          "t90S": 0.14,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 93.23
+        },
+        "20": {
+          "halfStick": 0.49,
+          "halfThumbDegS": 48.94,
+          "halfThumbShare": 0.38,
+          "kept": 1.01,
+          "lateralG": 4.64,
+          "minUpY": 0.98,
+          "peakDegS": 127.49,
+          "quarterStick": 0.25,
+          "radiusM": 9.18,
+          "slipMaxDeg": 4.46,
+          "speedMps": 20.46,
+          "stickFor90": 0.95,
+          "t90S": 0.17,
+          "threeQuarterStick": 0.74,
+          "thumbFor90": 0.95,
+          "yawDegS": 127.43
+        },
+        "30": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 52.86,
+          "halfThumbShare": 0.39,
+          "kept": 1.0,
+          "lateralG": 7.32,
+          "minUpY": 0.97,
+          "peakDegS": 136.95,
+          "quarterStick": 0.25,
+          "radiusM": 12.54,
+          "slipMaxDeg": 2.9,
+          "speedMps": 30.06,
+          "stickFor90": 0.95,
+          "t90S": 0.18,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 136.88
+        },
+        "boost": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 48.88,
+          "halfThumbShare": 0.39,
+          "kept": 1.04,
+          "lateralG": 13.85,
+          "minUpY": 0.97,
+          "peakDegS": 126.11,
+          "quarterStick": 0.25,
+          "radiusM": 29.02,
+          "slipMaxDeg": 0.73,
+          "speedMps": 62.05,
+          "stickFor90": 0.95,
+          "t90S": 0.16,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 125.41
+        },
+        "top": {
+          "halfStick": 0.5,
+          "halfThumbDegS": 48.76,
+          "halfThumbShare": 0.39,
+          "kept": 1.01,
+          "lateralG": 11.05,
+          "minUpY": 0.97,
+          "peakDegS": 126.0,
+          "quarterStick": 0.25,
+          "radiusM": 22.65,
+          "slipMaxDeg": 1.21,
+          "speedMps": 49.58,
+          "stickFor90": 0.95,
+          "t90S": 0.16,
+          "threeQuarterStick": 0.75,
+          "thumbFor90": 0.95,
+          "yawDegS": 125.25
+        }
+      }
+    }
+  ]
+}

@@ -620,3 +620,26 @@ figures ("car 2 stayed stuck: moved 4.5, speed 0.5"), and passed in 30401 and 30
 - `jj feel --road --tracks a,b` is the survey to rerun after any change to assists or steering: every bend of a bank
   track at Off, Some and Lots, off-road, rail and put-back counted (`JJ_ROAD_SEED` for another thumb, `JJ_ASSIST_JSON`
   to try assist data without a rebuild, `JJ_ROAD_TRACE=off|some|lots` for one drive four times a second).
+
+## Steering at speed: what the tools can and cannot see (CoralBasin, br-654o.3.6, 2026-12-16)
+
+- **`downforce_mps` moves the turn and the line-holding grip together.** More of it raised the turn at top speed
+  (the Cruz 75 to 127 deg/s) and also held the tail: the R138 entry slide took 0.61 to 0.70 s to reach 20 degrees
+  (`handling_bbki26.rs` failed for five vehicle and gesture pairs). A turn-at-speed change needs the slide's grip kept apart.
+- **Trap: the scripted first-time thumb cannot judge a fast bend.** It looks 0.6 s ahead and acts 0.33 s late, so at
+  48 m/s it is in the rail 0.6 s after the bend shows in its aim, whatever the car can do: 55 of 175 bank bend passes
+  off the road before a 70 % bigger turn, 57 after. Use a hand that turns in on time (`jj feel --carry`'s, pad only so far).
+- **Trap: that thumb's gain is fixed (the rim at 25 degrees off its aim).** On a car that turns harder it holds the
+  rim until the car is off the inside of the bend. `fullStickS` in `feel.json` `thumb` (0.3; absent in the shipped
+  file) scales it to the car's turn.
+- **Trap: a perfect hand hides understeer.** With no delay, today's cars carry a 50 m bend at boost speed; a quarter
+  of a second late, still at top speed. The shortfall is turn per thumb and margin for a late turn-in.
+- **Trap: the Postie's 20-degree wall brush is a knife edge** (0 to 0.84 of its speed kept across nine nearby
+  `downforce_mps` values, no trend). Do not tune toward it.
+- **The handling bank reads the roster from disk and takes `JJ_TUNE`** (`arcade.downforce_mps=42,…`), so one built
+  `handling-*` binary sweeps a vehicle (`… au_hawk --nocapture`, about 3 minutes a value on a busy eris). The feel
+  table reads profiles from the directory it is run in: copy `assets/profiles` and `web/shared/src/*.json` to a
+  scratch root, link `maps` and `scenarios`, edit, run `jj feel` there. Tests in `jj-sim` use the built-in copies.
+- **The bots plan a bend from the turn the car has at rest** (`turnShare·turn_g·g`, no downforce): a 51 m bend at 23
+  to 26 m/s in a car that carries it at 48. Growing the plan with `downforce_mps` made a Normal bot 6 % quicker a lap,
+  kept `jj finish` at 132 to 210 s, and moved `bikes_laps` (Postie 1.064) and two event-order fixtures.

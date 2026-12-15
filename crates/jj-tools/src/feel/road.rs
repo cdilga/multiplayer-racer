@@ -229,7 +229,10 @@ pub(crate) fn drive(
             ax += lane * ah.cos();
             az -= lane * ah.sin();
             let aim = wrap(f32::atan2(ax - st.position[0], az - st.position[2]) - st.heading);
-            sim.set_input(car, thumb.step(tick, aim));
+            sim.set_input(
+                car,
+                thumb.step(tick, aim, Thumb::turn_of(p, st.forward_speed)),
+            );
         }
         sim.step();
         st = state(&sim);

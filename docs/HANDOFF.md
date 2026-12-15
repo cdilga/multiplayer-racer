@@ -1,54 +1,49 @@
-# Handoff: what the TV tile says, and numbers that stay (br-654o.1.2.3, .1.2.2, .4.2), FoggyFinch, 2026-12-16
+# Handoff: high-speed understeer (br-654o.3.6), CoralBasin, 2026-12-16
 
-Branch `main`. One task, one worker session. What was looked at: `docs/evidence/br-654o.1.2.3/self-review.md`.
-Everything below ran in Playwright Chromium on eris with SwiftShader (software, as CI's slots), eris at load 6 to 21
-of 12 threads, from a scratch copy of the clone with the change laid over it and fresh WASM. **Not the RTX, not a
-phone, not a person, not the CI image.**
+Branch `main`. One task, one worker session. **The handling change did not land: the game steers as it did at
+7068e0b9.** The record is `docs/evidence/br-654o.3.6/README.md`; read it before anything else. Everything was the
+native sim on eris (release). No browser, no phone, no person, no preview.
 
-## What holds
+## What landed
 
-- `web/host/tests/tile-says.test.mjs`, 8 of 8, three runs: the order is one table; tags over a twelve-car pack; and one
-  tile given a hit, a place call, the fork (then the missed gate, then Wrecked) and the first-drive card at once, at 1,
-  2, 4, 6 and 12 tiles at 1080p and 4 at 4K: no two drawn boxes intersect, none leaves its tile, the hit is drawn and
-  largest, coaching is the caption, the way signs come back when the hit is gone.
-- `web/tests/journeys/drop-in-numbers.test.mjs`, 2 of 2, once: a newcomer walks into a race and a derby with three
-  bots; every bot car keeps its number in the room view, on the car, in the derby's labels and the race's results; the
-  newcomer is #5; no two cars share a number.
-- Host test `a_newcomer_mid_round_renumbers_no_car_and_collides_with_none` and the `jj-session` and `jj-wasm-host`
-  suites through RCH (see the final message for the count).
-- Green once with the change: `race-calls` (twice), `w05-weapons`, `fl19-takedown`, `finish-feedback`, `drop-in`,
-  `c06-tutorial`, `round-screens` (host). No journey was restated; no assertion weakened.
-- A real room before and after (`live-room-capture.mjs`, twelve cars, one race): stills in the evidence folder.
+- `jj feel --carry` (`crates/jj-tools/src/feel.rs`): the fastest entry speed at which a hand a quarter of a second
+  late carries a 25, 50 and 100 m bend on a 12 m road without braking: flat, with a lift, with the entry slide. Off by
+  default (180 more runs a vehicle), so the default table and `feel_cli` are as they were.
+- `fullStickS` for the scripted thumb (`feel.rs`, `feel/road.rs`): absent in `assets/profiles/feel.json`, so the thumb
+  drives exactly as before. Set to 0.3 it scales the thumb's stick to the turn the car has.
+- `docs/evidence/br-654o.3.6/before/` (today's table with the carry rows) and `candidate/` (the car that was tried).
+- `docs/learnings/sim.md`: seven traps and facts about measuring steering at speed.
 
-## What I changed
+Checked: `jj feel --check` exit 0 on the tree as committed; `cargo clippy -p jj-tools --all-targets -D warnings`
+clean; `cargo test --release -p jj-tools` (see the final message for its result).
 
-- `web/host/src/round/tile-says.ts` (new): `TILE_SAYS`, the order and what each kind does when it loses; `placeTags`.
-- `web/host/src/round/hud.ts`: `settle` walks the table after every repaint; `says` takes the callouts each tile's
-  camera sees; the tile's own car's call is `.hud-me`, others are `.hud-tag`; a race call goes up only when its place
-  is clear (`callCand`, `putUp`); `saysNow` is the introspection. `round.css`: the lanes centre with auto margins.
-- `web/host/src/render/launch-callout.ts`, `world.ts`: the grid draws no billboards; `see` and `onCallouts` hand the
-  HUD data. The Overview banner and single-camera views are unchanged.
-- `crates/jj-wasm-host/src/host/round.rs`: `bot_numbers` fixed when the grid is built (the lowest numbers no seat
-  holds), sent as `botCars[].number`, `botList[].number`, `botResults[].number`. `crates/jj-session` `Seats`:
-  `set_number_floor`, set above the bots while their round runs. `chrome.ts`, `main.ts`, `screens.ts` read the numbers.
-- Test surfaces: `__jjRender.tileSays`, `.callout`, `.numberOf`; `__jjRoundFixture.callout`, `.raceCall`, `.guides`,
-  `.tileSays`.
+## What was tried and why it is not in
 
-## Not done
+`yaw_max_deg_s` up and `downforce_mps` down for every vehicle (the Cruz 130 / 70 to 155 / 40), and the bots' bend
+speed growing with the same downforce. For the car it does what the bead asks: the Cruz turns 127 deg/s at top speed
+(75), on a 23 m radius (39), half a thumb turns 49 deg/s (29), a 25 m bend is flat at top speed (42 m/s). Normal bots
+lap 6 % quicker and `jj finish` stays at 132 to 210 s.
 
-- **br-654o.1.2.3.1** (new): the arrival call is still its own layer (over the top result rows; outside the tile's
-  order on a race tile). **br-654o.4.6** (new): the landing line on the two smallest phones.
-- `lap-lines`' fork test fails at "the track has a fork" before it opens a page (twice with this change; not run
-  without it; one of gpu.yml's older reds, br-fahy/br-jzwi). Its other tests passed.
-- Not run: the other journeys, WebKit, the RTX, a derby in the grid view with callouts, first-person tiles, 21:9.
-  The highlight reel records the canvas: its clips no longer carry the grid's callouts (not looked at).
-- Owner's calls, both in the self-review: a place call that loses to a hit on a small tile can be dropped unseen; at
-  twelve tiles a hit hides the fork's way signs for up to 3 s.
-- Not published as a preview by me: CI's publish step does it for the pushed commit.
+It moved 12 fixtures. Four are faults a player would meet: the R138 entry slide builds slower (speed-grip holds the
+tail), Driving help Some loses the Tradie in the over-driven corner, the AU Hawk's sill touches the road at 25 to
+35 m/s, and derby bots crash-landed 4 jumps of 17. The README lists all 12 with what each said.
+
+## What is left (all of br-654o.3.6; nothing was split, because nothing of its acceptance is met)
+
+1. A turn-at-speed rule that does not also hold a slide's tail. First things to try are in the README's last section:
+   keep the slide's grip out of the extra downforce, and leave the turn under 35 m/s alone.
+2. The bot plan by itself is the smaller, separable step (`SpeedPlan::cap`, 10 lines, in the README).
+3. A hand that turns in on time on `jj feel --road`: the scripted first-time thumb cannot see this change
+   (55 of 175 bend passes off the road before, 57 with the candidate), so acceptance item 2 has no instrument yet.
+4. The carry rows' slide script is erratic: whether the slide is still the fast way round is not known.
+5. Driving help: Lots left the road on 5 of 175 passes today and 12 with the candidate.
+6. Everything in a browser: the controller page's half thumb, the three bends, the self-review, the owner's rows.
 
 ## State
 
-- br-654o.1.2.3, br-654o.1.2.2, br-654o.4.2: handed to CI with `close.sh`; finalising is the manager's. CI was not
-  waited for. br-cjko.2 (c13 carrier drop) can still turn a batch red on an eris-browser slot.
-- eris, mine: `~/Work/runs/foggyfinch` (see the final message for what was removed). Nothing of mine is running.
-- Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
+- br-654o.3.6: open again, unassigned, with a note pointing here. No child beads.
+- Uncommitted and not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`,
+  `P1-M-presets/workspace-matrix.txt`.
+- CI: run 30801 on 7068e0b9 was waiting when I started; I did not wait for it or for my own push.
+- eris: `~/Work/runs/coralbasin` (see the final message for what is left there). RCH's synced tree on eris holds the
+  committed handling again. Nothing of mine is running.

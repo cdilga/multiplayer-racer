@@ -5,6 +5,10 @@
 //! whether a noisy first-time thumb on the phone's stick (the phone's curve and the host's steer profile in the way)
 //! holds a straight and takes a 90-degree bend.
 //!
+//! `--carry` (br-654o.3.6) adds the fastest entry speed at which a practised hand, its steering a quarter of a second
+//! late, carries a 90-degree bend of 25, 50 and 100 m radius on a 12 m road without braking: flat, with a lift and with
+//! the corner-entry slide. It is not in the default table: it is another 180 runs a vehicle.
+//!
 //! Writes `feel.json` and `feel.md` to `target/jj-runs/feel/` (or `--out`). `--check` holds the table against the
 //! targets in `assets/profiles/feel.json` (each with the arcade game it is taken from) and exits 1 on a miss.
 //! Everything is the native sim on flat tarmac (`maps/test/skidpad.json`), the greybox straight
@@ -726,6 +730,7 @@ pub(crate) struct Thumb {
     seeing: VecDeque<f32>,
     link: VecDeque<f32>,
     full_stick_deg: f32,
+    full_stick_s: f32,
     hand_ms: f32,
     hand_per_s: f32,
     tremor_amp: f32,
@@ -764,6 +769,7 @@ impl Thumb {
             seeing: std::iter::repeat_n(0.0, delay(f("reactionMs"))).collect(),
             link: std::iter::repeat_n(0.0, delay(f("inputAgeMs"))).collect(),
             full_stick_deg: f("fullStickDeg"),
+            full_stick_s: f("fullStickS"),
             hand_ms: f("handMs"),
             hand_per_s: f("handPerS"),
             tremor_amp: f("tremor"),
@@ -788,11 +794,29 @@ impl Thumb {
         (self.look_s * v).max(self.look_min_m)
     }
 
-    /// One tick: `aim` is the angle from the nose to the thumb's aim point now (rad). The input the sim gets.
-    pub(crate) fn step(&mut self, tick: u64, aim: f32) -> DriveInput {
+    /// The turn full stick gives `p` at `v` m/s, deg/s: what the thumb has learned of the car it is driving.
+    pub(crate) fn turn_of(p: &VehicleProfile, v: f32) -> f32 {
+        (v.abs() * f32::tan(p.steer_lock(v)) / p.wheelbase().max(0.5)).to_degrees()
+    }
+
+    /// One tick: `aim` is the angle from the nose to the thumb's aim point now (rad) and `turn` the turn full stick
+    /// gives the car at its speed (deg/s, [`Thumb::turn_of`]). The input the sim gets.
+    ///
+    /// With `fullStickS` set in the thumb's data, the thumb asks for the turn that would bring the nose onto its aim
+    /// in that time, as a share of the turn the car has, and never goes to the rim sooner than `fullStickDeg` off its
+    /// aim (br-654o.3.6). Without it (the shipped data) it goes to the rim at `fullStickDeg` whatever the car does
+    /// with that: right for a car turning 75 deg/s, and on a candidate turning 127 deg/s at top speed it held the rim
+    /// until the car was off the inside of the reference bend. 0.3 (half the look-ahead time: pure pursuit) is the
+    /// value that candidate was measured with (`docs/evidence/br-654o.3.6`).
+    pub(crate) fn step(&mut self, tick: u64, aim: f32, turn: f32) -> DriveInput {
         self.seeing.push_back(aim);
         let seen = self.seeing.pop_front().unwrap_or(0.0);
-        let want = (seen.to_degrees() / self.full_stick_deg).clamp(-1.0, 1.0);
+        let rim_deg = if self.full_stick_s > 0.0 {
+            (self.full_stick_s * turn).max(self.full_stick_deg)
+        } else {
+            self.full_stick_deg
+        };
+        let want = (seen.to_degrees() / rim_deg).clamp(-1.0, 1.0);
         let step = ((want - self.hand) * (DT / (self.hand_ms / 1000.0)).min(1.0))
             .clamp(-self.hand_per_s * DT, self.hand_per_s * DT);
         self.hand += step;
@@ -851,7 +875,7 @@ fn thumb_run(
         let v = hspeed(&st);
         let ([ax, az], _) = bend.at(s + thumb.look(v));
         let aim = wrap(f32::atan2(ax - st.position[0], az - st.position[2]) - st.heading);
-        let input = thumb.step(tick, aim);
+        let input = thumb.step(tick, aim, Thumb::turn_of(p, st.forward_speed));
         let (raw, lifted) = (thumb.raw, thumb.lifted);
         st = r.step(input);
         if trace {
@@ -945,8 +969,151 @@ fn thumb(map: &LoadedMap, p: &VehicleProfile, data: &Value, top: f32) -> Value {
     })
 }
 
+// ---- carrying a bend -------------------------------------------------------------------------------------------------
+
+/// Half the width of the road the carry rows paint on the skidpad, m (a generated track's road is 12 m).
+const CARRY_HALF_M: f32 = 6.0;
+
+/// What a practised hand does with the throttle and the stick at a bend (br-654o.3.6). None of them brakes.
+#[derive(Clone, Copy, PartialEq)]
+enum Hand {
+    /// Throttle pinned all the way round.
+    Flat,
+    /// Off the throttle from a quarter of a second before the bend to 0.6 of the way round it.
+    Lift,
+    /// Lifts and throws the stick to the rim together at the same point (the corner-entry slide, R138), holds it there
+    /// while its travel still has to come round, then steers again and gets back on the throttle.
+    /// A first script, not a practised drift: its rows are erratic (docs/evidence/br-654o.3.6) and are no verdict on
+    /// whether the slide is the fast way round.
+    Slide,
+}
+
+/// One pass of a 90-degree bend of `radius` m, arriving on its line at `v` m/s (`pace` says how that speed is held on
+/// the way in): the most the car left the line by (m), its slowest speed from turn-in to 60 m past the bend, and
+/// whether it stayed on its wheels. The hand pursues the line `lookS` ahead through a hand's own stick
+/// (`VehicleProfile::steer_lock`); its steering is the scripted thumb's reaction time and link age late and moves no
+/// faster than that thumb's hand (`thumb` in `assets/profiles/feel.json`), with no tremor and no phone curve. The lift
+/// and the throw are on time: a practised hand sees the bend coming. An instant hand carries every one of these bends
+/// at every vehicle's boost speed, so it says nothing about the turn a person can use.
+fn carry_run(
+    map: &LoadedMap,
+    p: &VehicleProfile,
+    t: &Value,
+    radius: f32,
+    v: f32,
+    pace: Pace,
+    hand: Hand,
+) -> (f32, f32, bool) {
+    let f = |k: &str| t[k].as_f64().unwrap_or(0.0) as f32;
+    let late = (((f("reactionMs") + f("inputAgeMs")) / 1000.0) * TICK_HZ as f32).round() as usize;
+    let mut seeing: VecDeque<f32> = std::iter::repeat_n(0.0, late).collect();
+    let (hand_per_s, look_s, mut stick) = (f("handPerS").max(1.0), f("lookS").max(0.2), 0.0f32);
+    let bend = Bend { lead: 90.0, radius };
+    let arc = radius * PI / 2.0;
+    let mut r = Run::pad(map, p, v);
+    r.sim.set_boost_meter(r.car, 1.0);
+    let mut st = r.state();
+    let (mut s, mut off_max, mut low, mut thrown) = (0.0f32, 0.0f32, f32::MAX, false);
+    let turn_in = bend.lead - 0.25 * v;
+    for _ in 0..20 * S {
+        let (ps, off) = bend.project(s, st.position[0], st.position[2]);
+        s = ps;
+        let speed = hspeed(&st);
+        let look = (look_s * speed).max(6.0);
+        let ([ax, az], _) = bend.at(s + look);
+        let to_aim = f32::atan2(ax - st.position[0], az - st.position[2]);
+        let alpha = wrap(to_aim - st.heading);
+        let dist = f32::hypot(ax - st.position[0], az - st.position[2]).max(1.0);
+        let wheel = f32::atan(2.0 * f32::sin(alpha) / dist * p.wheelbase());
+        seeing.push_back((wheel / p.steer_lock(st.forward_speed).max(1e-3)).clamp(-1.0, 1.0));
+        let want = seeing.pop_front().unwrap_or(0.0);
+        stick += (want - stick).clamp(-hand_per_s * DT, hand_per_s * DT);
+        let pursuit = stick;
+        let in_bend = s >= turn_in && s <= bend.lead + 0.6 * arc;
+        let mut input = paced(pace, st.forward_speed, pursuit);
+        match hand {
+            Hand::Flat => {}
+            Hand::Lift => {
+                if in_bend {
+                    input = inp(pursuit, 0.0, 0.0, false);
+                }
+            }
+            Hand::Slide => {
+                // The slide is held while the car's travel (not its nose, which is inside it) still points outside the
+                // aim; once it has come round the hand steers again, which catches it.
+                let round = wrap(to_aim - travel(&st)).to_degrees();
+                if s >= turn_in && !thrown && s <= bend.lead + arc {
+                    thrown = true;
+                }
+                if thrown && round > 3.0 && s <= bend.lead + arc {
+                    input = inp(1.0, 0.0, 0.0, false);
+                } else if thrown {
+                    thrown = s < turn_in;
+                }
+            }
+        }
+        st = r.step(input);
+        if s >= turn_in - 10.0 {
+            off_max = off_max.max(off.abs());
+            low = low.min(hspeed(&st));
+        }
+        if st.up_y < 0.5 || off.abs() > 40.0 {
+            return (off_max.max(off.abs()), low, st.up_y >= 0.5);
+        }
+        if s > bend.lead + arc + 60.0 {
+            break;
+        }
+    }
+    (off_max, low, st.up_y > 0.9)
+}
+
+/// The fastest each bend is carried on the road by each hand: entry speeds from 16 m/s in steps of 2 to the top speed,
+/// then the boost speed. `at` is "top" or "boost" where the car cannot arrive any faster than it was carried.
+fn carry(map: &LoadedMap, p: &VehicleProfile, t: &Value, top: f32, boost: f32) -> Value {
+    let mut entries: Vec<(f32, Pace, &str)> = (8..)
+        .map(|i| i as f32 * 2.0)
+        .take_while(|v| *v < top - 1.0)
+        .map(|v| (v, Pace::Hold(v), ""))
+        .collect();
+    entries.push((top, Pace::Top, "top"));
+    entries.push((boost, Pace::Boost, "boost"));
+    let mut out = serde_json::Map::new();
+    for radius in [25.0f32, 50.0, 100.0] {
+        let mut row = serde_json::Map::new();
+        for (name, hand) in [
+            ("flat", Hand::Flat),
+            ("lift", Hand::Lift),
+            ("slide", Hand::Slide),
+        ] {
+            let best = entries
+                .iter()
+                .filter_map(|(v, pace, at)| {
+                    let (off, low, up) = carry_run(map, p, t, radius, *v, *pace, hand);
+                    (up && off <= CARRY_HALF_M).then_some((*v, low, off, *at))
+                })
+                .fold(None, |best: Option<(f32, f32, f32, &str)>, e| match best {
+                    Some(b) if b.0 >= e.0 => Some(b),
+                    _ => Some(e),
+                });
+            row.insert(
+                name.into(),
+                match best {
+                    Some((v, low, off, at)) => {
+                        json!({ "entryMps": r2(v), "lowMps": r2(low), "offM": r2(off),
+                        "at": if at.is_empty() { Value::Null } else { json!(at) } })
+                    }
+                    None => Value::Null,
+                },
+            );
+        }
+        out.insert(format!("r{radius}"), Value::Object(row));
+    }
+    Value::Object(out)
+}
+
 // ---- the table -------------------------------------------------------------------------------------------------------
 
+#[allow(clippy::too_many_arguments)]
 fn row(
     id: &str,
     p: &VehicleProfile,
@@ -955,6 +1122,7 @@ fn row(
     walls: &LoadedMap,
     road_map: Option<&LoadedMap>,
     data: &Value,
+    carrying: bool,
 ) -> Value {
     let top = p.top_speed_mps();
     let boost = boost_speed(pad, p);
@@ -962,6 +1130,7 @@ fn row(
         "car": id, "topMps": r2(top), "boostMps": r2(boost),
         "launch": launch(pad, p),
         "turn": turns(pad, p, &data["thumb"], top, boost),
+        "carry": if carrying { carry(pad, p, &data["thumb"], top, boost) } else { Value::Null },
         "slide": slide(pad, p),
         "spin": spin(grey, p),
         "sideways": sideways(pad, p),
@@ -1099,6 +1268,44 @@ fn markdown(table: &Value) -> String {
                         n(&c["turn"][*s]["halfStick"]),
                         n(&c["turn"][*s]["stickFor90"]),
                     ]
+                })
+                .collect()
+        },
+    );
+    let carried = table["vehicles"][0]["carry"].is_object();
+    let mut section = |title: &str, heads: &[&str], cells: &dyn Fn(&Value) -> Vec<String>| {
+        if carried || !title.starts_with("The fastest a 90-degree bend") {
+            section(title, heads, cells);
+        }
+    };
+    section(
+        "The fastest a 90-degree bend is carried on a 12 m road without braking: entry m/s (slowest m/s in it); flat, with a lift, with the entry slide",
+        &[
+            "25 m flat",
+            "25 m lift",
+            "25 m slide",
+            "50 m flat",
+            "50 m lift",
+            "50 m slide",
+            "100 m flat",
+            "100 m lift",
+            "100 m slide",
+        ],
+        &|c| {
+            ["r25", "r50", "r100"]
+                .iter()
+                .flat_map(|r| {
+                    ["flat", "lift", "slide"].map(|h| {
+                        let e = &c["carry"][*r][h];
+                        match e["entryMps"].as_f64() {
+                            Some(v) => format!(
+                                "{v}{} ({})",
+                                e["at"].as_str().map_or(String::new(), |a| format!(" {a}")),
+                                n(&e["lowMps"])
+                            ),
+                            None => "under 16".to_owned(),
+                        }
+                    })
                 })
                 .collect()
         },
@@ -1304,10 +1511,10 @@ fn root() -> Option<PathBuf> {
 }
 
 pub fn command(args: &[String]) -> ExitCode {
-    const USAGE: &str = "usage: jj feel [--vehicles <id>,…] [--out <dir>] [--print] [--check] [--road [--tracks <seed>,<seed>…]]";
+    const USAGE: &str = "usage: jj feel [--vehicles <id>,…] [--out <dir>] [--print] [--check] [--carry] [--road [--tracks <seed>,<seed>…]]";
     let (mut only, mut out, mut print, mut checking) =
         (None, PathBuf::from("target/jj-runs/feel"), false, false);
-    let (mut survey, mut tracks) = (false, vec![3u64, 12, 24, 9]);
+    let (mut survey, mut tracks, mut carrying) = (false, vec![3u64, 12, 24, 9], false);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match (a.as_str(), it.clone().next()) {
@@ -1322,6 +1529,7 @@ pub fn command(args: &[String]) -> ExitCode {
             ("--print", _) => print = true,
             ("--check", _) => checking = true,
             ("--road", _) => survey = true,
+            ("--carry", _) => carrying = true,
             ("--tracks", Some(v)) => {
                 tracks = v.split(',').filter_map(|s| s.parse().ok()).collect();
                 it.next();
@@ -1411,7 +1619,7 @@ pub fn command(args: &[String]) -> ExitCode {
             .map(|(id, p)| {
                 let (pad, grey, walls, data, road_map) =
                     (&pad, &grey, &walls, &data, road_map.as_ref());
-                s.spawn(move || row(id, p, pad, grey, walls, road_map, data))
+                s.spawn(move || row(id, p, pad, grey, walls, road_map, data, carrying))
             })
             .collect();
         hands.into_iter().filter_map(|h| h.join().ok()).collect()
