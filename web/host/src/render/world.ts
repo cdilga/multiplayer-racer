@@ -33,7 +33,7 @@ import { GridAnimator, type Layout } from '../layout/grid';
 import { CameraRig, PROFILE as CAMERA, type CameraMode, type Obstacle } from '../camera/rig';
 import { FrameBudget, stepBelow, type AutoEvent, type Source } from './resolution';
 import { IdentifyMarks } from './identify';
-import { LaunchCallouts } from './launch-callout';
+import { LaunchCallouts, type CalloutView } from './launch-callout';
 import { MissedGates } from './missed-gate';
 import { ForkSigns } from './map/fork-signs';
 import { Wayfinder, bearingFrom, type ForkCue } from './map/wayfinding';
@@ -180,6 +180,10 @@ export class World {
   way: Wayfinder | null = null;
   forkSigns: ForkSigns | null = null;
   onGuides: (guides: TileGuide[]) => void = () => {};
+  /** br-654o.1.2.3: every frame a grid tile can see a live callout, what each tile sees (and once more, empty, when the
+   *  last one ends): the HUD places them. */
+  onCallouts: (views: CalloutView[]) => void = () => {};
+  private calloutsWere = false;
   private guideKey = '';
   private readonly guideSpeed = new Map<number, { x: number; z: number; tick: number; mps: number }>();
   readonly camera = new PerspectiveCamera(50, 16 / 9, 0.5, 2000);
@@ -709,6 +713,8 @@ export class World {
     this.vehicles?.update(drawn);
     this.identifyMarks.update(drawn);
     this.launchCallouts.flat = this.overviewOn && !fly;
+    // The grid's tiles say their callouts in their own HUD (no billboards there).
+    this.launchCallouts.tiles = !!this.tiles && !this.overviewOn && !fly && !(this.tiles.auto && (this.tiles.follow?.length ?? s.cars) === 0);
     this.launchCallouts.update(drawn);
     this.missedGates.update();
     const r = this.backend.renderer;
@@ -751,6 +757,9 @@ export class World {
     st.drawCalls = this.backend.drawCalls();
     st.triangles = this.backend.triangles();
     this.onNameplates(this.nameplatePoints);
+    const said = this.launchCallouts.takeViews();
+    if (said.length || this.calloutsWere) this.onCallouts(said);
+    this.calloutsWere = said.length > 0;
     this.placeBanner(overview && !fly);
     this.onFrame(st);
   }
@@ -888,7 +897,7 @@ export class World {
         r.shadowMap.needsUpdate = true;
         this.stats.practiceShadowPasses = (this.stats.practiceShadowPasses ?? 0) + 1;
       }
-      this.launchCallouts.fit(cam);
+      this.launchCallouts.see(cam, t.seat, i);
       this.backend.render(this.scene, cam);
       if (this.nameplatesOn) this.nameplates(s, cam, t, t.seat, i);
       if (mode === 'fp' && i >= 0) {

@@ -224,6 +224,9 @@ pub struct Seats {
     conns: BTreeMap<ConnId, Conn>,
     next_seat: u32,
     next_number: u32,
+    /// br-654o.4.2: while a round with bots runs, a new seat's number starts above every number a car of that round
+    /// wears (`set_number_floor`); 0 otherwise.
+    number_floor: u32,
 }
 
 impl Default for Seats {
@@ -242,7 +245,15 @@ impl Seats {
             conns: BTreeMap::new(),
             next_seat: 1,
             next_number: 1,
+            number_floor: 0,
         }
+    }
+
+    /// br-654o.4.2: a seat claimed from now on takes a number of at least `floor` (0 lifts it). The host sets it to one
+    /// above the round's highest bot number while that round runs, so a newcomer never wears a number a car on the
+    /// field already has. Numbers already given are never changed.
+    pub fn set_number_floor(&mut self, floor: u32) {
+        self.number_floor = floor;
     }
 
     pub fn now(&self) -> Tick {
@@ -403,9 +414,10 @@ impl Seats {
                         return out;
                     }
                 };
-                let (id, number) = (SeatId(self.next_seat), SeatNumber(self.next_number));
+                let n = self.next_number.max(self.number_floor);
+                let (id, number) = (SeatId(self.next_seat), SeatNumber(n));
                 self.next_seat += 1;
-                self.next_number += 1;
+                self.next_number = n + 1;
                 let palette = &self.cfg.palette;
                 let ordinal = (number.0 - 1) as usize;
                 let colour = SeatColour {

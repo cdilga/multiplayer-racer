@@ -24,15 +24,24 @@ type Seat = RoomView['seats'][number];
 export const SKILLS = ['Easy', 'Normal', 'Hard'];
 export const HELP = ['Off', 'Some', 'Lots'];
 
-/** The number of this round's bot car in `slot`: after every seat's, as the world numbers them (main.ts `botNumber`). */
-export const botNumber = (room: RoomView, slot: number) => Math.max(0, ...room.seats.map((s) => s.number)) + 1 + slot;
-/** The host's bots with their car numbers. A bot racing now has its car's number; one added since the round started numbers
- *  after this round's bot cars. Each carries its `id`, which the menu sends back (council review round 3: by row, a second
+/** br-654o.4.2: the number of this round's bot car in `slot`. The host fixes it when the grid is built and sends it with
+ *  the car (`botCars[].number`), so a seat that joins mid-round moves nobody's number. (A view without numbers, as a
+ *  hand-made fixture's, counts on from the seats'.) */
+export const botNumber = (room: RoomView, slot: number) => room.botCars?.[slot]?.number ?? Math.max(0, ...room.seats.map((s) => s.number)) + 1 + slot;
+/** The number a car of this round wears: its seat's for good, a bot's for the round. Null for a car the room doesn't know. */
+export const numberOfCar = (room: RoomView | null, car: number): number | null => {
+  const seat = room?.seats.find((x) => x.car === car || x.roundCar === car);
+  if (seat) return seat.number;
+  const slot = (room?.botCars ?? []).findIndex((b) => b.car === car);
+  return slot < 0 || !room ? null : botNumber(room, slot);
+};
+/** The host's bots with their car numbers. A bot racing now has its car's number; one not racing shows the number the
+ *  next grid would give it. Each carries its `id`, which the menu sends back (council review round 3: by row, a second
  *  press on a stale row removed the next bot down). */
 export const botRows = (room: RoomView) => {
   const racing = room.botCars?.length ?? 0;
   let spare = 0;
-  return (room.botList ?? []).map((b, index) => ({ ...b, index, number: botNumber(room, b.slot ?? racing + spare++) }));
+  return (room.botList ?? []).map((b, index) => ({ ...b, index, number: b.number ?? botNumber(room, b.slot ?? racing + spare++) }));
 };
 /** This round's bot cars with their numbers and places: a bot the host removed mid-round races on under its number to the
  *  end (council review round 3: its place vanished from the footer and it finished as "#0 Bot"). */

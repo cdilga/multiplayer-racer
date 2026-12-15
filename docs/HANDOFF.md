@@ -1,50 +1,54 @@
-# Handoff: CI repair for batches 30713, 30731, 30753 (br-6p3z), SilverBison, 2026-12-16
+# Handoff: what the TV tile says, and numbers that stay (br-654o.1.2.3, .1.2.2, .4.2), FoggyFinch, 2026-12-16
 
-Branch `main`. One task, one worker session. Causes, the run table and the traps: `docs/learnings/ci.md`, "Three red
-batches after the drop-in change". What was looked at: `docs/evidence/br-6p3z/self-review.md`. Everything below was
-run in Playwright Chromium on eris with SwiftShader (software, as the CI slots), eris at load 9 to 13 of 12 threads.
-**Not a phone, not a person, not the CI image.**
+Branch `main`. One task, one worker session. What was looked at: `docs/evidence/br-654o.1.2.3/self-review.md`.
+Everything below ran in Playwright Chromium on eris with SwiftShader (software, as CI's slots), eris at load 6 to 21
+of 12 threads, from a scratch copy of the clone with the change laid over it and fresh WASM. **Not the RTX, not a
+phone, not a person, not the CI image.**
 
 ## What holds
 
-- `drop-in.test.mjs` (both tests) and `c02b-fullscreen.test.mjs` (both tests): 9 of 9 each with the fixes, 6 unpinned
-  and 3 pinned to four cores (`taskset -c 0-3`). At HEAD 123b57bf: drop-in failed 6 of 6 at :91, c02b 1 of 1 at :163.
-- The web typecheck (`tsc --noEmit`, 984 files) is clean on eris with the changes.
-- `c10-practice`'s phone test (GPU lane only, skipped on software slots): passed once with `JJ_CHROMIUM_GPU=1` on eris
-  after the fix, failed at :285 before it. The renderer string was not read.
-- The six Driving-help journeys of 30731 are green in 30753 (CobaltCarp's 123b57bf): read from the job logs.
+- `web/host/tests/tile-says.test.mjs`, 8 of 8, three runs: the order is one table; tags over a twelve-car pack; and one
+  tile given a hit, a place call, the fork (then the missed gate, then Wrecked) and the first-drive card at once, at 1,
+  2, 4, 6 and 12 tiles at 1080p and 4 at 4K: no two drawn boxes intersect, none leaves its tile, the hit is drawn and
+  largest, coaching is the caption, the way signs come back when the hit is gone.
+- `web/tests/journeys/drop-in-numbers.test.mjs`, 2 of 2, once: a newcomer walks into a race and a derby with three
+  bots; every bot car keeps its number in the room view, on the car, in the derby's labels and the race's results; the
+  newcomer is #5; no two cars share a number.
+- Host test `a_newcomer_mid_round_renumbers_no_car_and_collides_with_none` and the `jj-session` and `jj-wasm-host`
+  suites through RCH (see the final message for the count).
+- Green once with the change: `race-calls` (twice), `w05-weapons`, `fl19-takedown`, `finish-feedback`, `drop-in`,
+  `c06-tutorial`, `round-screens` (host). No journey was restated; no assertion weakened.
+- A real room before and after (`live-room-capture.mjs`, twelve cars, one race): stills in the evidence folder.
 
 ## What I changed
 
-- `web/controller/src/app/session.ts`, `view.ts`: the phone's "You're in" line goes by the room phase the host sends
-  with the seat (`seatedIn`, `seatedAt`), not by what the Join card knew at the tap (`claimedIn`, removed); `inspect()`
-  carries `seatedIn`. Help answers while a round runs although the turn-sideways line is up (`showTutorial`).
-- `web/controller/src/app/fullscreen.css`: a players tray of just this device steps aside while "Back to full screen"
-  is up (it was drawn over it).
-- `web/tests/journeys/drop-in.test.mjs`: seats found by number, not by the offered name (one name in fifty is Davo);
-  the TV's call and the phone's line waited for together; Help tapped upright mid-race; the last-lap newcomer's Join
-  card is opened in the Lobby and pressed mid-race.
-- `web/tests/journeys/c02b-fullscreen.test.mjs`: the upright part no longer presses "Play upright anyway" (not shown
-  mid-round since br-654o.4); it holds instead that the full-screen button takes a tap with the line up, the prompt
-  comes, nothing is drawn over it (sideways too), no stick is covered, the stick drives, one tap goes back in.
-- No assertion or deadline was weakened; nothing is quarantined.
+- `web/host/src/round/tile-says.ts` (new): `TILE_SAYS`, the order and what each kind does when it loses; `placeTags`.
+- `web/host/src/round/hud.ts`: `settle` walks the table after every repaint; `says` takes the callouts each tile's
+  camera sees; the tile's own car's call is `.hud-me`, others are `.hud-tag`; a race call goes up only when its place
+  is clear (`callCand`, `putUp`); `saysNow` is the introspection. `round.css`: the lanes centre with auto margins.
+- `web/host/src/render/launch-callout.ts`, `world.ts`: the grid draws no billboards; `see` and `onCallouts` hand the
+  HUD data. The Overview banner and single-camera views are unchanged.
+- `crates/jj-wasm-host/src/host/round.rs`: `bot_numbers` fixed when the grid is built (the lowest numbers no seat
+  holds), sent as `botCars[].number`, `botList[].number`, `botResults[].number`. `crates/jj-session` `Seats`:
+  `set_number_floor`, set above the bots while their round runs. `chrome.ts`, `main.ts`, `screens.ts` read the numbers.
+- Test surfaces: `__jjRender.tileSays`, `.callout`, `.numberOf`; `__jjRoundFixture.callout`, `.raceCall`, `.guides`,
+  `.tileSays`.
 
 ## Not done
 
-- **br-cjko.2 (c13 carrier drop, eris-browser, a third time in 30753):** not reproduced. A cause read from the code is
-  on the bead (a seat whose first input sample never arrived is never "silent", and the room is `?drive`, where the
-  idle path does not run). It can turn the next batch red again on an eris-browser slot.
-- **br-6p3z.1:** the prompt under a tray of several players; the TV's "#2 Davo #2 is in!" for a repeated name.
-- gpu.yml's older reds (`lap-lines` twice, `r11-overview`: br-fahy, br-jzwi) were not touched.
-- `c10-practice` still tries `[data-act=upright]` three times a phone with a 2 s timeout each; they now always time
-  out silently (nothing to put away mid-round). Harmless, 18 s of the GPU lane.
-- Run once with the changes, green (18 tests): `c06-coach-portrait`, `portrait-coach`, `c06-tutorial`,
-  `c08-pads-tray`, `c06-identify-menu`, `c07-settings-sheet`. Not run: the other 88 journeys, WebKit, the CI image
-  itself, 375x667.
+- **br-654o.1.2.3.1** (new): the arrival call is still its own layer (over the top result rows; outside the tile's
+  order on a race tile). **br-654o.4.6** (new): the landing line on the two smallest phones.
+- `lap-lines`' fork test fails at "the track has a fork" before it opens a page (twice with this change; not run
+  without it; one of gpu.yml's older reds, br-fahy/br-jzwi). Its other tests passed.
+- Not run: the other journeys, WebKit, the RTX, a derby in the grid view with callouts, first-person tiles, 21:9.
+  The highlight reel records the canvas: its clips no longer carry the grid's callouts (not looked at).
+- Owner's calls, both in the self-review: a place call that loses to a hit on a small tile can be dropped unseen; at
+  twelve tiles a hit hides the fork's way signs for up to 3 s.
+- Not published as a preview by me: CI's publish step does it for the pushed commit.
 
 ## State
 
-- br-6p3z: handed to CI with `close.sh`; finalising is the manager's, on a green run containing the handoff commit.
-  CI was not waited for. br-cjko (SilverCitadel's pending repair) was left as found.
-- eris, mine: `~/Work/runs/silverbison` (see the final message for what was removed). Nothing of mine is running.
+- br-654o.1.2.3, br-654o.1.2.2, br-654o.4.2: handed to CI with `close.sh`; finalising is the manager's. CI was not
+  waited for. br-cjko.2 (c13 carrier drop) can still turn a batch red on an eris-browser slot.
+- eris, mine: `~/Work/runs/foggyfinch` (see the final message for what was removed). Nothing of mine is running.
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.

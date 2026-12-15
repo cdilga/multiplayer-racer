@@ -4,7 +4,7 @@
 // br-pz5a.3 weapons: every use over the car that made it ("THWACK!"), and every hit over both cars: who hit whom with what
 // ("THONGED #3!" over the thrower, "THONGED BY #2" over the car hit), bigger than the rest and not covered by a lesser one.
 // Same device as the Identify number (a billboard drawn over the world, so every tile that can see the car shows it).
-import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace, type Camera, type Scene } from 'three';
+import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Camera, type Scene } from 'three';
 import type { Sampled } from './interp';
 import { LAUNCH_SHOWN_MS, LAUNCH_TEXT, type LaunchOutcome } from '../../../shared/src/launch';
 import { LANDING_TEXT, type LandingCallout } from '../../../shared/src/landing';
@@ -31,8 +31,37 @@ interface Live {
   at: number;
   outcome: Callout;
   text: string;
+  sub: string;
   size: number;
+  /** Its car is in the snapshot now. */
+  on: boolean;
 }
+
+/** br-654o.1.2.3: one live callout as one tile's camera sees it. The grid draws no billboards: every tile's HUD gets its
+ *  callouts as data and gives each a place where it covers nothing (round/tile-says.ts): the tile's own car's in the
+ *  tile's own lane, the largest; another car's as a small tag over that car, inside the tile. */
+export interface CalloutView {
+  tile: number;
+  car: number;
+  /** The callout is over the car this tile follows. */
+  own: boolean;
+  outcome: Callout;
+  text: string;
+  sub: string;
+  /** When it went up (performance.now()): with `car`, its identity. */
+  at: number;
+  fill: string;
+  ink: string;
+  /** A point a little above the car's roof as fractions of the tile's width and height, and the car's distance from the
+   *  tile's camera, m. */
+  x: number;
+  y: number;
+  d: number;
+}
+/** The point a tag belongs to: this far above the car's origin, m (just over the roof and its Identify number). */
+const TAG_LIFT = 2.6;
+/** A tile says nothing about a car farther off than this, m: its callout would be a label on a dot. */
+const TAG_FAR_M = 60;
 
 type Rect = [number, number, number, number];
 
@@ -84,6 +113,11 @@ export class LaunchCallouts {
 
   /** The arena Overview draws its callouts as one flat banner beside the car instead of billboards (see `banner`). */
   flat = false;
+  /** br-654o.1.2.3: the grid is drawing. No billboards: each tile's camera reports what it sees (`see`) and the HUD
+   *  places it. */
+  tiles = false;
+  private views: CalloutView[] = [];
+  private readonly p = new Vector3();
   private el: HTMLElement | null = null;
   private elKey = '';
   private elSize: [number, number] = [0, 0];
@@ -136,7 +170,7 @@ export class LaunchCallouts {
     sprite.visible = false;
     this.scene.add(sprite);
     const now = performance.now();
-    this.live.set(car, { sprite, until: now + ms, at: now, outcome, text, size: SIZE[outcome] ?? 1 });
+    this.live.set(car, { sprite, until: now + ms, at: now, outcome, text, sub: sub ?? '', size: SIZE[outcome] ?? 1, on: false });
   }
 
   /** Each frame: follow the cars, retire finished callouts. */
@@ -147,12 +181,13 @@ export class LaunchCallouts {
         this.drop(car);
         continue;
       }
-      if (car >= s.cars) {
+      m.on = car < s.cars;
+      if (!m.on) {
         m.sprite.visible = false;
         continue;
       }
       m.sprite.position.set(s.pos[car * 3]!, s.pos[car * 3 + 1]! + LIFT, s.pos[car * 3 + 2]!);
-      m.sprite.visible = !this.flat;
+      m.sprite.visible = !this.flat && !this.tiles;
     }
   }
 
@@ -171,10 +206,36 @@ export class LaunchCallouts {
     }
   }
 
+  /** Before each grid tile's draw (br-654o.1.2.3): notes every live callout that tile's camera can see (`own`: the car
+   *  the tile follows, noted wherever it is on screen). Outside the grid it sizes the billboards, as `fit`. */
+  see(camera: Camera, tile: number, own: number): void {
+    if (!this.tiles) return this.fit(camera);
+    if (!this.live.size) return;
+    camera.updateMatrixWorld();
+    for (const [car, m] of this.live) {
+      if (!m.on) continue;
+      const p = this.p.copy(m.sprite.position);
+      p.y += TAG_LIFT - LIFT;
+      const d = camera.position.distanceTo(p);
+      p.project(camera);
+      const mine = car === own;
+      if (!mine && (d > TAG_FAR_M || p.z > 1 || p.z < -1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1)) continue;
+      const { fill, ink } = FILL[m.outcome];
+      this.views.push({ tile, car, own: mine, outcome: m.outcome, text: m.text, sub: m.sub, at: m.at, fill, ink, x: (p.x + 1) / 2, y: (1 - p.y) / 2, d });
+    }
+  }
+
+  /** What the tiles saw this frame (`see`), handed over once. */
+  takeViews(): CalloutView[] {
+    const v = this.views;
+    this.views = [];
+    return v;
+  }
+
   /** Cars showing a callout now. */
   active(): number[] {
     if (this.flat) return this.bannerShown ? [this.bannerShown.car] : [];
-    return [...this.live].filter(([, m]) => m.sprite.visible).map(([car]) => car);
+    return [...this.live].filter(([, m]) => m.on).map(([car]) => car);
   }
 
   /** The Overview's banner now, or null. */

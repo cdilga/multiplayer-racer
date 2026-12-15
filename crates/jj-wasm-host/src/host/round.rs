@@ -76,6 +76,9 @@ pub(super) struct RoundState {
     /// The id of the bot (`BotSpec::id`) driving each of `bot_cars`: a bot the host removes mid-round keeps its car, number
     /// and place until the round ends (council review round 3: it finished as "#0 Bot").
     pub bot_ids: Vec<u32>,
+    /// br-654o.4.2: the number each of `bot_cars` wears, fixed when the grid is built (the lowest numbers no seat holds)
+    /// and kept to the end of the round and its results, whoever joins meanwhile.
+    pub bot_numbers: Vec<u32>,
     /// The next bot's id (never reused in a session).
     pub next_bot_id: u32,
     /// br-m1xe: the tick each seat's laps ended this round (its lap times).
@@ -105,6 +108,8 @@ impl BotSpec {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct BotResult {
     pub index: u32,
+    /// The number its car wore that round (br-654o.4.2).
+    pub number: u32,
     pub place: u32,
     pub time_ms: Option<u32>,
 }
@@ -172,6 +177,7 @@ impl RoundState {
             bot_results: Vec::new(),
             bot_cars: Vec::new(),
             bot_ids: Vec::new(),
+            bot_numbers: Vec::new(),
             next_bot_id: 0,
             standings: Standings::default(),
             laps: None,
@@ -449,6 +455,17 @@ impl Host {
             .map(|&slot| self.sim.spawn_car_as(self.sim.grid_pose(slot), 0))
             .collect();
         self.round.bot_ids = self.round.bots.iter().map(|b| b.id).collect();
+        // br-654o.4.2: a car keeps its number for the whole round. The bots' are fixed here, and a seat claimed while the
+        // round runs is numbered above them (it used to take the next seat number and push every bot's up by one).
+        self.round.bot_numbers = self.free_numbers(&[], self.round.bot_cars.len());
+        let above = self
+            .round
+            .bot_numbers
+            .iter()
+            .copied()
+            .max()
+            .map_or(0, |n| n + 1);
+        self.seats.set_number_floor(above);
         // br-8h3u.14: each at its skill's pace, an L-plater on its learner level.
         let skills = self.sim.assist_profile().autopilot.bot_skills;
         for (&bot, spec) in self.round.bot_cars.iter().zip(&self.round.bots) {
@@ -508,6 +525,8 @@ impl Host {
         }
         self.round.bot_cars.clear();
         self.round.bot_ids.clear();
+        self.round.bot_numbers.clear();
+        self.seats.set_number_floor(0);
         self.seen_race_events = 0;
         self.seen_utility_events = 0;
         self.seen_damage_events = 0;
@@ -624,6 +643,7 @@ impl Host {
             .enumerate()
             .map(|(i, &car)| BotResult {
                 index: i as u32,
+                number: self.round.bot_numbers.get(i).copied().unwrap_or(0),
                 place: place_of(car),
                 time_ms: race
                     .car(car.0)
@@ -794,6 +814,19 @@ impl Host {
         }
     }
 
+    /// br-654o.4.2: the `count` lowest numbers that no seat holds and that are not in `taken`, lowest first: what bots
+    /// wear. With seats #1 to #n that is n+1 onwards, as it always was; after a mid-round newcomer took a number above
+    /// the bots, the next round's bots still start at the first gap. No limit on `count`.
+    pub(super) fn free_numbers(&self, taken: &[u32], count: usize) -> Vec<u32> {
+        let held: std::collections::BTreeSet<u32> = self
+            .seats
+            .seats()
+            .map(|s| s.number.0)
+            .chain(taken.iter().copied())
+            .collect();
+        (1u32..).filter(|n| !held.contains(n)).take(count).collect()
+    }
+
     /// The room as JSON for the host's screens (R07): phase, timer, round, laps, every seat and the standings.
     pub fn room_json(&self) -> String {
         let d = &self.round.director;
@@ -913,6 +946,17 @@ impl Host {
             .window_closes_at()
             .filter(|_| race.over.is_none())
             .map(|t| super::tick_ms(t.saturating_sub(self.sim.tick())));
+        let bot_list = {
+            let mut spare = self
+                .free_numbers(&self.round.bot_numbers, self.round.bots.len())
+                .into_iter();
+            self.round.bots.iter().map(|b| {
+                let slot = self.round.bot_ids.iter().position(|&id| id == b.id);
+                let position = slot.and_then(|i| self.round.bot_cars.get(i)).and_then(|c| order.iter().position(|&o| o == c.0)).map(|p| p + 1);
+                let number = slot.and_then(|i| self.round.bot_numbers.get(i).copied()).or_else(|| spare.next());
+                serde_json::json!({ "id": b.id, "skill": b.skill, "assist": b.assist.as_u8(), "position": position, "slot": slot, "number": number })
+            }).collect::<Vec<_>>()
+        };
         serde_json::json!({
             "phase": format!("{:?}", d.phase()),
             "remainingMs": d.remaining_ms(),
@@ -941,16 +985,14 @@ impl Host {
             // A bot's race position (null outside a round) counts every car, as a seat's does.
             // Each bot's id is what the host menu sends back (never its row). `slot`: its car's place among this round's bot
             // cars (the TV numbers bot cars after the seats', in this order), null if it isn't racing this round.
-            "botList": self.round.bots.iter().map(|b| {
-                let slot = self.round.bot_ids.iter().position(|&id| id == b.id);
-                let position = slot.and_then(|i| self.round.bot_cars.get(i)).and_then(|c| order.iter().position(|&o| o == c.0)).map(|p| p + 1);
-                serde_json::json!({ "id": b.id, "skill": b.skill, "assist": b.assist.as_u8(), "position": position, "slot": slot })
-            }).collect::<Vec<_>>(),
+            // `number` (br-654o.4.2): the number its car wears this round, fixed with the grid; for a bot not racing now, the
+            // number the next grid would give it (the lowest no seat and no car on the field holds).
+            "botList": bot_list,
             // This round's bot cars in slot order, a bot the host removed mid-round included (it races on to the end).
-            "botCars": self.round.bot_ids.iter().zip(&self.round.bot_cars).map(|(&id, c)| {
-                serde_json::json!({ "id": id, "car": c.0, "position": order.iter().position(|&o| o == c.0).map(|p| p + 1) })
+            "botCars": self.round.bot_ids.iter().zip(&self.round.bot_cars).enumerate().map(|(i, (&id, c))| {
+                serde_json::json!({ "id": id, "car": c.0, "number": self.round.bot_numbers.get(i), "position": order.iter().position(|&o| o == c.0).map(|p| p + 1) })
             }).collect::<Vec<_>>(),
-            "botResults": self.round.bot_results.iter().map(|b| serde_json::json!({ "index": b.index, "place": b.place, "timeMs": b.time_ms })).collect::<Vec<_>>(),
+            "botResults": self.round.bot_results.iter().map(|b| serde_json::json!({ "index": b.index, "number": b.number, "place": b.place, "timeMs": b.time_ms })).collect::<Vec<_>>(),
             "catchUp": self.round.catch_up == jj_sim::assist::CatchUp::Light,
             // The roster's vehicle ids in table order: a snapshot car's vehicle (flags bits 16-31) indexes this (R123).
             "vehicles": self.vehicles.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(),

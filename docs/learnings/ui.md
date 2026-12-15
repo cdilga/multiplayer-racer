@@ -40,6 +40,14 @@
 - The countdown is stilled by `phase:Countdown` (tiles, the whole TV and the three phones, with the race's plan line). The `later:countdown` follow-up lands after GO (its ticks are counted at 60 a second and the sim runs 120), so it shows the first second of the race.
 - The phone's race states can be looked at with no room: `j/ABCD#state=playing&round=countdown`, `&round=racing&lap=3&call=final`, `&lead=1&call=lead`, `&call=up`, `&call=down` (`web/controller/src/app/states.ts`).
 
+## What a TV tile says (br-654o.1.2.3, `web/host/src/round/tile-says.ts`, `web/host/tests/tile-says.test.mjs`)
+- The grid draws no callout billboards: `LaunchCallouts.see` reports what each tile's camera sees, `hud.says` places it. A new call on a tile gets a row in `TILE_SAYS` and a branch in `settle`; it is not positioned by CSS `:has()` rules against other calls.
+- A lane is measured by its offset box (`boxOf`), so it must centre with `left:0; right:0; margin-inline:auto`, never `translateX(-50%)`: a transform is invisible to `offsetLeft`, and `getBoundingClientRect` during a pop-in reads the box at 40 % size.
+- `serde_json::json!` reads a `{ let ...; expr }` block as an object: build the value in a `let` before the macro.
+- `host/?roundfixture=race-<n>` gives any number of tiles with the real HUD; `__jjRoundFixture.callout`, `.raceCall`, `.guides` and `.tileSays` set and read everything a tile says. A 2.6 s callout is gone before a twelve-tile SwiftShader screenshot finishes: take the tile's clip first.
+- Elements rebuilt with `innerHTML` under a parent that keeps its pop class replay the pop on every rebuild. Take the class off when the animation ends.
+- `lap-lines`' fork test builds its track with native `jj procgen` and fails at "the track has a fork" before it opens a page (twice on eris with this change; procgen is untouched by it, and the test is among gpu.yml's older reds br-fahy/br-jzwi). It was not run at 2735d6e1 without the change.
+
 ## Scripted thumbs on the real controller (br-654o.3.2.1, `web/tests/journeys/steer-thumb-capture.mjs`)
 - CDP `Input.dispatchTouchEvent` starts a touch sequence with every finger at once and ends it with none: a second finger cannot land while the first is down. Land both thumbs together; a thumb "lets go" by sliding back to where it landed.
 - A car `place`d ahead of its next gate in a real room is sent back by the race rules a moment later. Place freely only on `?map=skidpad` (its bounds are 500 m each way and nothing is beside the route); on a generated track drive there, by the thumb or with the `autopilot` test command.

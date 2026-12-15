@@ -117,7 +117,15 @@ export function mountFixture(app: HTMLElement, world: World, spec: string): void
     disbands: () => disbands,
     /** Per tile: its device-pixel rect (the grid kernel's, P1-R04.3 checks), null without the grid. */
     tileRects: () => world.tileRects(),
+    /** br-654o.1.2.3: everything a tile can say, settable (R90): a callout over a car as the sim's events put one up,
+     *  a race call on a seat's tile, the tiles' guides; and what every tile says now, as placed. */
+    callout: (car: number, outcome: Parameters<typeof world.launchCallouts.pop>[1], ms: number, text?: string, sub?: string) => world.launchCallouts.pop(car, outcome, ms, text, sub),
+    raceCall: (seat: number, words: Parameters<typeof screens.hud.raceCall>[1]) => screens.hud.raceCall(seat, words),
+    raceCalls: () => screens.hud.raceCalls(),
+    guides: (list: Parameters<typeof screens.hud.guides>[0]) => screens.hud.guides(list),
+    tileSays: () => screens.hud.saysNow(),
   };
+  world.onCallouts = (views) => screens.hud.says(views);
   world.start();
   document.documentElement.dataset.jjHost = 'fixture';
 }

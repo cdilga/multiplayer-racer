@@ -12,6 +12,9 @@ import { ITEM_INFO, type ItemId } from '../../../shared/src/items';
 import { DERBY_HIT_SHOWN_MS, carDiagram, derbyHitText, derbyPoints } from '../../../shared/src/derby';
 import { MISSED_GATE_TV, missedGateWay } from '../../../shared/src/missed-gate';
 import type { TileGuide } from '../render/world';
+import type { CalloutView } from '../render/launch-callout';
+import { numberOfCar as carNumber } from './chrome';
+import { TILE_SAYS, overlaps, placeTags, type Rect, type SaysKind } from './tile-says';
 import { RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, endsInWords, gapWords, isFinalLap, lapWords, placeCallNow, racePlan, type RaceCallWords } from '../../../shared/src/race';
 
 /** How long one first-drive step shows full size before it shrinks to a quiet caption (ms). */
@@ -80,6 +83,22 @@ export interface Hud {
   guides(list: TileGuide[]): void;
   /** The guides showing now, as the tiles word them (R90). */
   guidesNow(): Array<{ tile: number; kind: 'fork' | 'gate'; text: string }>;
+  /** br-654o.1.2.3: the callouts each tile's camera can see this frame (`World.onCallouts`): the tile's own car's goes in
+   *  its own lane, the others become small tags over their cars, all placed by round/tile-says.ts. */
+  says(views: CalloutView[]): void;
+  /** What every tile says now, as placed (R90): each kind's box in tile px, whether it is drawn, its form and words. */
+  saysNow(): Said[];
+}
+
+/** One thing a tile says, as placed (introspection, R90). */
+export interface Said {
+  tile: number;
+  kind: SaysKind;
+  rect: Rect;
+  drawn: boolean;
+  /** 'quiet' for a guide or card in its small form, 'waiting' for a race call held back, else ''. */
+  form: string;
+  text: string;
 }
 
 /** A round clock, m:ss. */
@@ -99,15 +118,24 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
   let room: RoomView | null = null;
   const cache = new WeakMap<HTMLElement, string>();
   // br-654o.2: each seat's race call showing now and the ones waiting behind it (keyed by seat id).
-  const calls = new Map<number, { now: { words: RaceCallWords; until: number; at: number } | null; waiting: Array<{ words: RaceCallWords; at: number }> }>();
+  type Waiting = { words: RaceCallWords; at: number; /** One that was up and lost its place: the time it has left. */ left?: number };
+  const calls = new Map<number, { now: { words: RaceCallWords; until: number; at: number; made: number } | null; waiting: Waiting[] }>();
+  // br-654o.1.2.3: what each tile's camera sees of the live callouts (by tile), the boxes each tile's lanes take (what a
+  // tag must stay clear of), what each tile says as last placed, and the tags drawn.
+  let viewsOf = new Map<number, CalloutView[]>();
+  const blockedOf = new Map<number, Rect[]>();
+  const saidOf = new Map<number, Said[]>();
+  const tagEls = new Map<string, { el: HTMLElement; tile: number; w: number; h: number; x: number; y: number; drawn: boolean }>();
+  const tagRow = new Map<string, number>();
   const callsShown: Array<{ seat: number; tone: string; text: string; sub: string }> = [];
   let callTimer = 0;
   // br-654o.2.3: each tile's guide (keyed by tile number, as the renderer numbers them).
   let guideOf = new Map<number, TileGuide>();
-  /** The call a seat's tile shows now: the one up, or once it has run out the loudest still-fresh one waiting. A place
-   *  call is held to the place the seat has now (`position`): reworded if the car has moved on the same way, taken down
-   *  if the place no longer holds. */
-  const callFor = (seat: number, position: number | null): RaceCallWords | null => {
+  /** The call a seat's tile would show now: the one up, or once it has run out the loudest still-fresh one waiting
+   *  (`next`: not up yet; `settle` puts it up when its place under the name row is clear). A place call is held to the
+   *  place the seat has now (`position`): reworded if the car has moved on the same way, dropped if the place no longer
+   *  holds. */
+  const callCand = (seat: number, position: number | null): { words: RaceCallWords; next: Waiting | null } | null => {
     const c = calls.get(seat);
     if (!c) return null;
     const t = performance.now();
@@ -117,21 +145,27 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       if (live) c.now.words = live;
       else c.now = null;
     }
-    if (!c.now) {
-      c.waiting = c.waiting.filter((w) => t - w.at < RACE_CALL_STALE_MS);
-      c.waiting.sort((a, b) => RACE_CALL_RANK[b.words.tone] - RACE_CALL_RANK[a.words.tone] || a.at - b.at);
-      while (!c.now && c.waiting.length) {
-        const next = c.waiting.shift()!;
-        // One that waited is checked before it goes up.
-        const live = t - next.at > RACE_CALL_CHECK_MS ? placeCallNow(next.words, position) : next.words;
-        if (live) putUp(seat, c, live);
+    if (c.now) return { words: c.now.words, next: null };
+    c.waiting = c.waiting.filter((w) => t - w.at < RACE_CALL_STALE_MS);
+    c.waiting.sort((a, b) => RACE_CALL_RANK[b.words.tone] - RACE_CALL_RANK[a.words.tone] || a.at - b.at);
+    while (c.waiting.length) {
+      const next = c.waiting[0]!;
+      // One that waited is checked before it goes up.
+      const live = t - next.at > RACE_CALL_CHECK_MS ? placeCallNow(next.words, position) : next.words;
+      if (live) {
+        next.words = live;
+        return { words: live, next };
       }
+      c.waiting.shift();
     }
-    return c.now?.words ?? null;
+    return null;
   };
-  const putUp = (seat: number, c: NonNullable<ReturnType<typeof calls.get>>, words: RaceCallWords) => {
+  const putUp = (seat: number, c: NonNullable<ReturnType<typeof calls.get>>, words: RaceCallWords, was: Waiting) => {
     const at = performance.now();
-    c.now = { words, until: at + RACE_CALL_SHOWN_MS[words.tone], at };
+    c.waiting = c.waiting.filter((w) => w !== was);
+    c.now = { words, until: at + (was.left ?? RACE_CALL_SHOWN_MS[words.tone]), at, made: was.at };
+    // One coming back after losing its place for a moment was logged when it first went up.
+    if (was.left !== undefined) return;
     callsShown.push({ seat, tone: words.tone, text: words.text, sub: words.sub });
     if (callsShown.length > 500) callsShown.shift();
   };
@@ -142,12 +176,66 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
     const soonest = Math.min(...[...calls.values()].map((c) => (c.now ? (t - c.now.at <= RACE_CALL_CHECK_MS ? c.now.at + RACE_CALL_CHECK_MS : c.now.until) : Infinity)));
     if (soonest !== Infinity) callTimer = window.setTimeout(paint, Math.max(0, soonest - t) + 20);
   };
-  /** The number a car wears: its seat's, or a bot's after every seat's (as the world numbers them). */
-  const numberOfCar = (car: number): number | null => {
-    const seat = room?.seats.find((x) => x.car === car || x.roundCar === car);
-    if (seat) return seat.number;
-    const bot = (room?.botCars ?? []).findIndex((b) => b.car === car);
-    return bot < 0 ? null : Math.max(0, ...(room?.seats ?? []).map((x) => x.number)) + 1 + bot;
+  /** The number a car wears: its seat's, or the one the host fixed for a bot's when the grid was built (br-654o.4.2). */
+  const numberOfCar = (car: number): number | null => carNumber(room, car);
+  /** A lane's box in its tile (px), with room for its tilt. Lanes centre with auto margins, never a transform, so this
+   *  is the box as drawn once its pop-in has finished. */
+  const boxOf = (el: HTMLElement): Rect => {
+    const [w, h] = [el.offsetWidth, el.offsetHeight];
+    const [sx, sy] = [h * 0.02 + 1, w * 0.02 + 1];
+    return [el.offsetLeft - sx, el.offsetTop - sy, el.offsetLeft + w + sx, el.offsetTop + h + sy];
+  };
+  /** The same for something placed by a transform that never animates its size (the Wrecked words, the gap, a pill). */
+  const drawnBox = (el: HTMLElement, box: HTMLElement): Rect => {
+    const [a, b] = [el.getBoundingClientRect(), box.getBoundingClientRect()];
+    return [a.left - b.left, a.top - b.top, a.right - b.left, a.bottom - b.top];
+  };
+  const hudPx = (h: number) => Math.min(32 * kOf(), Math.max(16 * kOf(), h * 0.075));
+  /** The small calls over other cars: every frame one is in view, each tile's are placed clear of that tile's lanes and
+   *  of each other, whole inside the tile (tile-says.ts `placeTags`). */
+  const layTags = () => {
+    const seen = new Set<string>();
+    for (const r of rects) {
+      const box = boxes.get(r.seat);
+      const views = box && !box.hidden ? (viewsOf.get(r.seat) ?? []).filter((v) => !v.own) : [];
+      if (!box || !views.length) continue;
+      const [w, h] = [r.w / scale, r.h / scale];
+      const host = box.querySelector<HTMLElement>('[data-tags]')!;
+      const tags = views.map((v) => {
+        const id = `${r.seat}:${v.car}:${v.at}`;
+        seen.add(id);
+        let t = tagEls.get(id);
+        if (!t || !t.el.isConnected) {
+          const el = document.createElement('span');
+          el.className = 'hud-tag display';
+          el.dataset.car = String(v.car);
+          el.dataset.outcome = v.outcome;
+          el.textContent = v.text;
+          el.style.background = v.fill;
+          el.style.color = v.ink;
+          host.append(el);
+          t = { el, tile: r.seat, w: el.offsetWidth, h: el.offsetHeight, x: 0, y: 0, drawn: false };
+          tagEls.set(id, t);
+        }
+        return { id, ax: v.x * w, ay: v.y * h, w: t.w, h: t.h, d: v.d };
+      });
+      const put = placeTags({ w, h, inset: hudPx(h) * 0.3 }, blockedOf.get(r.seat) ?? [], tags, tagRow);
+      for (const [id, at] of put) {
+        const t = tagEls.get(id)!;
+        t.drawn = !!at;
+        t.el.style.visibility = at ? '' : 'hidden';
+        if (!at) continue;
+        tagRow.set(id, at.row);
+        [t.x, t.y] = [at.x, at.y];
+        t.el.style.transform = `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`;
+      }
+    }
+    for (const [id, t] of tagEls) {
+      if (seen.has(id)) continue;
+      t.el.remove();
+      tagEls.delete(id);
+      tagRow.delete(id);
+    }
   };
 
   // The grid follows the seated cars in seat-number order (main.ts sets the tiles' `follow` the same way).
@@ -165,6 +253,8 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       <div class="hud-gap" data-gap hidden></div>
       <div class="hud-plan display" data-race-plan hidden></div>
       <div class="hud-call" data-race-call hidden><b class="display"></b><small></small></div>
+      <div class="hud-me" data-me hidden><b class="display"></b><small></small></div>
+      <div class="hud-tags" data-tags aria-hidden="true"></div>
       <div class="hud-guide" data-guide hidden></div>
       <div class="hud-prompt" data-prompt hidden></div>
       <div class="hud-centre" hidden><div class="display wreck-word">Wrecked!</div><div class="wreck-back">Back in <b class="cd"></b> s</div></div>
@@ -230,7 +320,11 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       // br-654o.2.1: before the lights of a race, the race in one line (a derby's countdown has its own tips).
       const plan = room?.phase === 'Countdown' && room.mode !== 'derby' && total > 0 ? racePlan(total) : '';
       // br-654o.2.4/.2.5: the seat's race call (final lap, a place, the lead) and the gap to the next car.
-      const call = started && s && !derby ? callFor(s.seat, s.position ?? null) : null;
+      const cand = started && s && !derby ? callCand(s.seat, s.position ?? null) : null;
+      const call = cand?.words ?? null;
+      // br-654o.1.2.3: what just happened to this tile's own car, or what it just did (the sim's callout over it).
+      const me = s ? (viewsOf.get(r.seat) ?? []).find((v) => v.own) ?? null : null;
+      const meKey = me ? `${me.car}:${me.at}` : '';
       const gapTo = started && s?.gap && !s.finished ? numberOfCar(s.gap.car) : null;
       const gap = gapTo !== null && s?.gap ? gapWords(s.gap.m, gapTo, s.gap.ahead) : '';
       // br-654o.2.3/.2.6: where to go. Not under a wreck's countdown or a finish, and a derby has no road.
@@ -238,7 +332,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       const guide = started && s && !derby && !practising && !s.finished && !wrecked ? guideOf.get(r.seat) ?? null : null;
       const backS = guide?.gate && s?.missedBackMs != null ? Math.ceil(s.missedBackMs / 1000) : null;
       const guideKey = guide ? (guide.fork ? `f${guide.fork.fork}:${guide.fork.side}:${Math.ceil(guide.fork.aheadM / 10)}` : `g${Math.round((guide.gate!.bearing * 18) / Math.PI)}:${Math.round(guide.gate!.m / 5)}:${backS}`) : '';
-      const key = JSON.stringify([guideKey, plan, call, gap, s?.wreckBy ?? null, health, hitShown ? hitKey : '', inv, quiet, practising, held, src, controlsData(), started, s?.number, s?.name, s?.colourIndex, pos, lap, total, s?.finished, s?.finishMs ?? null, endsIn === null ? null : Math.ceil(endsIn / 1000), state, unplugged === null ? null : Math.floor(unplugged / 1000), s?.boost, s?.wreckMs ? Math.ceil(s.wreckMs / 1000) : null, s?.wreckWhy, started ? s?.prompt : null, s?.assist ?? 0, derby, derbyLeft === null ? null : Math.ceil(derbyLeft / 1000), !!s?.stuck]);
+      const key = JSON.stringify([meKey, Math.round(w), Math.round(h), !!cand?.next, guideKey, plan, call, gap, s?.wreckBy ?? null, health, hitShown ? hitKey : '', inv, quiet, practising, held, src, controlsData(), started, s?.number, s?.name, s?.colourIndex, pos, lap, total, s?.finished, s?.finishMs ?? null, endsIn === null ? null : Math.ceil(endsIn / 1000), state, unplugged === null ? null : Math.floor(unplugged / 1000), s?.boost, s?.wreckMs ? Math.ceil(s.wreckMs / 1000) : null, s?.wreckWhy, started ? s?.prompt : null, s?.assist ?? 0, derby, derbyLeft === null ? null : Math.ceil(derbyLeft / 1000), !!s?.stuck]);
       // Visibility is applied every paint, not only when the contents changed: a box's hidden flag must always match whether
       // its tile has a seat now, whatever the cache last saw.
       box.hidden = !s;
@@ -324,18 +418,33 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       const planEl = box.querySelector<HTMLElement>('[data-race-plan]')!;
       planEl.hidden = !plan;
       planEl.textContent = plan;
+      // The race call is written here and put up by `settle` below, once its place is clear.
       const callEl = box.querySelector<HTMLElement>('[data-race-call]')!;
       const callKey = call ? `${call.tone}:${call.text}:${call.sub}` : '';
+      const callWas = callEl.dataset.key ?? '';
       callEl.hidden = !call;
-      if (call && callEl.dataset.key !== callKey) {
+      callEl.style.visibility = 'hidden';
+      if (call && callWas !== callKey) {
         callEl.dataset.tone = call.tone;
         callEl.firstElementChild!.textContent = call.text;
         callEl.lastElementChild!.textContent = call.sub;
-        callEl.classList.remove('pop');
-        void callEl.offsetWidth;
-        callEl.classList.add('pop');
       }
       callEl.dataset.key = callKey;
+      const meEl = box.querySelector<HTMLElement>('[data-me]')!;
+      meEl.hidden = !me;
+      if (me && meEl.dataset.key !== meKey) {
+        meEl.dataset.outcome = me.outcome;
+        meEl.dataset.car = String(me.car);
+        meEl.style.background = me.fill;
+        meEl.style.color = me.ink;
+        meEl.style.setProperty('--chars', String(Math.max(6, me.text.length, Math.ceil(me.sub.length * 0.5))));
+        meEl.firstElementChild!.textContent = me.text;
+        meEl.lastElementChild!.textContent = me.sub;
+        meEl.classList.remove('pop');
+        void meEl.offsetWidth;
+        meEl.classList.add('pop');
+      }
+      meEl.dataset.key = meKey;
       const guideEl = box.querySelector<HTMLElement>('[data-guide]')!;
       guideEl.hidden = !guide;
       if (guide?.fork) {
@@ -351,6 +460,9 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
           guideEl.classList.remove('pop');
           void guideEl.offsetWidth;
           guideEl.classList.add('pop');
+          // The signs are rebuilt on every repaint: the class comes off once they have popped, or each rebuild pops
+          // them again from nothing (seen as a tile with no signs in a still taken just after a repaint).
+          window.setTimeout(() => guideEl.classList.remove('pop'), 400);
         }
       } else if (guide?.gate) {
         const g = guide.gate;
@@ -379,8 +491,8 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
         // by the number the world gives it (after every seat's).
         const by = s.wreckBy ?? null;
         const bySeat = by === null ? undefined : room?.seats.find((x) => x.car === by);
-        const byBot = by === null || bySeat ? -1 : (room?.botCars ?? []).findIndex((b) => b.car === by);
-        const who = bySeat ? `#${bySeat.number} ${shortName(bySeat.name || 'Player')}` : byBot >= 0 ? `Bot #${Math.max(0, ...(room?.seats ?? []).map((x) => x.number)) + 1 + byBot}` : null;
+        const byBot = by === null || bySeat ? null : numberOfCar(by);
+        const who = bySeat ? `#${bySeat.number} ${shortName(bySeat.name || 'Player')}` : byBot !== null ? `Bot #${byBot}` : null;
         const back = box.querySelector<HTMLElement>('.wreck-back')!;
         back.dataset.by = who ?? '';
         back.replaceChildren();
@@ -394,7 +506,127 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
         const [n, suf] = pos === null ? ['', ''] : ordinal(pos);
         box.querySelector<HTMLElement>('[data-finish-line]')!.innerHTML = `${pos === null ? '' : `<b>${n}<sup>${suf}</sup></b>`}${s.finishMs == null ? '' : `<span>${raceTime(s.finishMs)}</span>`}`;
       }
+
+      // br-654o.1.2.3: everything the tile says is now written; `settle` gives each kind its place. It walks TILE_SAYS,
+      // loudest first: a kind keeps its box if that is clear of every louder one kept so far, else it does what the
+      // table says it does when it loses (shrink, wait, step down to the caption, not be drawn).
+      const kept: Rect[] = [];
+      const said: Said[] = [];
+      const clear = (b: Rect) => !kept.some((o) => overlaps(b, o, 2));
+      const note = (kind: SaysKind, el: HTMLElement, b: Rect, drawn: boolean, form = '') =>
+        said.push({ tile: r.seat, kind, rect: b.map((n) => Math.round(n)) as Rect, drawn, form, text: (el.textContent ?? '').replace(/\s+/g, ' ').trim() });
+      // The tile's own furniture is never spoken over: the derby's car and points, and (for the fork's distance, which
+      // sits in the name row between them) the name and the place pill.
+      for (const el of box.querySelectorAll<HTMLElement>('[data-derby]')) if (el.offsetWidth && !el.hidden) kept.push(drawnBox(el, box));
+      const row = [...box.querySelectorAll<HTMLElement>('.hud-tl, .hud-tr')].filter((el) => el.offsetWidth && !el.hidden).map((el) => drawnBox(el, box));
+      const px = hudPx(h);
+      // Anything louder than coaching speaking now (a derby hit's points are what the player just did, too).
+      let loud = hitShown;
+      for (const { kind } of TILE_SAYS) {
+        if (kind === 'state') {
+          for (const el of [centre, fin]) {
+            if (el.hidden) continue;
+            const b = drawnBox(el, box);
+            kept.push(b);
+            note(kind, el, b, true);
+          }
+        } else if (kind === 'me') {
+          meEl.style.top = meEl.style.bottom = '';
+          meEl.classList.remove('tight');
+          if (meEl.hidden) continue;
+          loud = true;
+          let b = boxOf(meEl);
+          const inWay = kept.filter((o) => overlaps(b, o, 2));
+          if (inWay.length) {
+            // With the Wrecked or Finished words up it is one line, a little smaller, above them; below them where
+            // that would run into the name row.
+            meEl.classList.add('tight');
+            b = boxOf(meEl);
+            meEl.style.bottom = 'auto';
+            meEl.style.top = `${Math.min(...inWay.map((o) => o[1])) - (b[3] - b[1]) - px * 0.15}px`;
+            b = boxOf(meEl);
+            if (!clear(b) || row.some((o) => overlaps(b, o))) {
+              meEl.style.top = `${Math.max(...inWay.map((o) => o[3])) + px * 0.25}px`;
+              b = boxOf(meEl);
+            }
+          }
+          kept.push(b);
+          note(kind, meEl, b, true);
+        } else if (kind === 'way') {
+          guideEl.classList.remove('quiet');
+          const parts = [...guideEl.querySelectorAll<HTMLElement>('.g-way, .g-mid, .g-gate')];
+          for (const p of parts) p.style.visibility = '';
+          if (guideEl.hidden || !parts.length) continue;
+          loud = true;
+          const form = parts.some((p) => p.offsetWidth > 0 && !clear(boxOf(p))) ? 'quiet' : '';
+          guideEl.classList.toggle('quiet', form === 'quiet');
+          for (const p of parts) {
+            if (!p.offsetWidth) continue;
+            const b = boxOf(p);
+            const ok = clear(b) && !(p.classList.contains('g-mid') && row.some((o) => overlaps(b, o)));
+            if (ok) kept.push(b);
+            else p.style.visibility = 'hidden';
+            note(kind, p, b, ok, form);
+          }
+        } else if (kind === 'banner') {
+          if (!cand || !call) continue;
+          const c = calls.get(s.seat)!;
+          const b = boxOf(callEl);
+          if (clear(b)) {
+            if (cand.next) putUp(s.seat, c, cand.words, cand.next);
+            if (cand.next || callEl.dataset.up !== callKey) {
+              callEl.classList.remove('pop');
+              void callEl.offsetWidth;
+              callEl.classList.add('pop');
+            }
+            callEl.dataset.up = callKey;
+            callEl.style.visibility = '';
+            loud = true;
+            kept.push(b);
+            note(kind, callEl, b, true);
+          } else {
+            // It waits for its place. One that was up steps down and comes back for the rest of its time if it is
+            // still news then.
+            if (!cand.next && c.now) {
+              c.waiting.push({ words: c.now.words, at: c.now.made, left: Math.max(0, c.now.until - performance.now()) });
+              c.now = null;
+            }
+            callEl.hidden = true;
+            callEl.dataset.up = '';
+            note(kind, callEl, b, false, 'waiting');
+          }
+        } else if (kind === 'gap') {
+          gapEl.style.visibility = '';
+          if (gapEl.hidden) continue;
+          const b = drawnBox(gapEl, box);
+          const ok = clear(b);
+          if (ok) kept.push(b);
+          else gapEl.style.visibility = 'hidden';
+          note(kind, gapEl, b, ok);
+        } else if (kind === 'coach') {
+          pr.style.visibility = '';
+          if (pr.hidden) continue;
+          // Coaching is for a quiet moment: the caption at the foot whenever anything louder speaks.
+          if (!held) pr.classList.toggle('quiet', quiet || loud);
+          let b = boxOf(pr);
+          if (!held && !clear(b) && !pr.classList.contains('quiet')) {
+            pr.classList.add('quiet');
+            b = boxOf(pr);
+          }
+          const ok = clear(b);
+          if (ok) kept.push(b);
+          else pr.style.visibility = 'hidden';
+          note(kind, pr, b, ok, held ? 'card' : pr.classList.contains('quiet') ? 'quiet' : '');
+        } else {
+          // `others`: the tags are placed every frame (`layTags`), clear of what the tile's lanes took and of its rows.
+          const [top, bottom] = [box.querySelector<HTMLElement>('.hud-top')!, box.querySelector<HTMLElement>('.hud-bottom')!];
+          blockedOf.set(r.seat, [...kept, [0, 0, w, top.offsetTop + top.offsetHeight], [0, bottom.offsetTop, w, h]]);
+        }
+      }
+      saidOf.set(r.seat, said);
     }
+    for (const t of [...blockedOf.keys()]) if (!live.has(t)) (blockedOf.delete(t), saidOf.delete(t));
+    layTags();
     armCallTimer();
   };
 
@@ -417,15 +649,30 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
     raceCall(seat, words) {
       const c = calls.get(seat) ?? (calls.set(seat, { now: null, waiting: [] }), calls.get(seat)!);
       const t = performance.now();
-      // A louder call cuts in on the one showing; anything else waits its turn (and is dropped if it goes stale).
-      if (!c.now || t >= c.now.until || RACE_CALL_RANK[words.tone] > RACE_CALL_RANK[c.now.words.tone]) putUp(seat, c, words);
-      else c.waiting.push({ words, at: t });
+      // A louder call cuts in on the one showing; anything else waits its turn (and is dropped if it goes stale). It
+      // goes up in this paint if its place is clear (`settle`).
+      if (c.now && (t >= c.now.until || RACE_CALL_RANK[words.tone] > RACE_CALL_RANK[c.now.words.tone])) c.now = null;
+      c.waiting.push({ words, at: t });
       paint();
     },
     guides(list) {
       guideOf = new Map(list.map((g) => [g.tile, g]));
       paint();
     },
+    says(list) {
+      const mine = (m: Map<number, CalloutView[]>) => [...m].map(([t, vs]) => `${t}:${vs.filter((v) => v.own).map((v) => `${v.car}:${v.at}`).join()}`).filter((k) => !k.endsWith(':')).join('|');
+      const next = new Map<number, CalloutView[]>();
+      for (const v of list) (next.get(v.tile) ?? (next.set(v.tile, []), next.get(v.tile)!)).push(v);
+      const changed = mine(next) !== mine(viewsOf);
+      viewsOf = next;
+      // A tile's own call coming or going moves its lanes (a full paint); otherwise only the tags follow their cars.
+      if (changed) paint();
+      else if (!layer.hidden) layTags();
+    },
+    saysNow: () => [
+      ...[...saidOf].flatMap(([t, list]) => (boxes.get(t)?.hidden === false ? list : [])),
+      ...[...tagEls.values()].map((t): Said => ({ tile: t.tile, kind: 'others', rect: [t.x, t.y, t.x + t.w, t.y + t.h].map((n) => Math.round(n)) as Rect, drawn: t.drawn, form: '', text: t.el.textContent ?? '' })),
+    ],
     guidesNow: () => [...layer.querySelectorAll<HTMLElement>('[data-guide]:not([hidden])')].filter((e) => !e.closest<HTMLElement>('.hud-tile')!.hidden && e.dataset.guide).map((e) => ({ tile: Number(e.closest<HTMLElement>('.hud-tile')!.dataset.tile), kind: e.dataset.guide === 'gate' ? ('gate' as const) : ('fork' as const), text: (e.textContent ?? '').replace(/\s+/g, ' ').trim() })),
     raceCallsShown: () => callsShown.slice(),
     raceCalls: () => [...calls].flatMap(([seat, c]) => (c.now && performance.now() < c.now.until ? [{ seat, tone: c.now.words.tone, text: c.now.words.text, sub: c.now.words.sub }] : [])),

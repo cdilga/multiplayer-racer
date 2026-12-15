@@ -597,7 +597,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     // slot, so a bot the host removed mid-round still finishes under the number it raced with (it was "#0 Bot").
     const rows = [
       ...(room.results ?? []).map((r) => ({ ...r, bot: false })),
-      ...(room.mode === 'derby' ? [] : (room.botResults ?? [])).map((b) => ({ number: botNumber(room, b.index), name: 'Bot', place: b.place, time_ms: b.timeMs, points: 0, rank: 0, total: 0, award: null, bot: true })),
+      ...(room.mode === 'derby' ? [] : (room.botResults ?? [])).map((b) => ({ number: b.number || botNumber(room, b.index), name: 'Bot', place: b.place, time_ms: b.timeMs, points: 0, rank: 0, total: 0, award: null, bot: true })),
     ].sort((a, b) => (a.place || 1e9) - (b.place || 1e9));
     const seatOf = (num: number) => room.seats.find((s) => s.number === num);
     // br-654o.2.7: the players in the order their points follow (their place among the players), each with its award.

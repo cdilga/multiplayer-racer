@@ -5588,6 +5588,178 @@ fn host_menu_settings_apply_while_paused_and_the_journal_still_replays() {
     assert_eq!(slots, [0, 1, 2], "every bot car that raced has a row: {r}");
 }
 
+/// br-654o.4.2: a car keeps its number for the whole round. A newcomer who claims a seat while a round with bots runs
+/// renumbers nobody and takes a number above every car on the field (it used to take the next seat number, which pushed
+/// every bot's number up by one mid-race: a callout named the wrong car and two cars wore one number). Seat numbers
+/// stay for good, the results show the bots under the numbers they raced with, and the next round's bots take the
+/// lowest numbers no seat holds. Three bots and two seats are a sample, not a limit.
+#[test]
+fn a_newcomer_mid_round_renumbers_no_car_and_collides_with_none() {
+    use jj_session::director::Phase;
+    let mut h = Host::new(&init()).unwrap();
+    let ui = |h: &mut Host, ui: UiCommand| {
+        h.handle(
+            &MainToSim::Ui {
+                command: CommandId(1),
+                ui,
+            }
+            .encode(),
+        )
+        .unwrap();
+    };
+    let send = |h: &mut Host, p: &str, cmd: ControllerCmd| {
+        h.handle(&net(p, Channel::Cmd, cmd.encode())).unwrap()
+    };
+    let mut now = 0u64;
+    let step = |h: &mut Host, frames: u64, now: &mut u64| {
+        for _ in 0..frames {
+            h.advance(*now);
+            *now += 8_334;
+            while h.next_message().is_some() {}
+        }
+    };
+    let room = |h: &Host| serde_json::from_str::<serde_json::Value>(&h.room_json()).unwrap();
+    let claim = |h: &mut Host, p: &str, k: u32| {
+        send(
+            h,
+            p,
+            ControllerCmd::Hello {
+                protocol: PROTOCOL_VERSION,
+                build: BuildId("t".into()),
+                endpoint: EndpointId(p.into()),
+                resume: Some(format!("s-{p}")),
+            },
+        );
+        send(
+            h,
+            p,
+            ControllerCmd::Claim {
+                request: RequestId(k),
+                name: p.to_uppercase(),
+            },
+        );
+    };
+    let numbers = |r: &serde_json::Value, key: &str| -> Vec<u64> {
+        r[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|b| b["number"].as_u64().unwrap())
+            .collect()
+    };
+    let run_to = |h: &mut Host, now: &mut u64, want: Phase| {
+        for _ in 0..(120 * 40) {
+            step(h, 1, now);
+            if h.phase() == want {
+                break;
+            }
+        }
+        assert_eq!(h.phase(), want);
+    };
+    ui(&mut h, UiCommand::SetLaps { laps: 1 });
+    ui(&mut h, UiCommand::SetBots { n: 3 });
+    claim(&mut h, "pa", 1);
+    step(&mut h, 2, &mut now);
+    assert_eq!(
+        numbers(&room(&h), "botList"),
+        [2, 3, 4],
+        "in the lobby the bots show the numbers the grid will give them"
+    );
+    send(&mut h, "pa", ControllerCmd::Ready { on: true });
+    run_to(&mut h, &mut now, Phase::Running);
+    step(&mut h, 60, &mut now);
+    let before = room(&h);
+    assert_eq!(
+        numbers(&before, "botCars"),
+        [2, 3, 4],
+        "seat #1, then the bots: {before}"
+    );
+    let cars: Vec<u64> = before["botCars"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| b["car"].as_u64().unwrap())
+        .collect();
+
+    // A newcomer drops in mid-race.
+    claim(&mut h, "pb", 2);
+    step(&mut h, 240, &mut now);
+    let after = room(&h);
+    assert_eq!(
+        numbers(&after, "botCars"),
+        [2, 3, 4],
+        "every bot car wears the number it started with: {after}"
+    );
+    assert_eq!(numbers(&after, "botList"), [2, 3, 4]);
+    assert_eq!(
+        after["botCars"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|b| b["car"].as_u64().unwrap())
+            .collect::<Vec<_>>(),
+        cars
+    );
+    let seat = |r: &serde_json::Value, name: &str| {
+        r["seats"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["name"] == name)
+            .cloned()
+            .unwrap()
+    };
+    assert_eq!(seat(&after, "PA")["number"], 1);
+    assert_eq!(
+        seat(&after, "PB")["number"],
+        5,
+        "the newcomer is numbered above every car of the round"
+    );
+    assert!(seat(&after, "PB")["car"].is_u64(), "and is racing: {after}");
+
+    // The results name the bots by the numbers they raced with; the next round's bots take the lowest free numbers, and
+    // the seats keep theirs.
+    for p in ["pa", "pb"] {
+        send(&mut h, p, ControllerCmd::Ready { on: true });
+    }
+    for _ in 0..(120 * 400) {
+        step(&mut h, 1, &mut now);
+        if !room(&h)["botResults"].as_array().unwrap().is_empty()
+            && h.phase() != Phase::Running
+            && h.phase() != Phase::Finalising
+        {
+            break;
+        }
+    }
+    let done = room(&h);
+    let mut raced = numbers(&done, "botResults");
+    raced.sort_unstable();
+    assert_eq!(raced, [2, 3, 4], "{done}");
+    assert_eq!(
+        seat(&done, "PB")["number"],
+        5,
+        "a seat's number is for good"
+    );
+    // A third player joins once the round is over and its cars are gone: the next seat number, as ever.
+    for _ in 0..(120 * 120) {
+        step(&mut h, 1, &mut now);
+        if h.phase() == Phase::Lobby {
+            break;
+        }
+    }
+    if h.phase() == Phase::Lobby {
+        claim(&mut h, "pc", 3);
+        step(&mut h, 2, &mut now);
+        let lobby = room(&h);
+        assert_eq!(seat(&lobby, "PC")["number"], 6, "{lobby}");
+        assert_eq!(
+            numbers(&lobby, "botList"),
+            [2, 3, 4],
+            "the next grid's bots take the lowest numbers no seat holds"
+        );
+    }
+}
+
 /// Council review rounds 2-3: host pads were "Player 1, 2, 3, 8, 9, 10" all night. A host pad's seat is named from the join
 /// card's name list (`names.json`), never a name a seat already has (a phone's "Davo" stays the only Davo), the same room
 /// replays the same names (R90), and the seats keep them into the next round.

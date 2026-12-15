@@ -188,6 +188,13 @@ async function boot(): Promise<void> {
     /** br-654o.2: the race calls showing on tiles now (seat, tone, words), and every one put up, oldest first. */
     raceCalls: () => roundScreens?.hud.raceCalls() ?? [],
     raceCallsShown: () => roundScreens?.hud.raceCallsShown() ?? [],
+    /** br-654o.4.2 (R90): the number the world draws on a car (roof, labels, callouts): its seat's, or a bot's. */
+    numberOf: (car: number) => world.vehicles?.numberOf(car) ?? null,
+    /** br-654o.1.2.3 (R90): what every tile is saying now and where: each kind's box in tile px (`kind` as
+     *  round/tile-says.ts orders them), whether it is drawn, and its words. */
+    tileSays: () => roundScreens?.hud.saysNow() ?? [],
+    /** Puts a callout up over a car, as the sim's events do (settable state for layout checks). */
+    callout: (car: number, outcome: Parameters<typeof world.launchCallouts.pop>[1], ms: number, text?: string, sub?: string) => world.launchCallouts.pop(car, outcome, ms, text, sub),
     /** Puts a race call up on a seat's tile, as a FinalLap or PlaceChanged event would (settable state for layout checks). */
     raceCall: (seat: number, words: RaceCallWords) => roundScreens?.hud.raceCall(seat, words),
     /** Cars being pointed back to a gate they missed now (car, gate x/y/z), and every one so far (br-8h3u.18). */
@@ -392,6 +399,7 @@ async function boot(): Promise<void> {
   // Identity (P1-R06): each car is painted in its seat's colour, the same colour as that player's phone.
   const seatPaint = new Map<number, string>();
   const seatNumber = new Map<number, number>();
+  const botNumberOf = new Map<number, number>();
   const seatName = new Map<number, string>();
   const seatOfCar = new Map<number, number>();
   let identityRound: number | null = null;
@@ -403,8 +411,9 @@ async function boot(): Promise<void> {
     else if (world.flyoverOn) world.stopFlyover();
     if (identityRound !== room.round) {
       identityRound = room.round;
-      seatPaint.clear(); seatNumber.clear(); seatName.clear(); seatOfCar.clear();
+      seatPaint.clear(); seatNumber.clear(); seatName.clear(); seatOfCar.clear(); botNumberOf.clear();
     }
+    for (const b of room.botCars ?? []) if (b.car != null && b.number != null) botNumberOf.set(b.car, b.number);
     // The page knows the round's phase (the input drawer folds away while racing so it covers no tile).
     document.body.dataset.jjPhase = room.phase;
     world.nameplatesOn = room.mode === 'derby';
@@ -438,8 +447,10 @@ async function boot(): Promise<void> {
     // A car no seat owns (a Feel Lab bot, br-bbki.11) is numbered after the seats' numbers and named a bot, so it never
     // wears a player's number.
     // (Bots take the grid after the seats' cars: the first bot is the car after the last seat's.)
+    // br-654o.4.2: in a room a bot car wears the number the host fixed for it when the grid was built (`botCars`), so a
+    // seat that joins mid-round moves nobody's number. The count-on is for a world with no room (the Feel Lab).
     const botNumber = (car: number) => Math.max(0, ...seatNumber.values()) + 1 + Math.max(0, car - seatNumber.size);
-    v.numberOf = (car) => seatNumber.get(car) ?? botNumber(car);
+    v.numberOf = (car) => seatNumber.get(car) ?? botNumberOf.get(car) ?? botNumber(car);
     v.nameOf = (car) => seatName.get(car) ?? (seatNumber.has(car) ? `Player ${car}` : 'Bot');
   });
   world.attach(client);
@@ -530,6 +541,7 @@ async function openRoom(client: SimClient, world: World, params: URLSearchParams
   }
   // br-654o.2.3/.2.6: each tile's guide (the fork ahead, the way back to a missed gate) goes to its HUD box.
   world.onGuides = (guides) => roundScreens?.hud.guides(guides);
+  world.onCallouts = (views) => roundScreens?.hud.says(views);
   world.onLayout = (layout, scale) => {
     overlay.render(layout, scale);
     // The arena Overview (P1-R11) has no tiles: the per-tile HUD goes with them.

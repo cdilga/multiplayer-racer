@@ -255,7 +255,7 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-gap { position: absolute; right: calc(var(--hud) * .55); top: calc(var(--hud) * 2.35); padding: .1em .55em .15em; background: var(--c-ink); color: var(--c-paper); border-radius: calc(var(--hud) * .25); font-size: calc(var(--hud) * .8); font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .hud-gap[hidden], .hud-plan[hidden], .hud-call[hidden] { display: none; }
 .hud-plan { position: absolute; left: 50%; top: calc(var(--hud) * 2.7); transform: translateX(-50%) rotate(-1.5deg); width: max-content; max-width: 92%; box-sizing: border-box; padding: .25em .7em .3em; text-align: center; background: var(--c-paper); color: var(--c-ink); border: .12em solid var(--c-ink); border-radius: .3em; box-shadow: 0 .2em 0 var(--c-ink); font-size: calc(var(--hud) * .9); font-style: italic; line-height: 1.1; text-transform: uppercase; }
-.hud-call { position: absolute; left: 50%; top: calc(var(--hud) * 2.5); transform: translateX(-50%) rotate(-2deg); z-index: 4; width: max-content; max-width: 94%; box-sizing: border-box; padding: .12em .5em .18em; text-align: center; white-space: nowrap; border: .1em solid var(--c-ink); border-radius: .22em; box-shadow: 0 .14em 0 var(--c-ink); font-size: calc(var(--hud) * 1.5); line-height: 1; background: #2fbf71; color: #0d2416; }
+.hud-call { position: absolute; left: 0; right: 0; margin-inline: auto; top: calc(var(--hud) * 2.5); transform: rotate(-2deg); z-index: 4; width: max-content; max-width: 94%; box-sizing: border-box; padding: .12em .5em .18em; text-align: center; white-space: nowrap; border: .1em solid var(--c-ink); border-radius: .22em; box-shadow: 0 .14em 0 var(--c-ink); font-size: calc(var(--hud) * 1.5); line-height: 1; background: #2fbf71; color: #0d2416; }
 .hud-call b { display: block; font-style: italic; text-transform: uppercase; }
 .hud-call small { display: block; margin-top: .15em; font: 800 .5em/1.1 var(--font-body); letter-spacing: .02em; }
 .hud-call small:empty { display: none; }
@@ -279,13 +279,13 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-guide .g-way b { display: block; font-size: 1.45em; font-style: italic; text-transform: uppercase; white-space: nowrap; }
 .hud-guide small { display: block; margin-top: .18em; font: 800 .62em/1.1 var(--font-body); letter-spacing: .02em; white-space: nowrap; }
 .hud-guide small:empty { display: none; }
-.hud-guide .g-mid { position: absolute; left: 50%; top: calc(var(--hud) * .45); transform: translateX(-50%); display: flex; align-items: baseline; gap: .4em; padding: .14em .6em .2em; white-space: nowrap; background: var(--c-saffron); color: var(--c-ink); border: .12em solid var(--c-ink); border-radius: .3em; box-shadow: 0 .16em 0 var(--c-ink); line-height: 1; }
+.hud-guide .g-mid { position: absolute; left: 0; right: 0; margin-inline: auto; width: max-content; top: calc(var(--hud) * .45); display: flex; align-items: baseline; gap: .4em; padding: .14em .6em .2em; white-space: nowrap; background: var(--c-saffron); color: var(--c-ink); border: .12em solid var(--c-ink); border-radius: .3em; box-shadow: 0 .16em 0 var(--c-ink); line-height: 1; }
 .hud-guide .g-mid b { font-size: 1.2em; font-style: italic; text-transform: uppercase; }
 .hud-guide .g-mid small { margin: 0; font-size: .8em; }
 .hud-guide.pop .g-way, .hud-guide.pop .g-mid { animation: hud-guide-pop .32s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes hud-guide-pop { from { scale: .6; opacity: 0; } to { scale: 1; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hud-guide.pop .g-way, .hud-guide.pop .g-mid { animation: none; } }
-.hud-guide .g-gate { position: absolute; left: 50%; top: 20%; transform: translateX(-50%) rotate(-2deg); display: flex; align-items: center; gap: .6em; width: max-content; max-width: 96%; box-sizing: border-box; padding: .35em .8em .4em .6em; background: #ff7a1a; color: var(--c-ink); border: .14em solid var(--c-ink); border-radius: .35em; box-shadow: 0 .2em 0 var(--c-ink); line-height: 1; }
+.hud-guide .g-gate { position: absolute; left: 0; right: 0; margin-inline: auto; top: 20%; transform: rotate(-2deg); display: flex; align-items: center; gap: .6em; width: max-content; max-width: 96%; box-sizing: border-box; padding: .35em .8em .4em .6em; background: #ff7a1a; color: var(--c-ink); border: .14em solid var(--c-ink); border-radius: .35em; box-shadow: 0 .2em 0 var(--c-ink); line-height: 1; }
 .hud-guide .g-gate .g-arrow { display: block; flex: none; transition: transform .15s linear; }
 .hud-guide .g-gate .g-arrow svg { width: 3.4em; height: 3.4em; fill: var(--c-paper); }
 .hud-guide .g-gate b.display { display: block; font-size: 1.7em; font-style: italic; text-transform: uppercase; white-space: nowrap; }
@@ -294,12 +294,33 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-tile.compact .hud-guide small, .hud-tile.compact .hud-guide .g-mid { display: none; }
 .hud-tile.compact .hud-guide .g-gate small:first-of-type { display: block; }
 .hud-call.pop { animation: race-call-pop .4s cubic-bezier(.2, 1.6, .4, 1); }
-@keyframes race-call-pop { from { transform: translateX(-50%) rotate(-2deg) scale(.4); opacity: 0; } }
-.hud-tile:has(.hud-call:not([hidden])) .hud-prompt:not(.card):not(.quiet), .hud-tile:has(.hud-plan:not([hidden])) .hud-prompt:not(.card):not(.quiet) { visibility: hidden; }
+@keyframes race-call-pop { from { transform: rotate(-2deg) scale(.4); opacity: 0; } }
+/* br-654o.1.2.3: one arranger (round/tile-says.ts, hud.ts `settle`) gives every call on a tile its place; nothing here
+   hides one call for another any more. The race's plan line before the lights is the one exception left. */
+.hud-tile:has(.hud-plan:not([hidden])) .hud-prompt:not(.card):not(.quiet) { visibility: hidden; }
+/* What just happened to this tile's own car, or what it just did: over the car, the largest words a car gets. The words
+   shrink to fit a narrow tile (`--chars`). */
+.hud-me { position: absolute; left: 0; right: 0; bottom: 38%; margin-inline: auto; z-index: 5; width: max-content; max-width: 96%; box-sizing: border-box; padding: .1em .45em .16em; text-align: center; white-space: nowrap; border: .1em solid var(--c-ink); border-radius: .22em; box-shadow: 0 .14em 0 var(--c-ink); font-size: min(calc(var(--hud) * 1.35), calc(84cqw / (var(--chars, 12) * .5))); line-height: 1; transform: rotate(-2deg); }
+.hud-me[data-outcome=ItemHit], .hud-me[data-outcome=ItemOuch], .hud-me[data-outcome=Takedown] { font-size: min(calc(var(--hud) * 1.75), calc(84cqw / (var(--chars, 12) * .5))); }
+.hud-me.tight { font-size: min(calc(var(--hud) * 1.3), calc(84cqw / (var(--chars, 12) * .5))); }
+.hud-me.tight small { display: none; }
+.hud-me[hidden] { display: none; }
+.hud-me b { display: block; font-style: italic; text-transform: uppercase; }
+.hud-me small { display: block; margin-top: .12em; font: 800 .46em/1.1 var(--font-body); letter-spacing: .02em; text-transform: uppercase; }
+.hud-me small:empty { display: none; }
+.hud-me.pop { animation: hud-me-pop .3s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes hud-me-pop { from { transform: rotate(-2deg) scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hud-me.pop { animation: none; } }
+:root[data-motion="reduced"] .hud-me.pop { animation: none; }
+/* What other cars in this tile's view did or took: small tags over those cars, placed clear of everything else. */
+.hud-tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.hud-tag { position: absolute; left: 0; top: 0; padding: .08em .4em .14em; white-space: nowrap; border: .1em solid var(--c-ink); border-radius: .25em; font-size: calc(var(--hud) * .62); font-style: italic; line-height: 1; text-transform: uppercase; will-change: transform; }
+/* Where to go in its small form (a louder call needs the room): the arrow and the title. */
+.hud-guide.quiet { font-size: calc(var(--hud) * .66); }
+.hud-guide.quiet small { display: none; }
+.hud-guide.quiet .g-gate .g-arrow svg { width: 1.9em; height: 1.9em; }
 /* Each tile says the race's plan before the lights; the line in the middle of the TV is for a view with no tiles (the Overview). */
 :root:has(.hud-tile:not([hidden]) > [data-race-plan]:not([hidden])) .cd-tips[data-race-plan] { display: none; }
-/* A call takes the top of the tile for its two seconds: on a narrow tile (twelve seats) it reaches the gap, which waits. */
-.hud-tile:has(.hud-call:not([hidden])) .hud-gap { visibility: hidden; }
 .hud-tile.compact .hud-gap { top: calc(var(--hud) * 1.95); right: calc(var(--hud) * .3); font-size: calc(var(--hud) * .7); }
 @media (prefers-reduced-motion: reduce) { .hud-call.pop { animation: none; } }
 :root[data-motion="reduced"] .hud-call.pop { animation: none; }
@@ -321,8 +342,6 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
 .hud-hit[data-what="6"] { color: #ff6a5e; }
 .hud-hit.pop { animation: derby-pop .35s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes derby-pop { 0% { transform: rotate(-4deg) scale(.4); } }
-/* A seat still on its first-drive card (it hasn't touched the sticks) keeps the card readable: no callout across it. */
-.hud-tile:has(.hud-prompt:not([hidden]):not(.quiet)) .hud-hit { display: none; }
 .hud-tile.compact .hud-derby { top: calc(var(--hud) * 2.1); right: calc(var(--hud) * .3); }
 .hud-tile.compact .hud-derby-car { width: calc(var(--hud) * 1.35); }
 .hud-tile.compact .hud-hit { font-size: var(--hud); }
@@ -493,7 +512,7 @@ body:has(.jj-foot) .jj-chip { display: none; }
 body:has(#jj-caption .capt) .jj-drive-qr { bottom: calc(max(5vh, 30px) + 12px + var(--jj-caption-space, 0px)) !important; }
 
 /* First-drive prompt on a tile (P1-C06): a paper caption low in the tile, above the boost meter; it ticks as the host sees the control. */
-.hud-prompt { position: absolute; left: 50%; top: calc(var(--hud) * 2.8); transform: translateX(-50%); display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: .45em; max-width: 92%; padding: .3em .7em; background: var(--c-paper); color: var(--c-ink); border: .12em solid var(--c-ink); box-shadow: 0 .2em 0 var(--c-ink); font-size: calc(var(--hud) * .75); line-height: 1.15; pointer-events: none; }
+.hud-prompt { position: absolute; left: 0; right: 0; margin-inline: auto; width: fit-content; top: calc(var(--hud) * 2.8); display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: .45em; max-width: 92%; padding: .3em .7em; background: var(--c-paper); color: var(--c-ink); border: .12em solid var(--c-ink); box-shadow: 0 .2em 0 var(--c-ink); font-size: calc(var(--hud) * .75); line-height: 1.15; pointer-events: none; }
 .hud-prompt[hidden] { display: none; }
 /* After ten seconds on one step (council review 2026-11-15) the prompt steps out of the way: small, at the tile's foot. */
 .hud-prompt.quiet { top: auto; bottom: calc(var(--hud) * 2.25); font-size: calc(var(--hud) * .5); opacity: .88; box-shadow: none; }
