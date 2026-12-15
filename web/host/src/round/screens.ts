@@ -680,14 +680,15 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
       // two fifths of it; with no replay it has the panel under the heading.
       const over = reel.classList.contains('has-replay');
       const gap = 8 * k;
-      // With the panel to itself a few players' cards grow (taller, bigger type) so the panel is not left half empty.
+      // With the panel to itself a few players' cards grow taller, so the panel is not left half empty. Their type stays
+      // the size that keeps the award's name whole beside "7th over the line · 1:36.1" (bigger type cut it).
       const roomy = !over && !screen.querySelector('.results.replay-hidden');
-      const tiers = AWARDS.map((t) => ({ ...t, minW: t.minW * k, minH: t.minH * k, maxW: t.maxW * k, maxH: (roomy && t.id === 'two' ? 150 : t.maxH) * k, em: roomy && t.id === 'two' ? 23 : t.em }));
+      const tiers = AWARDS.map((t) => ({ ...t, minW: t.minW * k, minH: t.minH * k, maxW: t.maxW * k, maxH: (roomy && t.id === 'two' ? 150 : t.maxH) * k }));
       const head = board.querySelector<HTMLElement>('.ra-head')!.offsetHeight + gap;
       // Hide replay gives the replay's room to the placings: the board is then a band across the top.
       const band = !!screen.querySelector('.results.replay-hidden');
       const avail = band ? window.innerHeight * 0.26 - head : over ? reel.clientHeight * 0.4 - head : board.clientHeight - head;
-      const f = fitGrid(players.length, box.clientWidth, Math.max(1, avail), gap, tiers, (over || band ? 28 : 42) * k);
+      const f = fitGrid(players.length, box.clientWidth, Math.max(1, avail), gap, tiers, (over || band ? 28 : 36) * k);
       applyFit(box, f, gap, true);
       const html = players.map((r) => awardHtml(r, f.tier.id)).join('');
       if (html !== boardHtml) box.innerHTML = boardHtml = html;

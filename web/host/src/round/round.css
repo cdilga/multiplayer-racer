@@ -710,6 +710,8 @@ body:has(#jj-caption .capt) .jj-drive-qr { bottom: calc(max(5vh, 30px) + 12px + 
    more than one line still takes what it needs. Screens under 700 px high keep every pixel for the placings instead
    (seven rows on a 1024x576 laptop fell under their readable size with the lane). */
 @media (min-height: 700px) {
-  .jj-screen > .results { --caption-lane: calc(var(--capt-size, 18px) * 2.1); padding-bottom: calc(8px * var(--k));
+  /* 64 px: the host's caption is 18 px type on these screens (`#jj-caption`), and a one-line strip with its tilt and
+     the announcer's 16 px of air measured 56 px in a live room. */
+  .jj-screen > .results { --caption-lane: 64px; padding-bottom: calc(8px * var(--k));
     bottom: calc(var(--foot) + max(var(--jj-caption-space, 0px), var(--caption-lane))); inset-block-end: calc(var(--foot) + max(var(--jj-caption-space, 0px), var(--caption-lane))); }
 }
