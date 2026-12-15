@@ -78,6 +78,8 @@ const prefs = (page) => page.evaluate(() => window.__jjSettings.inspect().prefs)
 test('tilt steering: off by default, opt-in, steers the host car through the normal path, persists, stops when off; no boost', { timeout: 240_000 }, async () => {
   const { page, joinUrl, seen } = await seated();
   assert.equal((await prefs(page)).tilt, false, 'off by default');
+  // The raw controls: Driving help Off (a new phone starts on Some, which pulls a centred stick toward the road's line).
+  await page.evaluate(() => window.__jjController.setAssist('off'));
   // Readings before opting in do nothing.
   await tilt(page, 40);
   await page.waitForTimeout(500);

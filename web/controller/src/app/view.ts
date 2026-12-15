@@ -81,7 +81,8 @@ const seatOn = (rgb: [number, number, number]) => ((0.299 * rgb[0] + 0.587 * rgb
 const hex = (rgb: [number, number, number]) => `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function mountController(app: HTMLElement, session: Session, prefillName: () => string): void {
+/** Mounts the controller; returns this phone's preferences (the test hook sets Driving help through them, as Settings does). */
+export function mountController(app: HTMLElement, session: Session, prefillName: () => string): () => Preferences {
   const sound = mountSound();
   let sticks: { drive: StickHandle; action: StickHandle } | null = null;
   let tutorial: Tutorial | null = null;
@@ -886,6 +887,7 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     sound.ping();
   };
   render();
+  return prefsNow;
 }
 
 /** The portrait 'Turn sideways' card was dismissed this visit. */

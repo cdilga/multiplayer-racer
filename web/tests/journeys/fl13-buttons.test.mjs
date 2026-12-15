@@ -93,6 +93,8 @@ test('Buttons, real phone and host: remap two inputs, each button is the one-sti
     const btn = (input) => centre(page, `.padbtn[data-input=${input}]`);
     const steerAt = await centre(page, '[data-box=zone-steer] .base');
 
+    // The raw buttons: Driving help Off (a new phone starts on Some, which pulls a centred stick toward the road's line).
+    await page.evaluate(() => window.__jjController.setAssist('off'));
     // Gas: throttle, no steer, no brake.
     await down(2, await btn('gas'));
     const gas = await until('gas', (s) => s.throttle > 0.8);

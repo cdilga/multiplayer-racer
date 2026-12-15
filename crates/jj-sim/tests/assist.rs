@@ -270,7 +270,13 @@ fn assists_never_fight_a_full_lock_input() {
                     ..Default::default()
                 },
             );
-            let line = line_steer(&route, pose(&sim, car));
+            let at = pose(&sim, car);
+            let line = line_steer(&route, at);
+            // The pull fades in with speed (none on the grid, all of it from `line.fullMps`).
+            let moving = ((at.forward_speed - tuned.line.from_mps)
+                / (tuned.line.full_mps - tuned.line.from_mps))
+                .clamp(0.0, 1.0);
+            let share = share * moving;
             sim.step();
             let got = dequantise_axis(sim.applied_input(car).unwrap().steer);
             // A car nobody steers runs wide of the bend and slides (Some now lets it into a bend at 1.2 of the plan,

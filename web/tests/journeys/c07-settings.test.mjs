@@ -240,6 +240,8 @@ test('the old one-stick layout is a personal setting: the left stick steers agai
     }, endpoint);
   const left = (x, y) => page.evaluate(([x, y]) => window.__jjController.setSticks({ x, y, touch: true }, { x: 0, y: 0, touch: false }), [x, y]);
   assert.equal((await prefs(page)).controls, 'dual', 'two sticks by default');
+  // The raw stick: Driving help Off (a new phone starts on Some, which pulls a centred stick toward the road's line).
+  await page.evaluate(() => window.__jjController.setAssist('off'));
   // Two sticks: the left stick pushed sideways does nothing, never a steer.
   await left(0.9, -0.1);
   await page.waitForTimeout(1500);

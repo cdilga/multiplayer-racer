@@ -61,6 +61,8 @@ test('R116: the left stick drives and launches, the right stick steers: each ind
   };
   const still = { x: 0, y: 0 };
 
+  // The raw stick: Driving help Off (a new phone starts on Some, which pulls a centred stick toward the road's line).
+  await page.evaluate(() => window.__jjController.setAssist('off'));
   // Which sign the sim gives a push to the right: the RIGHT stick steers (R116).
   await set(still, { x: 1, y: 0 });
   const right = Math.sign((await until('steer right', (s) => Math.abs(s.steer) > 0.8)).steer);

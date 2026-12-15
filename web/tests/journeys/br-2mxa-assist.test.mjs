@@ -76,7 +76,9 @@ test('R125: the phone sets Off / Some / Lots, the host carries it per seat and s
   await page.getByRole('button', { name: 'Save and back to driving' }).click();
 
   const seatAssist = () => host.evaluate(() => window.__jjRoom.view().seats[0]?.assist ?? null);
-  assert.equal(await seatAssist(), 0, 'a new seat has no help on');
+  // A new phone starts on Some (br-654o.3.2.1.1): the host has it for the seat before anyone opens Settings.
+  await wait(host, () => window.__jjRoom.view().seats[0]?.assist === 1);
+  assert.equal(await seatAssist(), 1, 'a new seat starts on Some');
   const set = async (v, label) => {
     await page.getByRole('button', { name: /^Settings/ }).click();
     await page.waitForSelector('[data-overlay=settings]');

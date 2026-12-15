@@ -55,6 +55,9 @@ async function raceWith(origin, names) {
   const joinUrl = await host.evaluate(() => window.__jjNet.joinUrl());
   const phones = [];
   for (const n of names) phones.push(await phone(joinUrl, n));
+  // The raw stick: Driving help Off, so a held throttle is what the car gets (a new phone starts on Some, whose brake
+  // help shuts the throttle before a bend).
+  for (const p of phones) await p.page.evaluate(() => window.__jjController.setAssist('off'));
   for (const p of phones) await p.page.getByRole('button', { name: /^Ready/ }).click();
   await wait(host, () => window.__jjRoom.view().phase === 'Running', undefined, 60_000);
   return { host, phones, joinUrl };

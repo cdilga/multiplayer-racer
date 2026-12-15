@@ -33,14 +33,19 @@ async function boot(root: HTMLElement): Promise<void> {
   }
   applyProfile();
   const session = new Session({ iceTransportPolicy: params.get('ice') === 'relay' ? 'relay' : 'all' });
-  mountController(root, session, prefillName);
+  const prefs = mountController(root, session, prefillName);
   (window as unknown as { __jjController: unknown }).__jjController = {
     inspect: () => session.inspect(),
     claim: (name: string) => session.claim(name),
     setSticks: (d: { x: number; y: number; touch: boolean }, a: { x: number; y: number; touch: boolean }) => session.setSticks(d, a),
     identify: () => session.identify(),
-    /** The learner assist as Settings sets it (R125; the FL13 lap uses Some, R90). */
-    setAssist: (a: 'off' | 'some' | 'lots') => { session.assist = a; },
+    /** The learner assist as Settings sets it (R125; the FL13 lap uses Some, R90): through the phone's preferences, so
+     *  it is a picked level that stays (a new phone starts on Some, br-654o.3.2.1.1; a journey that measures the raw
+     *  stick sets Off first). */
+    setAssist: (a: 'off' | 'some' | 'lots') => {
+      prefs().update({ assist: a });
+      session.assist = a;
+    },
     /** Sent state batches with the touch each carries (P1-FL17). */
     latency: () => session.latency.slice(),
     wakeHeld,

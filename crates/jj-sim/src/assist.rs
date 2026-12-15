@@ -13,7 +13,8 @@
 //!
 //! **Never fights the player's line.** The steer-to-line weight is full while the stick is within `nearCentre` of
 //! centre and falls to zero at `zeroAt`, so a full-lock input passes through exactly; a stick pushed the other way from
-//! the line also gets no help. The brake assist and auto-throttle only ever add brake or throttle the player isn't
+//! the line also gets no help. It fades in with speed (`line.fromMps` to `line.fullMps`), so a car leaving the grid is
+//! not turned toward the centre line before it is moving. The brake assist and auto-throttle only ever add brake or throttle the player isn't
 //! giving.
 //!
 //! **The slide catch** (P1-FL06, R128) is the one help that acts under any stick: once the arcade controller's drift
@@ -84,6 +85,12 @@ pub struct LineTuning {
     pub near_centre: f32,
     /// ... and gone at this deflection, linearly between.
     pub zero_at: f32,
+    /// The pull fades in with speed: none below `fromMps`, all of it from `fullMps` (m/s). A car that is barely moving
+    /// has no line to keep: on the grid, a slot beside the centre line asked a centred stick for full lock toward it, and
+    /// an arcade car turns on the spot under steer at walking pace (br-654o.3.2.1.1: the Cruz 45 degrees round in the
+    /// first second after GO with nobody touching the steer stick).
+    pub from_mps: f32,
+    pub full_mps: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
@@ -395,6 +402,9 @@ impl AssistProfile {
         if l.look_ahead_s <= 0.0 || l.min_look_ahead_m <= 0.0 || l.plan_brake <= 0.0 {
             return Err("assist line look-ahead and plan brake must be positive".into());
         }
+        if l.from_mps < 0.0 || l.full_mps <= l.from_mps {
+            return Err("assist line needs 0 <= fromMps < fullMps".into());
+        }
         let s = &self.speed_plan;
         if s.lateral_grip <= 0.0 || s.cap_mps <= s.min_speed || s.min_speed <= 0.0 {
             return Err("assist speedPlan needs lateralGrip > 0 and 0 < minSpeed < capMps".into());
@@ -611,10 +621,12 @@ impl AssistState {
         let s = dequantise_axis(input.steer);
         let fade = ((line.zero_at - s.abs()) / (line.zero_at - line.near_centre)).clamp(0.0, 1.0);
         let opposed = s.abs() > line.near_centre && s * probe.steer < 0.0;
+        let moving =
+            ((car.forward_speed - line.from_mps) / (line.full_mps - line.from_mps)).clamp(0.0, 1.0);
         let w = if opposed {
             0.0
         } else {
-            lv.steer_to_line * fade
+            lv.steer_to_line * fade * moving
         };
         let mut steer = s + w * (probe.steer - s);
         rep.line_weight = w;

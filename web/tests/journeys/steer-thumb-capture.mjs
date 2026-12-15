@@ -351,7 +351,7 @@ async function follow(rm, path, cal, opts) {
   const n = pts.length;
   const rng = new Rng(opts.seed ?? 0);
   const cap = opts.cap ?? 1;
-  let hand = 0, tremor = 0, rest = T.restOffset * rng.unit(), lifted = false;
+  let hand = 0, tremor = 0, rest = T.restOffset * rng.unit(), lifted = false, lane0 = null;
   let idx = opts.startIdx ?? 0, travelled = 0;
   const seeing = [];
   const lines = [];
@@ -381,7 +381,14 @@ async function follow(rm, path, cal, opts) {
     const off = (x - pts[bi][0]) * Math.cos(lineH) - (z - pts[bi][1]) * Math.sin(lineH);
     const look = Math.round(Math.max(T.lookS * v, T.lookMinM));
     const ai = closed ? (bi + look) % n : Math.min(n - 1, bi + look);
-    const aim = wrap(Math.atan2(pts[ai][0] - x, pts[ai][1] - z) - heading);
+    // On a track it keeps the lane it starts in and drifts to the middle over the first few hundred metres (`opts.lane`,
+    // as `jj feel --road`'s thumb does): aimed at the centre line from a grid slot well off it, this thumb sees more
+    // than its lift angle at rest and never sets off.
+    if (opts.lane && lane0 === null) lane0 = off;
+    const lane = opts.lane ? lane0 * Math.exp(-Math.max(0, travelled) / 150) : 0;
+    const an = closed ? (ai + 1) % n : Math.min(n - 1, ai + 1);
+    const aimH = Math.atan2(pts[an][0] - pts[ai][0], pts[an][1] - pts[ai][1]);
+    const aim = wrap(Math.atan2(pts[ai][0] + lane * Math.cos(aimH) - x, pts[ai][1] - lane * Math.sin(aimH) - z) - heading);
     seeing.push([now, aim]);
     let seen = 0;
     while (seeing.length > 1 && seeing[1][0] <= now - T.reactionMs) seeing.shift();
@@ -635,7 +642,7 @@ async function track(vehicle, seed) {
     for (let k = 0; k < THUMB_LAPS; k++) {
       const film = k === 0 ? `${tag}-bend` : null;
       const at = await rm.latest().then((r) => { let b = 0, bd = Infinity; pts.forEach((p, i) => { const d = (p[0] - r[COL.x]) ** 2 + (p[1] - r[COL.z]) ** 2; if (d < bd) { bd = d; b = i; } }); return b; });
-      const run = await follow(rm, { pts, closed: true }, cal, { seed: k, film, filmEveryMs: 150, filmS: [toBend - 110, toBend + (bend.toM - bend.fromM) + 90], startIdx: at, stopS: n, maxS: 150 });
+      const run = await follow(rm, { pts, closed: true }, cal, { lane: true, seed: k, film, filmEveryMs: 150, filmS: [toBend - 110, toBend + (bend.toM - bend.fromM) + 90], startIdx: at, stopS: n, maxS: 150 });
       const jumps = run.lines.filter((l, i) => i && Math.hypot(l[12] - run.lines[i - 1][12], l[13] - run.lines[i - 1][13]) > 12).length;
       const per = bends.map((b) => {
         const L = run.lines.filter((l) => { const sM = (at + l[1]) % n; return sM >= b.fromM - 10 && sM <= b.toM + 30; });

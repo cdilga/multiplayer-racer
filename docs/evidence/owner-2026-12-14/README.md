@@ -72,7 +72,7 @@ on such a track can be cut off by the clock (br-654o.2.9.1). The race length is
 about 3 minutes to the first finish on every track length (150 to 227 s measured); the laps per track length are
 unchanged.
 
-## Steering and feel (br-654o.3, br-654o.3.2, br-654o.3.2.1)
+## Steering and feel (br-654o.3, br-654o.3.2, br-654o.3.2.1, br-654o.3.2.1.1)
 
 **Play it on https://jammers-preview.dilger.dev/p/v02-a22455b0/** (15 Dec; every later preview at the top of
 https://jammers-index.dilger.dev/ carries it too). On that published page a scripted touch on the phone's steer stick
@@ -84,6 +84,9 @@ Three steps on the couch:
    the car should turn harder all the way out. Then wiggle the thumb a little round the middle: it should stay calm.
 3. At the first proper bend, slow down first (let the left stick go, or pull it back), then steer. Then try the same
    bend flat out and see section "what it does not fix" below.
+4. From 16 Dec (the first preview at or after 8a554d32 at the top of https://jammers-index.dilger.dev/): a phone starts
+   on Driving help Some, so step 3's flat-out bend is braked for you. See "The first fast bend" below for the two
+   things to try.
 
 Now driven through the real phone page and the real host in a browser on eris (a scripted touch in desktop Chromium on
 the RTX, not a phone and not a person): `docs/evidence/br-654o.3.2.1/README.md`, stills in its `self-review.md`.
@@ -100,7 +103,8 @@ the RTX, not a phone and not a person): `docs/evidence/br-654o.3.2.1/README.md`,
   outside rail, in the Cruz and the Postie. Before the change the same thumb left the road before the bend; now it
   gets to the bend and runs about 9 m wide. The thumb was already at the edge of the stick: it is speed, not the
   stick. Whether that should be answered by the car's turn at speed, by the track, or by teaching the brake is yours
-  to feel (br-654o.3.2.1.1).
+  to feel (br-654o.3.2.1.1). **Answered on 16 Dec for a new phone, not for Off:** see the next two rows of the table
+  and `docs/evidence/br-654o.3.2.1.1/README.md`.
 - Throwing a slide and catching it worked the same before and after with a firm thumb. The difference is for the
   hesitant thumb: 31 degrees sideways and 8 wobbles before, 3 and 3 after, on open ground.
 
@@ -111,6 +115,8 @@ the RTX, not a phone and not a person): `docs/evidence/br-654o.3.2.1/README.md`,
 | A first-time thumb takes a fast bend. Lifting off with the stick wound on no longer throws the car sideways, and a slide that is caught stays caught: before, a late countersteer swung the tail out the other way at about 180 deg/s, every vehicle swung 5 to 7 times after the bend and three of seven never got through. Scripted thumb now: through 6 of 6 on every vehicle, 2 to 4 swings. | Cruz Missile or Postie Bike, the first fast 90-degree bend after a straight, flat out. Do what a first-timer does: let go of the left stick when the bend looks like too much and wind the right stick on. It should run a little wide and straighten in a wobble or two. |
 | The corner-entry slide is still there (R138) and is asked for on purpose. | The same bend: let go of the left stick (or pull it back to brake) and throw the right stick to the rim at the same moment. The tail steps out and holds while the stick is over; centring or steering against it ends it, and it does not flick the other way. A stick below about 85 % of its travel, or thrown more than a fifth of a second after the lift, grips instead. |
 | The phone's steering response is quicker in the middle (Settings, Steering, Gentle: the default). | Nothing to set: it is the default for everyone, including phones that had Gentle saved. |
+| **The first fast bend (16 Dec).** A phone now starts on Driving help Some. Held flat out, the car brakes itself for a bend it is too fast for (brake lamps on, from about 230 m out at top speed) and you steer round it. The scripted first-time thumb used to reach that bend at 48 m/s and end in the outside guard rail in every vehicle; now every vehicle arrives at 25 m/s, stays within 1.4 m of the middle of a 12 m road, and is level with a Normal bot through it. The help's bend speed went up as well (it used to brake to 19 m/s there, under a bot's pace). Your phone moves to Some by itself unless you had picked a level. | Host a game with `?seed=2` on the host's address (the first track is then track 3) or any track with a long straight. Join, pick any vehicle, hold the left stick up and do nothing else until the first bend, 820 m from the grid: the car slows, your tile on the TV has an L-plate, steer round. |
+| Off is still the raw car, and it still fails that bend flat out. Nothing yet tells an Off player to slow (br-654o.3.2.1.1.1), and the rail there stops five of the seven vehicles dead (br-654o.3.2.1.1.2). | Phone menu, Settings, Driving help, Off. The same bend flat out: you meet the rail. Then lift or pull the left stick back about 200 m before it and steer: that is the bend as an experienced player takes it. Say whether Some feels like help or like a leash: its bend speed is one number (`assets/profiles/assist.json` `levels.some.speedSkill`, 1.2). |
 
 Not changed here: bots (they drive exactly as before), top speeds, full-stick turn, turn-in time, weapon spins. Still
 open from the first measurement: bikes land a jump 40 to 59 degrees off their line with the throttle held, and the Postie

@@ -597,3 +597,26 @@ figures ("car 2 stayed stuck: moved 4.5, speed 0.5"), and passed in 30401 and 30
   the wheels less: `surface-corner`'s slips moved by 0.5-0.9 deg with the same headings.
 - **The procgen bot playtest samples 12 seeds in a debug build (CI) and 100 in release.** Seed 27 is flagged a softlock
   in release at c57d626e and after br-654o.3.2 alike (lap 103.5 s, one recovery); CI never runs it.
+
+## The newcomer's bend: assists, the scripted thumb and the grid (CobaltCarp, br-654o.3.2.1.1, 2026-12-16)
+
+- **Trap: a learner assist's steering pull is pure pursuit with a 6 m minimum look-ahead, so from a grid slot beside the
+  centre line it asks for full lock at standstill**, and an arcade car turns on the spot under steer at walking pace. The
+  native scripted thumb never showed it (a stick held against the pull switches it off); the real controller page did,
+  in the first second after GO. The pull now fades in with speed (`assist.json` `line.fromMps`/`fullMps`). Anything
+  that steers for a player needs a run from the grid with the steer stick untouched.
+- **Trap: `jj feel`'s scripted first-time thumb weaves at 15 to 30 m/s** (full stick at 25 degrees of error, a third of
+  a second late, on a car that turns 120 deg/s there) and lifts whenever it sees more than 14 degrees, so aimed at the
+  centre line from an off-line grid slot it never reaches top speed natively, and in the browser it can sit at rest
+  for ever. On a track it keeps its starting lane (`feel/road.rs`, `steer-thumb-capture.mjs` `lane`). Read a low-speed
+  failure of this thumb as the thumb's loop first, the car second.
+- **Trap: a new phone starts on Driving help Some.** A journey that asserts what the raw stick or a held throttle gives
+  the car must call `window.__jjController.setAssist('off')` first: Some pulls a centred steer stick toward the line
+  (it read as steer -0.34) and shuts the throttle before a bend. `setAssist` goes through the phone's preferences;
+  setting the session alone was undone by the next preferences read.
+- **Trap: `rch exec --job -- bash -c '…'` is refused now (RCH-E301).** Pass cargo directly (`rch exec --job -- cargo
+  test --release --no-run -p …`), then run the built tests or `.rch-target/release/jj` over ssh in the synced tree. A
+  relative `--out` there lands inside the synced tree: give `jj` an absolute path.
+- `jj feel --road --tracks a,b` is the survey to rerun after any change to assists or steering: every bend of a bank
+  track at Off, Some and Lots, off-road, rail and put-back counted (`JJ_ROAD_SEED` for another thumb, `JJ_ASSIST_JSON`
+  to try assist data without a rebuild, `JJ_ROAD_TRACE=off|some|lots` for one drive four times a second).
