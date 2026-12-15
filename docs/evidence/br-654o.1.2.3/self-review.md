@@ -47,7 +47,7 @@ places it. The Overview's banner and a single-camera view are as they were.
 - `fixture-12-gate-tile1.jpg`: the missed-gate arrow in its small form above "ESKIED #7!", two tags, the caption.
 - `fixture-12-wrecked-tile1.jpg`: "ESKIED #7!" on one line above "WRECKED! / Back in 3 s".
 
-## Found and fixed while looking
+## Defects found and fixed
 
 - First fixture still at twelve tiles: on a wrecked tile the hit's call was put above "WRECKED!" and over the name and
   the place pill. It is now one line and a little smaller with the Wrecked words up, and goes below them if the name
@@ -58,13 +58,16 @@ places it. The Overview's banner and a single-camera view are as they were.
 - A place call under the name row was held back by the name row itself (the tilt allowance touched it). The name row
   only counts for the fork's distance chip, which sits in it.
 
-## Not right yet, or not looked at
+## Remaining defects
 
 - A place call that loses to a hit on a small tile waits up to 3 s and is dropped at 3.5 s: on a busy twelve-tile
   screen a player may never see "DOWN TO 8TH" (the pill shows the place). Owner's call whether that is the right loser.
 - At twelve tiles a hit takes the fork's way signs away for up to 3 s. The road's own signs and arrows stay.
 - The arrival call ("#2 NAME IS IN!") is still outside this order: br-654o.1.2.3.1. The phone's landing line on the
   smallest phones: br-654o.4.6.
+
+## Not covered
+
 - Not looked at: a derby in the grid view with callouts, first-person tiles (the mirror), the highlight reel (it
   records the canvas, so its clips no longer carry grid callouts), 21:9, a portrait host, more than twelve tiles in a
   real room, any of it moving on a GPU.
