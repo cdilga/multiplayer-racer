@@ -581,3 +581,106 @@ and `JJ_CHROMIUM_GPU=render`, unless a line says otherwise. Logs: eris `~/Work/r
   For the owner: the cache wants a home outside `/tmp` (or an exclusion from its cleaning); until then removing
   `/tmp/rch-cargo-cache-eris/registry/src` makes cargo extract every crate again. One damaged crate was moved to
   `/tmp/rch-broken-dustygrove/` (the shell guard refuses the rest).
+
+## Four red batches were triton under another project's solver, and the gate measured the wrong thing (SilverCitadel, br-620t, br-cjko, 2026-12-15)
+
+30459, 30479, 30503 and 30514 read target by target from the job logs (`slot-timing`, `slot-fit`, `runner_name`).
+"Elsewhere" is the same target on another runner in these runs; learned seconds are `scripts/ci/durations.json`.
+
+| Run | Target | Runner | Seconds / learned | Share at the take | Elsewhere | Class |
+|---|---|---|---|---|---|---|
+| 30459, 30479 | race-calls "FINAL LAP pops once" | eris-browser | 10 to 16 / none | 0.95 to 1.00 | 39 s pass on triton (30452) | test; fixed in 9178bb2a |
+| 30459, 30479 | owner-lobby-settings, Chromium | eris-browser | 17 to 20 / 186 | 0.94 to 1.00 | pass on triton (30452) | test; fixed in 9178bb2a |
+| 30459 | fl13-buttons "the lap took too long" | triton-ci | 372 / 161 on a quiet triton | 0.91 | 121 s pass on eris (30479) | starved |
+| 30459 | jn6-jn7 "a deliberate input took the car back" | triton-ci | 130 / 73 | 1.00 | 84 s TrueNAS, 24 s eris, pass | starved |
+| 30459 | g01-results-stable, a wait ran out | triton-ci | 218 / 86 | 0.93 | 37 s and 22 s pass on eris | starved |
+| 30479 | worker.test AC4, two hashes | eris-browser | 73 / 53 | 1.00 | 51 to 54 s pass on eris, three runs | unknown; a start race in the harness closed in 9178bb2a |
+| 30479 | round-screens, a row's font size NaN | eris-browser | 49 / 16 | 1.00 | 38 s pass on eris (30503) | test and page; fixed by the results work (in main by cf00a6cc) |
+| 30479, 30503 twice | fl03-feel-lab 1920x1080 | triton-ci | 305 to 311 / 149 | 0.92, 0.94 (after waits at 0.60) | 43 s eris (30514), 251 s TrueNAS (30452), pass | starved: the test's own 300 s limit, see below |
+| 30514 | r09-reel, test timed out at 240 s | triton-ci | 247 / 87 | 0.94 (after a wait at 0.53) | 19 to 21 s pass on eris | starved |
+| 30514 | c13-one-join carrier drop "every carried seat goes on autopilot" | eris-browser | 44 / 18 | 1.00 | 11 s eris, 27 s triton, pass; the same failure on eris in 30252 | unknown: br-cjko.2 |
+| 30514 | round-screens results at 1024x576 (10.8 px) | truenas-ci | 155 / 16 | 1.00 | none | test and page, the results work's own; fixed in main by cf00a6cc |
+| 30535 | r-foldable-host, Chromium | triton-ci | 417 / 60 | 0.93 | none in these runs | starved |
+| 30535 | w05-weapons boomerang, test timed out at 600 s | triton-ci | 609 / 183 | 0.94 | none in these runs | starved |
+| 30535 | m08a-retry-lobby, both sizes, a 90 s wait | eris-browser | 183 / 16 | 1.00 | 12 to 29 s pass on TrueNAS and triton, every earlier run | **game**: fixed here, see below |
+
+- **Per host, all targets with a learned time.** triton-ci ran at 0.94 of its learned seconds in the green 30452 (share
+  at the takes 0.96 to 1.00) and at 1.45, 2.40, 2.01 and 2.95 times in the four red batches (0.90 to 0.96). eris-browser
+  ran at 0.33 to 0.62 in the same batches and TrueNAS at 1.04 to 1.17 (2.48 in the short 30503, nothing failed).
+  Every triton failure is a wait or a limit that ran out; none failed on a second runner.
+- **Why triton is starved, and why the gate could not see it.** The i9-10900X has 10 cores, 20 hardware threads.
+  Another project runs 20 `simpleFoam` ranks, four `ccx` and python there over ssh (load 33 to 41 through 15 Dec, not ours
+  to stop). The host is cgroup v1: `/docker` and `/system.slice` (the ssh sessions) weigh 1024 each, so **every CI
+  container on triton together gets half the host** while the solver wants the rest, however many slots run. Measured
+  at 03:13Z from a `jj-ci` container, load 38, 30535's eight slots beside it, each level spinning for one second:
+
+  | Spinning at once | 1 | 2 | 5 (what the gate ran) | 8 | 12 | 20 |
+  |---|---|---|---|---|---|---|
+  | CPU time each, cores | 0.99 | 0.94 | 0.82 | 0.60 | 0.33 | 0.29 |
+  | All of them together, cores | 1.0 | 1.9 | 4.1 | 4.8 | 4.0 | 5.8 |
+
+  Idle hardware threads: 0.0 in every second of two 12 s readings; tasks waited for a CPU 52 to 61 % of the time
+  (`/proc/pressure/cpu`). eris (12 threads) and TrueNAS (24) in the same minutes, running the same batch: 8.9 and 7.6
+  idle, pressure 2 %. So a new container on triton tops out at 4 to 6 cores whatever it starts, the gate's five
+  spinners sat at that ceiling (0.8 to 0.94, flapping over 0.9), and a host page with SwiftShader's threads, a sim
+  worker and phone pages got a fraction of what it gets on a quiet box. And a "core" there is a hardware thread whose
+  twin the solver holds. The old gate also burnt five core-seconds per waiting slot every 20 s on the starved host.
+- **What a 1080p software host needs** (fl03 1080p in `jj-ci:d161a07c0df4` on eris, SwiftShader, the runner's memory,
+  pids and shm options, with docker's `--cpus`): held to 2 cores it used 1.9 throughout and finished in 297 s, three
+  seconds inside its limit, twice its learned 149 s; held to 1.5 it timed out at 300 s (3.6 to 3.7 of eris's 12
+  threads were idle in those two runs: a CI batch and another session's Chromium were on it). Unheld, between two
+  batches, it took 101 s and used 6.8 cores on average, 7.4 in the median second, 8.2 at the 90th percentile and 9.1
+  at most. So a 1080p software host wants about seven cores at once, and loaded triton had four to six for all of
+  its slots together.
+- **The slot runner now (`scripts/ci/run-slot.mjs`, tests in `run-slot.test.mjs`).**
+  1. A slot takes a target only while the host has 4 hardware threads idle over one second (`/proc/stat`, no load
+     made; `JJ_SLOT_MIN_IDLE`), and then only if a new process gets 0.9 of a core as before. Loaded triton reads 0.0
+     and takes nothing; its targets go to the hosts that have room.
+  2. Around every target the slot reads the kernel's running totals and prints, for a failure or a target of 30 s and
+     more, `slot-host: 3.6 of 12 hardware threads idle, tasks waited for a CPU 54 % of the time, this slot used 1.4
+     cores over these 302 s, 2.0 times its learned 149 s`.
+  3. A target that fails while the host had under one idle thread on average, with at least half the host held by
+     work that was not the slot's, is `slot-timing: … STARVED`, not `FAIL`. It goes back to the queue once per host
+     (three tries at most) and a slot whose host passes the gate runs it again: **that** result is the verdict. A real
+     fault fails there too and is red there (`a starved host cannot hide a real failure` in the tests).
+  4. If no slot with spare CPU takes it, the slot ends `::error::RUNNER STARVED, not a test failure: …` and
+     `slot-verdict: slot 5: 0 failed, 1 left unjudged by a starved runner`. The job is red (Gitea has no third
+     colour) but nothing says `FAIL`, carry.mjs carries the target to the next batch, and `scripts/ci/pickup.py`
+     answers `runner_starved` (no repair bead) when every red job of a batch is of that kind.
+  5. Slots now stay until every target has ended (`p<i>` or `f<i>` in the claim store), so one is there to take a
+     target a starved host gives back. A slot killed mid-target makes the others stay 27 minutes.
+- **Not covered.** A container held back by its own cgroup while the host has idle threads (docker `--cpus`, or
+  triton's two groups with the solver on only half the threads) is not seen as starved: the bound is the host's idle
+  threads. The 4 and the 1 are set from two kinds of host (0.0 against 7.6 to 8.9); read `slot-host:` in the next
+  batches and move them if a host between those fails targets. While the rust jobs compile at the start of a batch
+  TrueNAS's and triton's slots may wait for threads; they would have run at twice their time in those minutes.
+- **For the owner (runner and host configuration, not changed here).** (1) triton: keep the solver and CI apart, or
+  hold the solver to part of the host (fewer ranks than cores, or `taskset` / `mpirun --cpu-set` on half of them: 30
+  runnable on 20 threads stalls itself too). Until then triton's eight `browser` seats take nothing while it runs and the batch
+  rides on eris (2 seats) and TrueNAS. (2) `eris-browser` `capacity: 2` to `4`: in 30514 its two seats ran 153 of 244
+  targets at 0.48 of their learned seconds. (3) `triton-ci` `capacity: 8` to `4`: a seat that waits still holds a
+  runner seat other projects queue behind.
+- **fl03's "the cars keep moving after flipping to B (0.0 m/s)" was the race being over, not the lab stopping cars
+  (br-620t).** All three triton failures ended 297 to 301 s into a test whose limit is 300 s; the rerun said only
+  `test timed out after 300000ms`. The same page with no lab (`?laps=9&map=greybox-loop`, autopilot, in the CI image):
+  Running until about 300 s after the start, then Intermission with the car at 0 m/s. The lab's 1.5 times power
+  shortens nine laps, so a script slowed to twice its time reaches its last flips after the finish. Held to 2 cores
+  every flip landed inside its ceiling with the cars moving. That the two 0.0 readings in CI were Intermission is
+  inferred, not seen: the assertion now names the room's phase, tick and speeds when the cars are not moving.
+- **m08a on an eris slot was a real fault, and a fast host's (30535).** `m08a-retry-lobby` had only ever run on triton
+  and TrueNAS. With the eris slots' `JJ_CHROMIUM_GPU=render` in the CI image on an idle eris (10.6 of 12 threads
+  idle) it failed as in CI (both sizes, 184 s); on SwiftShader it passed in 7 s. Sampled in the page from the click on Retry:
+  on SwiftShader the two attempts fail 220 and 439 ms later and the "No track this time" screen is back at 507 ms;
+  on llvmpipe they fail at 22 and 42 ms and the screen never returns (20 s). The worker sends a room view only when
+  it differs from the last one sent, at most every 150 ms (`worker/core.ts` `postRoom`); main learns "failed for
+  good" from the view (`procgen/prepare.ts` `onRoom`); and after a Retry that fails inside 150 ms the room reads
+  exactly as before it. A player on any quick host who pressed Retry on a track that fails again lost the screen and
+  was left in the Lobby with no word. Now main's answer to a preparation always gets a view back (`core.ts`, one
+  line): the screen is back 143 ms after Retry, m08a 2 of 2 on llvmpipe and 1 of 1 on SwiftShader with the fix.
+  **Trap:** a consumer that waits for a state in a change-only, rate-limited view misses A to B to A.
+- **30535 (cf00a6cc): red on those three and nothing else. 30539 (f2067368, docs on top of it): green, the first
+  since 30452,** and by where its three carried targets landed: w05-weapons and r-foldable-host on eris (25 s and
+  38 s, against 609 s and 417 s on triton forty minutes earlier) and m08a on TrueNAS, where SwiftShader is slow
+  enough to hide the Retry fault. The same commit would have been red again with m08a on an eris slot.
+- **Not done:** fl03 and r09-reel were not run on a triton slot with the new gate (the push's batch is that test);
+  the c13 failure was not reproduced (br-cjko.2); the worker.test hashes stay unexplained.

@@ -49,7 +49,12 @@ image           jj-server image, two-preview smoke, push                        
 - **browser** is a static 7-slot matrix (Gitea 1.27 can't expand a matrix from job outputs) on the `browser` runners
   (4 on triton, 3 on TrueNAS, whose pages run ~1.5x slower: in run 1616 its slots took 560-621 s, triton's 258-432 s). plan packs targets longest first onto the least-loaded slot using
   `scripts/ci/durations.json`; an unused slot finishes after its plan step. Inside a slot targets run one at a time
-  (`scripts/ci/run-slot.mjs`), each printing `slot-timing: <s>s <pass|FAIL> <target>`. Refresh the estimates and the
+  (`scripts/ci/run-slot.mjs`), each printing `slot-timing: <s>s <pass|FAIL|STARVED> <target>`. The slots share the run's
+  targets as one queue and take one only while their host has four hardware threads idle and a whole core for a new
+  process. `FAIL` is a target that failed on a host with spare CPU. `STARVED` is one that failed while its host had none
+  (`slot-host:` has the numbers): it goes back to the queue for a host that has, whose result is the verdict; if none
+  takes it the slot ends `::error::RUNNER STARVED`, and `scripts/ci/pickup.py` reports a batch that is red for that
+  alone as `runner_starved`, with no repair bead. Refresh the estimates and the
   learned test names after a full run: `node scripts/ci/durations.mjs <run id>` (commit the JSON; it selects nothing).
 - **The full matrix** (every crate, every browser target, the 300 s SSE soak) runs on the nightly schedule (01:17 AEST)
   and on `workflow_dispatch`. A push runs the 20 s soak smoke. Run it before a batch close with

@@ -303,6 +303,11 @@ export class SimWorker<S extends Sim> {
       case 'input': {
         const { input } = msg as { input: SimInput };
         if (input.type === 'local' && input.sampledAt !== undefined) this.pending.set(input.source, input.sampledAt);
+        // Main's answer to a preparation always gets a room view back, even one that reads as the last one sent did.
+        // Main learns that a preparation failed for good from the view (procgen/prepare.ts), and after a Retry on a fast
+        // host both attempts fail between two views and leave the room exactly as it was: the "No track this time"
+        // screen went on Retry and never came back (CI 30535, m08a on an eris slot; a starved host hid it).
+        if (input.type === 'map-ready') this.lastRoom = '';
         // A controller's state batch: its wrapping seq is bytes 2-3 of the batch header (jj-protocol state.rs).
         if (input.type === 'net' && input.channel === 'state' && input.arrivedAt !== undefined && input.bytes.length >= 4) {
           this.netPending.push({ endpoint: input.endpoint, seq: input.bytes[2]! | (input.bytes[3]! << 8), arrivedAt: input.arrivedAt, receivedAt: shared() });

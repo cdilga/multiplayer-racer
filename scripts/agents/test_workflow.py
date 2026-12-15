@@ -52,6 +52,15 @@ class Commands(unittest.TestCase):
                 {"id": 2, "head_branch": "main", "status": "running"}]
         self.assertEqual(pickup.latest_run(runs, "main")["id"], 2)
 
+    def test_a_job_red_for_its_runner_alone_is_told_from_a_failed_test(self):
+        job = {"id": 7, "name": "browser (5)", "conclusion": "failure"}
+        starved = "slot-timing: 304.8s STARVED web/a.test.mjs\n::error::RUNNER STARVED, not a test failure: web/a.test.mjs failed while"
+        for log, expected in [(starved, True), (starved + "\nslot-timing: 3.1s FAIL web/b.test.mjs", False), ("slot-timing: 3.1s FAIL web/b.test.mjs", False)]:
+            with patch.object(pickup, "run", return_value=log):
+                self.assertEqual(pickup.starved_only("owner/repo", job), expected, log)
+        with patch.object(pickup, "run", return_value=starved):
+            self.assertFalse(pickup.starved_only("owner/repo", {**job, "name": "rust-lint"}))
+
 
 class ClaimRace(unittest.TestCase):
     @unittest.skipUnless(shutil.which("br"), "real Beads race canary runs at agent setup; CI image has no br")

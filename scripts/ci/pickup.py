@@ -50,6 +50,15 @@ def failed_contains_handoff(bead, failed, branch):
     return subprocess.run(["git", "merge-base", "--is-ancestor", handoffs[-1], head], cwd=ROOT, capture_output=True).returncode == 0
 
 
+def starved_only(repo, job):
+    """A browser job that is red for its runner alone (scripts/ci/run-slot.mjs): its log says RUNNER STARVED and no
+    target has a FAIL line, so no test failed on a host with spare CPU and there is nothing in the code to repair."""
+    if not job.get("name", "").startswith("browser") or job.get("conclusion") != "failure":
+        return False
+    log = run("tea", "api", "--login", "gitea-lan", f"/repos/{repo}/actions/jobs/{job['id']}/logs")
+    return "RUNNER STARVED" in log and not re.search(r"slot-timing: [\d.]+s FAIL ", log)
+
+
 def claim_repair(report, actor, branch, repo):
     # All providers share this lock; no TTL takeover can interrupt a live repair.
     lock = Path(run("git", "rev-parse", "--git-path", "jj-ci-pickup.lock"))
@@ -113,8 +122,19 @@ def main():
         report = {"action": "game_work", "run": latest}
     else:
         jobs = api(f"/repos/{repo}/actions/runs/{latest['id']}/jobs?limit=100").get("jobs", [])
-        report = {"action": "failed", "run": latest, "failed_jobs": [j for j in jobs if j.get("conclusion") in ("failure", "timed_out", "cancelled")]}
-        if args.claim:
+        failed_jobs = [j for j in jobs if j.get("conclusion") in ("failure", "timed_out", "cancelled")]
+        starved = [j["name"] for j in failed_jobs if starved_only(repo, j)]
+        report = {"action": "failed", "run": latest, "failed_jobs": failed_jobs}
+        if starved:
+            report["runner_starved_jobs"] = starved
+        if failed_jobs and len(starved) == len(failed_jobs):
+            # Red for the runners alone: no repair bead. The next batch runs those targets again (carry.mjs).
+            report["action"] = "runner_starved"
+            report["advice"] = ("No test failed: every red job ended RUNNER STARVED (its host had no spare CPU and no slot with spare "
+                                "CPU could take its targets). Nothing to repair in the code and nothing is proven either: the next batch "
+                                "runs those targets again, or rerun each red job once when its host is free (AGENTS.md CI rule 3): "
+                                f"tea api --login gitea-lan -X POST /repos/{repo}/actions/runs/{latest['id']}/jobs/<job id>/rerun")
+        elif args.claim:
             actor = os.environ.get("AGENT_NAME", "")
             if not actor:
                 raise RuntimeError("Set AGENT_NAME to your registered Agent Mail identity")

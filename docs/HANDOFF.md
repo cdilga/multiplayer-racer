@@ -1,52 +1,60 @@
-# Handoff: the end of a round on the phone and the TV (br-654o.2.2, br-654o.2.7), DustyGrove, 2026-12-15
+# Handoff: CI triage of the red batches on main (br-cjko, br-620t), SilverCitadel, 2026-12-15
 
-Branch `main`. One task, one worker session. Stills and what each shows: `docs/evidence/br-654o.2.2/self-review.md`.
-Traps met: `docs/learnings/ci.md`, "The results' NaN font size, and RCH's cargo cache on eris losing files".
+Branch `main`. One task, one worker session. The table, the measurements and the traps are in `docs/learnings/ci.md`,
+"Four red batches were triton under another project's solver, and the gate measured the wrong thing".
 
-## What a player now gets
+## What was making the batches red
 
-- **Phone, across the line:** a card, FINISHED! with the place in the seat's colour and the time, as the TV tile says
-  them, and "Results in N s · watch the TV".
-- **Phone, results:** the place, the time (or OUT OF TIME), the points won, "2nd of 3 players" when bots finished
-  between the players, an award from the round, and "Vote for the next track here in N s". While the vote is open its
-  panel carries the round in a line; once it closes the card says the result and Ready.
-- **TV, results:** a players' board in the left panel: a line each with the place among players, the points, the award
-  and how the car crossed the line. Over a replay it is a strip along the bottom, with no replay it has the panel, after
-  Hide replay it is a band on top. Players' rows are marked in the placings, bots' are plain. On screens 900 px high
-  and more nothing moves after it appears.
-- **Awards** (`crates/jj-wasm-host/src/host/awards.rs`): one a seat, from the race's event log, the weapons' hits,
-  wrecks and recoveries, the derby ledger, and the host's notes of each car's worst place, time in the lead and top
-  speed. Judged among players (a player alone: against the bots). A title for the best, else the seat's own number.
+- **triton under another project's solver** (load 33 to 41 on 20 hardware threads, not ours to stop): 8 of the 17
+  failed targets in 30459 to 30535, each at 1.8 to 7 times its learned seconds on a wait or limit that ran out, each
+  green on another runner. Every CI container there shares half the host; one new thread got 0.99 of a core, twelve got
+  0.33 each, no hardware thread was idle. The slot gate measured five threads and read 0.90 to 0.94.
+- **Tests and pages, already fixed by LilacCedar and DustyGrove:** race-calls, owner-lobby-settings, round-screens (two).
+- **One game fault, fixed here:** Retry on "No track this time" lost the screen on a fast host (m08a on an eris slot).
+- **Unknown, 2:** worker.test's two hashes (once), c13 carrier drop on eris slots (twice: br-cjko.2).
+- **30539 (f2067368) is green**, the first since 30452: its three carried targets landed on eris and TrueNAS.
+
+## What changed (this push)
+
+- `scripts/ci/run-slot.mjs`: a slot takes a target only with 4 hardware threads idle on its host (then 0.9 of a core as
+  before); prints `slot-host:` (idle threads, CPU pressure, its own cores) for failures and long targets; a failure
+  on a host with under one idle thread is `STARVED`, goes back to the queue, and a slot with spare CPU gives the
+  verdict; if none can, the slot ends `::error::RUNNER STARVED, not a test failure`. Tests: `run-slot.test.mjs` (11).
+- `scripts/ci/pickup.py`: a batch red for starved runners alone answers `runner_starved`, with no repair bead.
+- `web/host/src/worker/core.ts`: main's answer to a preparation always gets a room view back (the Retry fault).
+- `web/tests/journeys/fl03-feel-lab.test.mjs`: the "cars keep moving" message names the room's phase when they are not.
+  No assertion, wait or limit changed anywhere.
 
 ## How it was checked
 
-- `cargo test -p jj-protocol -p jj-wasm-host -p jj-wasm-input`, clippy and fmt on those crates: on the Mac (RCH's
-  cache on eris is damaged, see the learnings). Goldens blessed (`CMD_VERSION` 9). `tsc --noEmit` (web).
-- eris, the final code laid over a copy of the clone (`~/Work/runs/dustygrove/src`): `round-screens` 25 of 25 run (one
-  skipped, its own captures); `finish-feedback`, `g01-results-stable`, `r09-reel`, `c13-one-join`, `bots-lplates` pass on
-  SwiftShader; `jn3-round-loop` passes on the RTX (it skips without a GPU).
-- Seven live rooms on the RTX (TV 1080p, nine bots, phones 915x412, 412x915, 375x667): a winner, a second, a last, a
-  player out of time, a derby.
+- `run-slot.test.mjs` 11 of 11 on eris (node 26, flock); the two pickup tests in `scripts/agents/test_workflow.py`;
+  `tsc --noEmit` (web) on the Mac.
+- In `jj-ci:d161a07c0df4` on eris, through the new `run-slot.mjs`, the CI build of cf00a6cc with the edited files laid
+  over it: fl03 1080p unheld 101 s (6.8 cores mean, 9.1 at most), held to 2 cores 297 s pass, to 1.5 cores timed out
+  at 300 s; the bare fl03 race ends about 300 s after its start and the car then reads 0 m/s in Intermission;
+  m08a with `JJ_CHROMIUM_GPU=render` failed before the fix (184 s) and passed 2 of 2 after, SwiftShader 1 of 1.
+- triton: read-only probes at 03:12 to 03:16Z (one-second spins of 1 to 20 threads in a `jj-ci` container and in
+  the ssh session, `/proc/stat`, `/proc/pressure/cpu`, the cgroup weights).
 
 ## What is left
 
-- The remaining defects in the self-review (one player among bots with no replay leaves the panel half empty; laptop
-  hosts keep no caption lane; the phone says "track" after a derby): br-654o.2.11 and br-654o.2.12.
-- br-cjko.1 (the NaN): cause read from the code and closed off by a test; not reproduced as a failing run. Left open
-  for the manager to close or keep.
-- Not run: the workspace matrix, WebKit, any file not named above. The push's batch runs them.
-- CI when I stopped: 30503 (9178bb2a) red on `fl03-feel-lab` 1080p (the manager's). 30514 (4571cd2e, my first push)
-  red on three: `round-screens` 1024x576 (mine, fixed in a later commit of this push), `r09-reel` (timed out at 240 s
-  on triton-ci; 78 s on eris) and `c13-one-join` carrier drop (passes on eris). I claimed no repair bead.
+- **This push's batch is the first with the new gate and runs every suite** (a `scripts/ci/` change). Read it with
+  `python3 scripts/ci/pickup.py`; in the logs `slot-host:` and `slot-verdict:` say what each slot met. Not yet seen in
+  a real batch: the give-back through Gitea's package store (names `x<i>.<n>`, `c<i>.2`, `p<i>`, `f<i>`).
+- With triton under the solver its eight seats take nothing: the batch rides on eris (2 seats) and TrueNAS.
+- br-cjko.2 (c13 carrier drop, P1, open). br-cjko.1 (the NaN) still open for the manager.
+- Not run: any Rust (none changed), the workspace matrix, WebKit, fl03 or r09-reel on a triton slot.
+- For the owner, exactly: (1) triton: the solver and CI apart, or the solver on part of the host; (2) `eris-browser`
+  `capacity: 2` to `4`; (3) `triton-ci` `capacity: 8` to `4`. Reasons and numbers in the learnings section.
 
 ## State
 
-- Beads: br-654o.2.2 and br-654o.2.7 handed off `batch_pending` on the last push.
-- eris, mine, all deletable (the shell guard refuses the recursive delete): `~/Work/runs/dustygrove` (a copy of the
-  clone's sources with a `target/`, builds and stills, 3.7 GB), `~/Work/runs/dustygrove-before`
-  (3.5 MB), `~/Work/runs/dustygrove2` (99 MB), and `/tmp/rch-broken-dustygrove/embedded-io-0.4.0` (a damaged crate moved out of RCH's
-  cache). The clone is clean at 4571cd2e. Nothing running.
-- For the owner: `rch exec` on eris fails until `/tmp/rch-cargo-cache-eris/registry/src` is rebuilt or moved off
-  `/tmp` (its files are aged out while their directories stay).
+- Beads: br-620t and br-cjko handed off `batch_pending` on this push. LilacCedar's br-cjko handoff (9178bb2a) is
+  inside the green 30539.
+- eris, mine: `~/Work/runs/silvercitadel` (the probes' scripts and the runs' logs, 268 KB, kept as the evidence;
+  deletable). The container `sc-fl03` and its volume are removed. eris's clone is clean at f2067368.
+- eris, others', left as found: `~/Work/runs/dustygrove*`, `/tmp/rch-broken-dustygrove`. RCH's cargo cache on eris was
+  not touched (no Rust was needed).
+- triton: nothing left (the probes ran from stdin and wrote nothing).
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
-- Identity DustyGrove; reservations released at the end.
+- Identity SilverCitadel; no file reservations taken (one worker session, the manager's brief).

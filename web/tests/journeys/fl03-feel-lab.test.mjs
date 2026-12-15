@@ -109,7 +109,9 @@ for (const [w, h] of [[1280, 720], [1920, 1080]]) {
     const moving = async (what) => {
       await host.waitForTimeout(1200);
       const v = await meanSpeed(host);
-      assert.ok(v > 2, `the cars keep moving ${what} (${v.toFixed(1)} m/s)`);
+      // Not moving: say what the room was doing, so a race that is over is not read as cars the lab stopped.
+      const room = v > 2 ? '' : await host.evaluate(async () => { const o = await window.__jjTest.observe(); return `; room ${o.host.phase}, tick ${o.tick}, ${o.cars.length} cars, speeds ${o.cars.map((c) => c.speed.toFixed(1))}`; });
+      assert.ok(v > 2, `the cars keep moving ${what} (${v.toFixed(1)} m/s${room})`);
     };
     /** Every vehicle's value is its shipped base times `factor` (a base of 0 stays 0). */
     const scaled = async (path, bases, factor, what) => {
