@@ -2307,6 +2307,27 @@ fn finishing_the_race_on_demand_gives_intermission_with_standings_for_every_race
         "every racer is placed"
     );
     assert_eq!(room["standings"].as_array().unwrap().len(), 4);
+    // br-654o.2.2, br-654o.2.7: every row says its place among the players, the room's running total and an award from
+    // the round. Nobody finished here (the race was ended on demand), so each is placed by progress, and the awards are
+    // numbers the round recorded: every car drove, so the least a seat has is its top speed.
+    let rows = room["results"].as_array().unwrap();
+    let mut ranks: Vec<u64> = rows.iter().map(|r| r["rank"].as_u64().unwrap()).collect();
+    ranks.sort_unstable();
+    assert_eq!(ranks, vec![1, 2, 3, 4], "ranked among the players");
+    for r in rows {
+        assert_eq!(r["rank"], r["place"], "no bots: the two places agree");
+        assert_eq!(
+            r["total"], r["points"],
+            "the first round's total is its points"
+        );
+        let award = &r["award"];
+        assert!(award["kind"].is_string(), "an award for every seat: {r}");
+        assert!(award["value"].as_u64().unwrap() > 0, "with its number: {r}");
+    }
+    assert!(
+        rows.iter().any(|r| r["award"]["best"] == true),
+        "someone holds a title"
+    );
 }
 
 /// Owner playtest 1 (br-gw74.1): Identify answers every press after a round starts. Each round builds a new sim whose

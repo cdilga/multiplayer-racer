@@ -516,6 +516,7 @@ impl Host {
         self.seen_item_hits = 0;
         self.seen_item_shielded = 0;
         self.place_calls.clear();
+        self.tally.clear();
         self.spawn_items.clear();
         self.seen_derby_events = 0;
         self.derby_hits.clear();
@@ -580,6 +581,8 @@ impl Host {
                 .position(|&o| o == car.0)
                 .map_or(0, |p| p as u32 + 1)
         };
+        let awards = self.round_awards();
+        let totals = self.room_totals();
         let rows: Vec<ResultRow> = result
             .rows
             .iter()
@@ -608,6 +611,9 @@ impl Host {
                     place,
                     time_ms,
                     points: c.points,
+                    rank: c.place.unwrap_or(0),
+                    total: totals.get(&c.seat).copied().unwrap_or(c.points),
+                    award: awards.get(&c.seat).copied(),
                 })
             })
             .collect();
@@ -668,6 +674,8 @@ impl Host {
         let result = match committed {
             jj_session::results::Committed::New(r) | jj_session::results::Committed::Again(r) => r,
         };
+        let awards = self.round_awards();
+        let totals = self.room_totals();
         let rows: Vec<ResultRow> = result
             .rows
             .iter()
@@ -682,12 +690,25 @@ impl Host {
                     place: c.place.unwrap_or(0),
                     time_ms: None,
                     points: c.points,
+                    rank: c.place.unwrap_or(0),
+                    total: totals.get(&c.seat).copied().unwrap_or(c.points),
+                    award: awards.get(&c.seat).copied(),
                 })
             })
             .collect();
         self.events.push(SimEvent::Results { rows: rows.clone() });
         self.round.results = Some(rows);
         true
+    }
+
+    /// Each seat's points in the room as the standings hold them now (br-654o.2.2: the results say the running total).
+    fn room_totals(&self) -> std::collections::BTreeMap<SeatId, u32> {
+        self.round
+            .standings
+            .table()
+            .iter()
+            .map(|r| (r.seat, r.total.points))
+            .collect()
     }
 
     fn net_endpoints(&self) -> Vec<EndpointId> {

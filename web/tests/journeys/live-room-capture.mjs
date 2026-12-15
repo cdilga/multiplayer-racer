@@ -261,7 +261,7 @@ async function round(mode, seed) {
       const e = document.querySelector(sel);
       return e && !e.hidden && e.getClientRects().length ? e.innerText.replace(/\s+/g, ' ').trim() : null;
     };
-    return { toast: text('[data-hud=item-toast]'), chip: text('[data-hud=item]'), pos: text('[data-hud=pos]'), buff: text('[data-hud=buff]'), lap: text('[data-hud=lap]'), gap: text('[data-hud=gap]'), banner: text('[data-round-banner]') };
+    return { toast: text('[data-hud=item-toast]'), chip: text('[data-hud=item]'), pos: text('[data-hud=pos]'), buff: text('[data-hud=buff]'), lap: text('[data-hud=lap]'), gap: text('[data-hud=gap]'), banner: text('[data-round-banner]'), card: text('[data-end-card]'), vote: text('[data-vote-panel]') };
   });
   /** One still job: the phones of `who` at once, then (queued, with the clock paused) their TV tiles and the whole
    *  TV when `tv`. The clock runs again once no job is left. */

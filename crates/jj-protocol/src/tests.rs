@@ -50,6 +50,13 @@ fn result_rows() -> Vec<ResultRow> {
             place: 1,
             time_ms: Some(184_250),
             points: 30,
+            rank: 1,
+            total: 53,
+            award: Some(Award {
+                kind: AwardKind::BiggestAir,
+                value: 1_840,
+                best: true,
+            }),
         },
         ResultRow {
             number: SeatNumber(7),
@@ -57,6 +64,9 @@ fn result_rows() -> Vec<ResultRow> {
             place: 2,
             time_ms: None,
             points: 23,
+            rank: 2,
+            total: 23,
+            award: None,
         },
     ]
 }
@@ -384,6 +394,7 @@ fn host_samples() -> Vec<HostCmd> {
             mine: Some(NextTrack::Rematch),
             decided: None,
             flyover_left_ms: None,
+            results_left_ms: None,
         }),
         HostCmd::Practice { on: true },
         HostCmd::RaceCall(RaceCall::Place {
@@ -391,6 +402,10 @@ fn host_samples() -> Vec<HostCmd> {
             was: 4,
             other: Some(7),
         }),
+        HostCmd::Finished {
+            place: 1,
+            time_ms: 148_050,
+        },
     ]
 }
 
@@ -413,9 +428,10 @@ fn host_variant(c: &HostCmd) -> &'static str {
         HostCmd::Between(_) => "between",
         HostCmd::Practice { .. } => "practice",
         HostCmd::RaceCall(_) => "race-call",
+        HostCmd::Finished { .. } => "finished",
     }
 }
-const HOST_VARIANTS: [&str; 17] = [
+const HOST_VARIANTS: [&str; 18] = [
     "welcome",
     "claim-rejected",
     "action-result",
@@ -433,6 +449,7 @@ const HOST_VARIANTS: [&str; 17] = [
     "between",
     "practice",
     "race-call",
+    "finished",
 ];
 
 /// Extra goldens for the outcome and rejection enums inside `ActionResult` and `ClaimRejected`.
@@ -1014,12 +1031,12 @@ fn the_documented_layout_holds() {
 #[test]
 fn decoders_reject_wrong_versions_and_trailing_bytes() {
     let mut hello = controller_samples()[0].encode();
-    hello[0] = 9;
+    hello[0] = 10;
     assert_eq!(
         ControllerCmd::decode(&hello),
         Err(DecodeError::Version {
             expected: CMD_VERSION.into(),
-            got: 9
+            got: 10
         })
     );
     let mut ping = ControllerCmd::Ping { t: 1 }.encode();

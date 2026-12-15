@@ -17,6 +17,12 @@ const hexRgb = (h: string): [number, number, number] => [1, 3, 5].map((i) => par
 export type FixtureKind = 'lobby' | 'preparing' | 'countdown' | 'race' | 'results';
 
 /** A room view for `n` players, deterministic. */
+/** Awards for the results fixture: every kind with a likely number (`jj_protocol::cmd::AwardKind`). */
+const AWARDS: Array<[NonNullable<NonNullable<RoomView['results']>[number]['award']>['kind'], number]> = [
+  ['FastestLap', 71_050], ['MostHits', 4], ['BiggestAir', 1_840], ['Comeback', 5], ['LedMost', 62_000], ['TopSpeed', 148], ['Takedowns', 2],
+  ['PhotoFinish', 210], ['PerfectLaunch', 1], ['MostHit', 6], ['Wrecks', 3], ['CleanRun', 1], ['BiggestHit', 41],
+];
+
 export function makeRoom(kind: FixtureKind, n: number, arg?: number): RoomView {
   const pal = tokenData.seatColors;
   const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => ((a * 2654435761) >>> 0) - ((b * 2654435761) >>> 0)); // a fixed shuffle: who is where
@@ -41,7 +47,13 @@ export function makeRoom(kind: FixtureKind, n: number, arg?: number): RoomView {
   }));
   const results: RoomView['results'] =
     kind === 'results'
-      ? order.map((car, p) => ({ number: car + 1, name: NAMES[car % NAMES.length]!, place: p + 1, time_ms: 92_000 + p * 1_370 + (car % 7) * 11, points: Math.max(1, 30 - p * (n > 10 ? 1 : 3)) }))
+      ? order.map((car, p) => {
+          const points = Math.max(1, 30 - p * (n > 10 ? 1 : 3));
+          // br-654o.2.7: every row has its place among the players, the room's total and an award (a title for most, a
+          // seat's own number for every fifth), as the host sends them.
+          const [kind, value] = AWARDS[p % AWARDS.length]!;
+          return { number: car + 1, name: NAMES[car % NAMES.length]!, place: p + 1, time_ms: 92_000 + p * 1_370 + (car % 7) * 11, points, rank: p + 1, total: points, award: { kind, value, best: p % 5 !== 4 } };
+        })
       : null;
   return {
     phase: { lobby: 'Lobby', preparing: 'Preparing', countdown: 'Countdown', race: 'Running', results: 'Intermission' }[kind] as RoomView['phase'],

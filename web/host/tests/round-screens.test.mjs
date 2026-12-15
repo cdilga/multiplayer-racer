@@ -468,6 +468,36 @@ test('results: a name with its total and time stays whole, the QR docks, a remov
       assert.ok(rows[0].fs >= (n > 4 && vp[1] < 700 ? 10 : 14), `${vp} N=${n}: placings are readable (${rows[0].fs}px)`);
       assert.equal(await page.locator('.rs-join .qr-card').count(), 0, `${vp}: the QR is docked`);
       assert.ok(await page.locator('.jj-foot .foot-qr').isVisible(), `${vp}: the footer carries the QR`);
+      // br-654o.2.7: the players' board: a line for every player (no bot), in the order their points follow, each with
+      // its points and its award from the round, whole inside its card and inside the panel.
+      const board = await page.evaluate(() => {
+        const panel = document.querySelector('.rs-reel').getBoundingClientRect();
+        return {
+          head: document.querySelector('.ra-head').textContent,
+          tier: document.querySelector('[data-award-rows]').dataset.tier,
+          rows: [...document.querySelectorAll('[data-award-rows] [data-award-row]')].map((e) => {
+            const r = e.getBoundingClientRect();
+            const award = e.querySelector('.ar-award b');
+            return { number: Number(e.dataset.number), rank: Number(e.dataset.rank), pts: e.querySelector('.pts')?.textContent ?? '', award: award?.textContent ?? '', fs: parseFloat(getComputedStyle(e).fontSize),
+              inside: r.width > 0 && r.left >= panel.left - 1 && r.right <= panel.right + 1 && r.top >= panel.top - 1 && r.bottom <= panel.bottom + 1,
+              cut: !!award && award.scrollWidth > award.clientWidth + 1 };
+          }),
+        };
+      });
+      assert.equal(board.rows.length, n, `${vp}: a line for each of the ${n} players, none for a bot: ${JSON.stringify(board)}`);
+      assert.deepEqual(board.rows.map((r) => r.rank), Array.from({ length: n }, (_, i) => i + 1), `${vp}: in the order the points follow`);
+      assert.match(board.head, /bots score nothing/, `${vp}: the board says whose points these are: ${board.head}`);
+      for (const r of board.rows) {
+        assert.ok(r.inside, `${vp} N=${n}: #${r.number}'s line is inside the panel (${board.tier})`);
+        assert.match(r.pts, /^\+\d+/, `${vp}: #${r.number}'s points: ${r.pts}`);
+        assert.ok(r.award.length > 0 && !r.cut, `${vp} N=${n}: #${r.number}'s award is whole: "${r.award}" (${board.tier})`);
+        assert.ok(r.fs >= (vp[1] < 700 ? 11 : 16), `${vp} N=${n}: the board is readable (${r.fs}px, ${board.tier})`);
+      }
+      // br-cjko.1: a refit keeps the rows it has (they were replaced on every refit, so a row read in two steps could be
+      // a detached one, whose font size reads as NaN).
+      await page.evaluate(() => { window.__row0 = document.querySelector('[data-results] [data-row]'); window.__award0 = document.querySelector('[data-award-row]'); window.dispatchEvent(new Event('resize')); });
+      await page.waitForTimeout(60);
+      assert.deepEqual(await page.evaluate(() => [window.__row0.isConnected, window.__award0.isConnected, Number.isFinite(parseFloat(getComputedStyle(window.__row0).fontSize))]), [true, true, true], `${vp}: a refit keeps the row elements`);
       assert.deepEqual(page.errors, []);
     } finally { await page.close(); }
   }

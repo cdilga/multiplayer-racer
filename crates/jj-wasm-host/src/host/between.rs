@@ -266,12 +266,18 @@ impl Host {
                 .between_total_ms()
                 .saturating_sub(b.elapsed_ms.unwrap_or(0))) as u32
         });
+        // br-654o.2.2: while the results hold, how long until the vote opens.
+        let results_left_ms = b
+            .elapsed_ms
+            .filter(|_| !self.vote_open() && b.decided.is_none())
+            .map(|e| u64::from(self.round.results_ms).saturating_sub(e) as u32);
         Some(Between {
             vote_left_ms,
             votes,
             mine: b.votes.get(&seat).copied(),
             decided: b.decided,
             flyover_left_ms: b.flyover_left_ms,
+            results_left_ms,
         })
     }
 
@@ -303,6 +309,7 @@ impl Host {
             mine: None,
             decided: None,
             flyover_left_ms: None,
+            results_left_ms: None,
         });
         self.send_seat_phone(seat, HostCmd::Between(between));
     }

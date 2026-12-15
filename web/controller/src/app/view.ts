@@ -6,6 +6,7 @@ import { HIT_SHIELD_TEXT, ITEM_INFO, fireHint, type ItemEvent, type ItemId } fro
 import { DERBY_HIT_SHOWN_MS, DERBY_TIP_SHORT, carDiagram, derbyHitText, healthTone } from '../../../shared/src/derby';
 import { LAUNCH_SHOWN_MS, LAUNCH_TEXT } from '../../../shared/src/launch';
 import { TAKEDOWN_SHOWN_MS, TAKEDOWN_TEXT } from '../../../shared/src/takedown';
+import { endCard, endCardShows, resultLine } from './endcard';
 import { RACE_CALL_BUZZ, RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, endsInWords, gapWords, isFinalLap, lapWords, launchHow, placeCallNow, racePlan, type RaceCallTone, type RaceCallWords } from '../../../shared/src/race';
 import { MISSED_GATE_HINT, MISSED_GATE_TEXT, missedGateDegrees } from '../../../shared/src/missed-gate';
 import { applySeatPattern, icon, paintKit, seatColor } from '../../../shared/ui';
@@ -443,6 +444,8 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     }
     roundBanner(app, session, prefsNow().value.controls);
     votePanel(app, session);
+    // br-654o.2.2: the finish and the results, large (the place, the time, the points, the award, what's next).
+    if (session.you) endCard(app, session, { seat: hex(session.you.rgb), on: seatOn(session.you.rgb) }, prefsNow().value.vibration);
     practiceBar(app, session);
     // The race is starting: the tutorial (the controller's menu, G03) gets out of the way, or the car would start on
     // the autopilot. Help shows it again.
@@ -908,7 +911,7 @@ function votePanel(app: HTMLElement, session: Session): void {
     p.dataset.mode = mode;
     p.innerHTML =
       mode === 'fly' ? `<p class="vp-head"></p><button class="btn brush" type="button" data-act="skip-flyover">Skip the flyover</button>`
-      : mode === 'vote' ? `<p class="vp-head"></p><div class="vp-row">${(['rematch', 'new', 'surprise'] as const)
+      : mode === 'vote' ? `<p class="vp-result" data-vote-result hidden></p><p class="vp-head"></p><div class="vp-row">${(['rematch', 'new', 'surprise'] as const)
           .map((k) => `<button class="btn brush" type="button" data-vote="${k}" aria-pressed="false"><b>${names[k][0]}</b><small>${names[k][1]}</small><span class="vn">0</span></button>`)
           .join('')}</div>`
       : mode === 'done' ? `<p class="vp-head"></p>` : '';
@@ -921,6 +924,11 @@ function votePanel(app: HTMLElement, session: Session): void {
     if (head.innerHTML !== html) head.innerHTML = html;
   }
   if (b && mode === 'vote') {
+    // br-654o.2.2: how the round went stays in sight while the vote has the middle of the screen.
+    const mine = p.querySelector<HTMLElement>('[data-vote-result]');
+    const line = resultLine(session);
+    if (mine && mine.textContent !== line) mine.textContent = line;
+    if (mine) mine.hidden = line === '';
     (['rematch', 'new', 'surprise'] as const).forEach((k, i) => {
       const btn = p!.querySelector<HTMLElement>(`[data-vote=${k}]`)!;
       btn.classList.toggle('primary', b.mine === k);
@@ -931,7 +939,8 @@ function votePanel(app: HTMLElement, session: Session): void {
   }
   // Once the next round counts down, the decided "Next: …" is old news, and on a portrait phone the countdown's Go! printed
   // over it (council review 2026-11-15, round 2).
-  p.hidden = mode === '' || (mode === 'done' && (session.roomPhase === 'Countdown' || session.roomPhase === 'Racing'));
+  // br-654o.2.2: on the results the end card says the vote's result with what to do next, so the line stands down.
+  p.hidden = mode === '' || (mode === 'done' && (session.roomPhase === 'Countdown' || session.roomPhase === 'Racing' || endCardShows(session)));
   // During the flyover the panel sits low, clear of the car box (cars can still be changed).
   p.classList.toggle('fly', mode === 'fly');
   // The vote's seconds tick down on the phone between messages.
@@ -986,11 +995,9 @@ function roundBanner(app: HTMLElement, session: Session, controls: 'dual' | 'cla
     b.setAttribute('aria-label', `${text}. ${MISSED_GATE_HINT}`);
     b.hidden = false;
     return;
-  } else if (session.roomPhase === 'Racing' && session.hud?.lap && session.hud.lap[0] > session.hud.lap[1]) {
-    // Owner playtest 2026-10-17 (finishing gave no feedback): the HUD's lap runs past the total once the car finishes.
-    const pos = session.hud.position;
-    text = `Finished${pos ? ` ${ordinal(pos)}` : ''}! Waiting for the others`;
-    tag = 'finished';
+  } else if (endCardShows(session)) {
+    // br-654o.2.2: the end card says the finish and the results large; the banner has nothing to add.
+    text = '';
   } else if (session.idleCueAt !== null && session.roomPhase === 'Racing') {
     // G03: idle while racing. The countdown to the autopilot, then who's driving until the player steers.
     const left = session.idleCueMs - (performance.now() - session.idleCueAt);
@@ -1017,9 +1024,6 @@ function roundBanner(app: HTMLElement, session: Session, controls: 'dual' | 'cla
       b.hidden = false;
       return;
     }
-  } else if (session.roomPhase === 'Results' && session.results && session.you) {
-    const me = session.results.find((r) => r.number === session.you?.number);
-    text = me ? `You came ${me.place ? ordinal(me.place) : '–'} · ${me.points} points` : 'Round complete';
   } else if (session.roomPhase === 'Lobby') {
     text = session.isReady ? 'Ready! Waiting for the others' : 'Tap Ready when you are';
   }

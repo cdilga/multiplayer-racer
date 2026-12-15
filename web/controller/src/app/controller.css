@@ -646,3 +646,45 @@ body[data-hub-only] .join-card:not([data-open]) { width: min(92vw, 560px); paddi
 @media (prefers-reduced-motion: reduce) {
   .strip .item.pop, .strip .item.fired, .item-toast.pop, .armed-tag b { animation: none; }
 }
+
+/* br-654o.2.2: the end of the round, large. Across the line: FINISHED!, the place and the time as the TV tile says them,
+   and the seconds to the results. On the results: the place, the points won (and whose points, when bots raced), the
+   seat's award from the round and what happens next. It takes no touches (Ready and the tools stay live around it). */
+.end-card { position: absolute; left: 50%; top: max(262px, 30%); transform: translateX(-50%) rotate(-1.2deg); z-index: 9; pointer-events: none; box-sizing: border-box;
+  width: max-content; min-width: min(330px, calc(100% - 28px)); max-width: calc(100% - 28px); display: grid; justify-items: center; gap: 8px; padding: 12px 20px 14px; text-align: center;
+  background: var(--c-paper); color: var(--c-ink); border: 4px solid var(--c-ink); border-radius: 14px; box-shadow: 0 7px 0 rgb(0 0 0 / .55); }
+.end-card [hidden] { display: none !important; }
+.ec-head { margin-top: -30px; padding: 3px 14px 5px; font-size: 26px; font-style: italic; background: var(--c-saffron); border: 3px solid var(--c-ink); border-radius: 8px; transform: rotate(-2deg); white-space: nowrap; }
+.ec-main { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.ec-place { padding: 0 14px 6px; font-size: 76px; font-style: italic; line-height: .95; background: var(--seat); color: var(--seat-on); border: 3px solid var(--c-ink); border-radius: 10px; }
+.ec-time { font: 800 36px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ec-pts { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 7px; }
+.ec-pts b { font-size: 44px; font-style: italic; color: var(--c-cobalt-deep); }
+.ec-unit { font-size: 22px; font-weight: 800; }
+.ec-total { font-size: 17px; font-weight: 700; opacity: .75; }
+.ec-pts small { flex-basis: 100%; font-size: 15px; font-weight: 700; }
+.ec-award { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 10px; padding: 6px 14px 8px; background: var(--c-ink); color: var(--c-paper); border-radius: 10px; max-width: 100%; box-sizing: border-box; }
+.ec-award b { font-size: 24px; font-style: italic; color: var(--c-paper); }
+.ec-award[data-best] b { color: var(--c-saffron); }
+.ec-award span { font-size: 18px; font-weight: 800; }
+.ec-next { margin: 0; max-width: 30ch; font-size: 16px; font-weight: 700; line-height: 1.2; }
+/* The card has the middle of the screen: the turn-sideways card and a weapon toast stand down while it is up. */
+.screen.play:has([data-end-card]) .rotate-card, .screen.play:has([data-end-card]) .item-toast { display: none; }
+/* Landscape: the place and time on the left, the points and the award on the right, clear of the strip and the tray. */
+@media (orientation: landscape) {
+  .end-card { top: 55%; transform: translate(-50%, -50%) rotate(-1.2deg); min-width: 0; grid-template-columns: auto auto; column-gap: 22px; row-gap: 6px; align-items: center; padding: 10px 22px 12px; }
+  .ec-head, .ec-next { grid-column: 1 / -1; }
+  .ec-next { max-width: 52ch; }
+  .ec-main { grid-column: 1; grid-row: 2 / span 2; flex-direction: column; gap: 6px; }
+  .ec-pts { grid-column: 2; grid-row: 2; }
+  .ec-award { grid-column: 2; grid-row: 3; }
+  .end-card[data-state=finished] .ec-main { grid-column: 1 / -1; grid-row: 2; flex-direction: row; gap: 16px; }
+  .ec-place { font-size: 68px; }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  .ec-place { font-size: 54px; }
+  .ec-time { font-size: 30px; }
+  .ec-pts b { font-size: 36px; }
+}
+/* The vote panel's own line of the result, while the vote has the middle of the screen. */
+.vote-panel .vp-result { margin: 0; padding: 2px 10px 3px; font-weight: 900; font-size: 16px; background: var(--c-ink); color: var(--c-paper); border-radius: 8px; max-width: 100%; text-align: center; }

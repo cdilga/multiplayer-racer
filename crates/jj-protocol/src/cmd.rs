@@ -15,8 +15,9 @@ use crate::DecodeError;
 /// The version byte in front of every command. 2: `InputThresholds` lost `launch_reverse_delay_ms` (R127, instant reverse).
 /// 3: `HostCmd::StartLaunch` (R127 gated start). 4: `InputThresholds` lost the `drift_*` fields (R128, no drift input).
 /// 5: `HostCmd::Takedown` (R134, P1-FL19). 6: `ControllerCmd::Vote`, `HostCmd::Between` (br-qw28). 7: `Practice` both ways
-/// (P1-C10). 8: `HostCmd::RaceCall` (br-654o.2: the final lap, a place won or lost).
-pub const CMD_VERSION: u8 = 8;
+/// (P1-C10). 8: `HostCmd::RaceCall` (br-654o.2: the final lap, a place won or lost). 9: `ResultRow` gained `rank`, `total`
+/// and `award`, `Between` gained `results_left_ms`, and `HostCmd::Finished` (br-654o.2.2: the phone's finish and results).
+pub const CMD_VERSION: u8 = 9;
 
 /// First- or third-person camera for the seat's tile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -173,6 +174,8 @@ pub struct Between {
     pub decided: Option<NextTrack>,
     /// Ms left of the flyover on the TV while it runs.
     pub flyover_left_ms: Option<u32>,
+    /// Ms until the vote opens, while the results hold (br-654o.2.2: the phone says "vote here in N s").
+    pub results_left_ms: Option<u32>,
 }
 
 /// Why a claim was refused. There is no "room full": seats aren't capped (R36).
@@ -244,11 +247,62 @@ pub struct You {
 pub struct ResultRow {
     pub number: SeatNumber,
     pub name: String,
-    /// 1-based finishing place.
+    /// 1-based finishing place among every car in the round, the host's bots included (what the HUD showed).
     pub place: u32,
     /// Race time; `None` for a car that didn't finish.
     pub time_ms: Option<u32>,
     pub points: u32,
+    /// 1-based place among the players, which is what the points follow (br-epyj: a bot never takes a player's placement
+    /// points; an unfinished player is placed by progress behind every finisher). 0: not placed.
+    pub rank: u32,
+    /// The seat's points in the room once this round is counted.
+    pub total: u32,
+    /// What the seat is cheered for this round (br-654o.2.7), from what its car did. `None`: it had no car.
+    pub award: Option<Award>,
+}
+
+/// A named award from the round (br-654o.2.7): one a seat, judged from the round's own records (the race's event log, the
+/// weapons' hits, the derby ledger, the host's place and speed notes). `value` is in the kind's unit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "arbitrary"), derive(arbitrary::Arbitrary))]
+pub struct Award {
+    pub kind: AwardKind,
+    pub value: u32,
+    /// The seat did this better than anyone it is judged against (the other players; the bots too when it plays alone):
+    /// the award is a title ("Biggest air"). False: its own best number from the round ("Air time 1.4 s").
+    pub best: bool,
+}
+
+/// What an [`Award`] is for, and its `value`'s unit. Variant order is the wire format: append.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "arbitrary"), derive(arbitrary::Arbitrary))]
+pub enum AwardKind {
+    /// Places won between the worst place the car held and where it ended up.
+    Comeback,
+    /// Crossed the line this close to the car ahead or behind (ms).
+    PhotoFinish,
+    /// Weapon hits landed on other cars; in a derby, scoring hits.
+    MostHits,
+    /// Cars spun or wrecked (R134).
+    Takedowns,
+    /// The longest single flight (ms).
+    BiggestAir,
+    /// The best lap (ms).
+    FastestLap,
+    /// Time spent leading the race (ms).
+    LedMost,
+    /// Launched just after GO (R127).
+    PerfectLaunch,
+    /// The highest forward speed (km/h).
+    TopSpeed,
+    /// Weapon hits taken; in a derby, scoring hits taken.
+    MostHit,
+    /// Times wrecked.
+    Wrecks,
+    /// Finished without a wreck, a recovery or a hit taken.
+    CleanRun,
+    /// A derby's biggest single hit (half points).
+    BiggestHit,
 }
 
 /// Host → controller.
@@ -318,6 +372,12 @@ pub enum HostCmd {
     /// br-654o.2: what the race just did to this seat (its last lap began, a place won or lost): the phone toasts it and
     /// buzzes, as the seat's TV tile calls it out.
     RaceCall(RaceCall),
+    /// br-654o.2.2: this seat's car crossed the line: its place among every car and its race time, as its TV tile says
+    /// them ("FINISHED! 1st 2:28.0"). The phone shows them large until the results.
+    Finished {
+        place: u16,
+        time_ms: u32,
+    },
 }
 
 /// A race fact worth a callout on a seat's phone (br-654o.2.4, br-654o.2.5). The TV gets the same facts as

@@ -7,6 +7,7 @@
 import { set as setRule } from './rules';
 import { DERBY_TIPS } from '../../../shared/src/derby';
 import { racePlan } from '../../../shared/src/race';
+import { BOTS_RULE, awardWords, finishTime, placeOrDash, type ResultRow } from '../../../shared/src/results';
 import roster from '../../../shared/src/roster.json' with { type: 'json' };
 import { controlsCard, installBrushSkins, paintKit, paperQrCard, paperQrSvg, tokenData } from '../../../shared/ui';
 import { controlsData, localView, sourceOf } from '../input/controls-data';
@@ -49,6 +50,14 @@ const LOBBY: Tier[] = [
   { id: 'seat', minW: 120, minH: 40, maxW: 220, maxH: 72, em: 5.6 },
   { id: 'num', minW: 70, minH: 34, maxW: 140, maxH: 64, em: 3.8 },
   { id: 'tiny', minW: 0, minH: 0, maxW: 140, maxH: 64, em: 3.8 },
+];
+// br-654o.2.7: the players' board on Round complete, richest first: two lines (the place among players, the name and the
+// points over the award and how the car finished), one line, the badge with its award, the badge alone.
+const AWARDS: Tier[] = [
+  { id: 'two', minW: 560, minH: 72, maxW: 1400, maxH: 112, em: 27 },
+  { id: 'one', minW: 430, minH: 40, maxW: 1400, maxH: 64, em: 25 },
+  { id: 'seat', minW: 190, minH: 34, maxW: 1400, maxH: 56, em: 12 },
+  { id: 'num', minW: 0, minH: 0, maxW: 1400, maxH: 56, em: 4.2 },
 ];
 const PLACINGS: Tier[] = [
   { id: 'row', minW: 320, minH: 52, maxW: 1400, maxH: 84, em: 15 },
@@ -544,7 +553,12 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     const best = screen.querySelector<HTMLElement>('[data-best]');
     if (!keep || !best || room.mode === 'derby') return;
     const now = await currentKey();
-    if (!now) return;
+    // br-654o.2.7: a race's results hold these two lines' room from their first paint (they fill in a moment later, and
+    // the placings above them moved when they did). A round with no generated track to keep gives the room back.
+    if (!now) {
+      keep.hidden = best.hidden = true;
+      return;
+    }
     const roundKey = `${now.key}#${room.round}`;
     if (lapsNoted !== roundKey) {
       lapsNoted = roundKey;
@@ -556,15 +570,16 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     }
     const isKept = kept().some((k) => keyOf(k) === now.key);
     keep.hidden = false;
+    keep.removeAttribute('data-pending');
     const btn = keep.querySelector<HTMLButtonElement>('[data-act=keep]')!;
     btn.disabled = isKept;
     btn.textContent = isKept ? 'Kept ✓' : 'Keep this track';
     keep.querySelector<HTMLElement>('[data-code]')!.textContent = now.code ?? 'tuned generator: kept on this host only';
     const rows = Object.entries(bestLaps(now.key)).sort((a, b) => a[1].ms - b[1].ms);
-    best.hidden = rows.length === 0;
+    best.toggleAttribute('data-pending', rows.length === 0);
     best.innerHTML = rows.length
       ? `<b>Best laps here</b> ${rows.map(([car, l]) => `<span class="bl">${esc(CAR_NAMES.get(car) ?? car)} ${raceTime(l.ms)} <small>${esc(shortName(l.name, 12))}</small></span>`).join(' · ')}`
-      : '';
+      : '&nbsp;';
   };
 
   // ---------- Round complete ----------
@@ -573,11 +588,11 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     // slot, so a bot the host removed mid-round still finishes under the number it raced with (it was "#0 Bot").
     const rows = [
       ...(room.results ?? []).map((r) => ({ ...r, bot: false })),
-      ...(room.mode === 'derby' ? [] : (room.botResults ?? [])).map((b) => ({ number: botNumber(room, b.index), name: 'Bot', place: b.place, time_ms: b.timeMs, points: 0, bot: true })),
+      ...(room.mode === 'derby' ? [] : (room.botResults ?? [])).map((b) => ({ number: botNumber(room, b.index), name: 'Bot', place: b.place, time_ms: b.timeMs, points: 0, rank: 0, total: 0, award: null, bot: true })),
     ].sort((a, b) => (a.place || 1e9) - (b.place || 1e9));
     const seatOf = (num: number) => room.seats.find((s) => s.number === num);
-    const winner = rows[0];
-    const ws = winner ? seatOf(winner.number) : undefined;
+    // br-654o.2.7: the players in the order their points follow (their place among the players), each with its award.
+    const players: ResultRow[] = [...(room.results ?? [])].sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9) || (a.place || 1e9) - (b.place || 1e9) || a.number - b.number);
     // P1-G06: a derby ranks by raw points; it has no times.
     const derby = room.mode === 'derby';
     // Council review round 3 (#4): between rounds everyone in the room has joined already, so the join QR docks small in the
@@ -596,15 +611,15 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     screen.innerHTML = `<section class="results${docked ? ' qr-docked' : ''}" data-screen="results" data-count="${rows.length}">
       <div class="rs-reel" data-reel>
         <header class="rs-head"><span class="bn display">${derby ? 'Derby' : 'Round'} ${room.round ?? ''} <span class="acc">complete</span></span>
-          <span class="strip">${derby ? 'Most points wins: nose hits, side hits double · same cars, same numbers next round' : `Vote on your phone for the next track · same cars, same numbers${rows.some((r) => r.bot) ? ' · bots don\'t score' : ''}`}</span></header>
-        ${winner ? `<div class="rs-winner"><small>Winner</small>${winner.bot ? `<span class="badge bot">#${winner.number}</span><b class="display">Bot</b>` : `<span class="badge" style="${colourVars(ws?.colourIndex ?? winner.number - 1)}">#${winner.number}</span><b class="display">${esc(shortName(winner.name || 'Player', 16))}</b><span class="pts">+${winner.points}</span>`}</div>` : ''}
+          <span class="strip">${derby ? 'Most points wins: nose hits, side hits double · same cars, same numbers next round' : 'Vote on your phone for the next track · same cars, same numbers'}</span></header>
+        ${players.length ? `<div class="rs-awards" data-awards><div class="ra-head"><b class="display">${players.length === 1 ? 'Your round' : 'Players'}</b><span>${rows.some((r) => r.bot) ? BOTS_RULE : derby ? 'Round points by derby points · an award each' : 'Points by finishing order · an award each'}</span></div><div class="ra-list" data-award-rows></div></div>` : ''}
       </div>
       <div class="rs-side">
         <div class="rs-list" data-results data-count="${rows.length}"></div>
         <div class="rs-foot"><div class="rs-join"></div>
           <div class="rs-acts"><p class="rs-thanks display" data-thanks>Cheers for ${derby ? 'the carnage' : 'racing'}!</p><div class="rs-vote" data-vote role="group" aria-label="Next track"></div>
-            <div class="rs-keep" data-keep hidden><button class="btn brush" data-act="keep" type="button">Keep this track</button><span class="rs-code" data-code></span></div>
-            <p class="rs-best" data-best hidden></p>
+            <div class="rs-keep" data-keep ${derby ? 'hidden' : 'data-pending'}><button class="btn brush" data-act="keep" type="button">Keep this track</button><span class="rs-code" data-code></span></div>
+            <p class="rs-best" data-best ${derby ? 'hidden' : 'data-pending'}>&nbsp;</p>
             <div class="rs-mode" role="group" aria-label="Next round"><span class="rs-mode-k">Next round</span>${(['race', 'derby'] as const).map((m) => `<button class="btn brush" type="button" data-act="mode" data-mode="${m}" aria-pressed="false">${m === 'derby' ? 'Derby' : 'Race'}</button>`).join('')}</div>
             <button class="btn brush primary big" data-act="start" type="button">Start next round now</button>
             <button class="btn brush" data-act="lobby" type="button">Return to lobby</button></div></div>
@@ -632,10 +647,49 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
         : tier === 'name' ? `<span class="pl display">${place}</span>${badge}${nm}${pts}`
         : tier === 'seat' ? `<span class="pl display">${place}</span>${badge}${pts}`
         : `<span class="pl display">${place}</span>${badge}`;
-      return `<div class="rcard ${i < 3 && r.place ? `top top-${i + 1}` : ''}${r.bot ? ' bot' : ''}" data-row${r.bot ? ' data-bot' : ''} data-place="${r.place}" data-number="${r.number}">${body}</div>`;
+      // br-654o.2.7: a player's row wears its seat colour down its edge; a bot's row is plain, so players read at a glance.
+      const seatVar = r.bot ? '' : ` style="--seat:var(--id-${(s?.colourIndex ?? r.number - 1) % tokenData.seatColors.length})"`;
+      return `<div class="rcard ${i < 3 && r.place ? `top top-${i + 1}` : ''}${r.bot ? ' bot' : ' player'}" data-row${r.bot ? ' data-bot' : ''} data-place="${r.place}" data-number="${r.number}"${seatVar}>${body}</div>`;
+    };
+    // br-654o.2.7: a player's own line: the place its points follow, who, the points and the room's total, its award
+    // from the round, and how it crossed the line (its place among every car when bots raced, its time or derby points).
+    let listHtml = '';
+    let boardHtml = '';
+    const awardHtml = (r: ResultRow, tier: string) => {
+      const s = seatOf(r.number);
+      const badge = `<span class="badge" style="${colourVars(s?.colourIndex ?? r.number - 1)}">#${r.number}</span>`;
+      const w = r.award ? awardWords(r.award) : null;
+      const award = w ? `<span class="ar-award"${r.award!.best ? ' data-best' : ''}><b class="display">${esc(w.name)}</b>${tier === 'seat' ? '' : `<i>${esc(w.detail)}</i>`}</span>` : '<span class="ar-award" data-none></span>';
+      if (tier === 'num') return `<div class="acard" data-award-row data-number="${r.number}" data-rank="${r.rank}" title="${esc(w ? `${w.name}: ${w.detail}` : '')}">${badge}</div>`;
+      if (tier === 'seat') return `<div class="acard" data-award-row data-number="${r.number}" data-rank="${r.rank}">${badge}${award}</div>`;
+      const total = r.total !== r.points ? `<small> · ${r.total} total</small>` : '';
+      const over = derby ? dmgOf({ ...r, bot: false }) : `${r.rank !== r.place && r.place ? `${placeOrDash(r.place)} over the line · ` : ''}${r.time_ms === null ? 'out of time' : finishTime(r.time_ms)}`;
+      return `<div class="acard${r.rank === 1 ? ' first' : ''}" data-award-row data-number="${r.number}" data-rank="${r.rank}"><span class="ar-rank display">${placeOrDash(r.rank)}</span>${badge}<span class="nm">${esc(shortName(r.name || 'Player', 14))}</span><span class="pts">+${r.points}${total}</span>${award}${tier === 'two' ? `<span class="ar-how">${esc(over)}</span>` : ''}</div>`;
+    };
+    const fitAwards = (k: number) => {
+      const board = screen.querySelector<HTMLElement>('[data-awards]');
+      const reel = screen.querySelector<HTMLElement>('.rs-reel');
+      if (!board || !reel) return;
+      const box = board.querySelector<HTMLElement>('[data-award-rows]')!;
+      // Over a replay the board is a strip along the bottom of the panel, as tall as its rows need and never more than
+      // two fifths of it; with no replay it has the panel under the heading.
+      const over = reel.classList.contains('has-replay');
+      const gap = 8 * k;
+      const tiers = AWARDS.map((t) => ({ ...t, minW: t.minW * k, minH: t.minH * k, maxW: t.maxW * k, maxH: t.maxH * k }));
+      const head = board.querySelector<HTMLElement>('.ra-head')!.offsetHeight + gap;
+      // Hide replay gives the replay's room to the placings: the board is then a band across the top.
+      const band = !!screen.querySelector('.results.replay-hidden');
+      const avail = band ? window.innerHeight * 0.26 - head : over ? reel.clientHeight * 0.4 - head : board.clientHeight - head;
+      const f = fitGrid(players.length, box.clientWidth, Math.max(1, avail), gap, tiers, (over || band ? 28 : 36) * k);
+      applyFit(box, f, gap, true);
+      const html = players.map((r) => awardHtml(r, f.tier.id)).join('');
+      if (html !== boardHtml) box.innerHTML = boardHtml = html;
+      paintKit(box);
+      reel.style.setProperty('--board-h', over ? `${board.offsetHeight}px` : '0px');
     };
     relayout = () => {
       const k = screenK();
+      fitAwards(k);
       const side = screen.querySelector<HTMLElement>('.rs-side')!;
       // On a short landscape screen (round.css, council review 2026-11-15) the side's list and foot sit in the results grid
       // itself: the QR and actions under the replay, sized to share that column with it.
@@ -654,7 +708,11 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
       const f = fitGrid(rows.length, rect.width, rect.height, gap, tiers, 34 * k);
       applyFit(list, f, gap, true);
       list.dataset.tier = f.tier.id;
-      list.innerHTML = rows.map((r, i) => rowHtml(r, f.tier.id, i)).join('');
+      // br-654o.2.7, br-cjko.1: a refit that changes no row's words keeps the row elements (their sizes follow the grid).
+      // They were replaced on every refit, and the foot refits the list a moment after the screen appears: the eye saw
+      // the list redrawn, and a test holding a row between two reads held a detached one (its font size read as NaN).
+      const html = rows.map((r, i) => rowHtml(r, f.tier.id, i)).join('');
+      if (html !== listHtml) list.innerHTML = listHtml = html;
       paintKit(list);
     };
     relayout();
@@ -699,7 +757,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
       // The results screen shows the round's results and nothing of the roster's churn: it is rebuilt only when the results
       // themselves change. Keyed on the seats (ready, presence) it rebuilt every time a phone's heartbeat flapped, which on
       // a slow host replaced the "Start next round now" button faster than a click could find it still.
-      const rkey = `${phase}:${room.round}:${room.mode}:${(room.results ?? []).map((r) => `${r.number}:${r.place}:${r.points}:${r.time_ms}`).join()}:${JSON.stringify(room.botResults ?? [])}`;
+      const rkey = `${phase}:${room.round}:${room.mode}:${(room.results ?? []).map((r) => `${r.number}:${r.place}:${r.points}:${r.time_ms}:${r.rank}:${r.total}:${r.award?.kind}:${r.award?.value}`).join()}:${JSON.stringify(room.botResults ?? [])}`;
       if (shown === rkey) {
         const next = screen.querySelector('[data-next]');
         if (next) next.textContent = `Next race in ${secs(room.remainingMs)} s`;

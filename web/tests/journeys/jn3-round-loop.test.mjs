@@ -143,7 +143,17 @@ test('JN3: two players race a 1-lap round, see results, and the next round start
   assert.deepEqual(results.map((r) => r.place).sort(), [1, 2]);
   await wait(host, () => document.querySelectorAll('[data-results] [data-row]').length === 2);
   await shot(host, 'tv-round-complete');
-  await wait(a.page, () => /You came/.test(document.querySelector('[data-round-banner]')?.textContent ?? ''));
+  // br-654o.2.2: the phone's results card: the place, the points won, an award from the round and what happens next
+  // (it was a banner, "You came 1st · 30 points"; the card replaces it).
+  const mine = await wait(a.page, () => {
+    const c = document.querySelector('[data-end-card][data-state=results]');
+    const say = (k) => { const e = c?.querySelector(`[data-ec="${k}"]`); return e && !e.hidden ? e.textContent : ''; };
+    return c && say('points') && { place: say('place'), points: say('points'), award: say('award'), next: say('next') };
+  }).then((h) => h.jsonValue());
+  assert.match(mine.place, /^(1st|2nd)$/, JSON.stringify(mine));
+  assert.match(mine.points, /^\+\d+$/, JSON.stringify(mine));
+  assert.ok(mine.award.length > 0, `an award from the round: ${JSON.stringify(mine)}`);
+  assert.match(mine.next, /^Next/, JSON.stringify(mine));
   await shot(a.page, 'phone-results');
 
   // The next round.

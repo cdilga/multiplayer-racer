@@ -100,9 +100,25 @@ test('finishing a race shows on the TV tile and the phone, the others see the ra
   assert.match(tiles.ends, /^Race ends in \d+ s$/, JSON.stringify(tiles));
   await shot(host, 'tv-finished');
   // The phone: its banner and lap label say it finished, and where.
-  await wait(phone, () => document.querySelector('[data-round-banner]')?.textContent === 'Finished 1st! Waiting for the others' && document.querySelector('[data-hud=lap]')?.textContent === 'Finished', undefined, 20_000).catch(async () => {
-    throw new Error(`the phone never said it finished: ${JSON.stringify(await phone.evaluate(() => ({ banner: document.querySelector('[data-round-banner]')?.textContent, lap: document.querySelector('[data-hud=lap]')?.textContent, hud: window.__jjController.inspect().hud })))}`);
+  // br-654o.2.2: the phone's end card says FINISHED! with the place and the time large, as the TV tile does, and counts
+  // down to the results (it was a banner, "Finished 1st! Waiting for the others", with no time; the card replaces it).
+  const card = await wait(phone, () => {
+    const c = document.querySelector('[data-end-card][data-state=finished]');
+    const say = (k) => c?.querySelector(`[data-ec="${k}"]`)?.textContent ?? '';
+    return c && say('time') && document.querySelector('[data-hud=lap]')?.textContent === 'Finished' && {
+      head: say('head'), place: say('place'), time: say('time'), next: say('next'),
+      placePx: parseFloat(getComputedStyle(c.querySelector('[data-ec=place]')).fontSize), timePx: parseFloat(getComputedStyle(c.querySelector('[data-ec=time]')).fontSize),
+      banner: document.querySelector('[data-round-banner]')?.hidden !== false,
+    };
+  }, undefined, 20_000).then((h) => h.jsonValue()).catch(async () => {
+    throw new Error(`the phone never said it finished: ${JSON.stringify(await phone.evaluate(() => ({ card: document.querySelector('[data-end-card]')?.textContent, lap: document.querySelector('[data-hud=lap]')?.textContent, state: window.__jjController.inspect() })))}`);
   });
+  assert.equal(card.head, 'Finished!');
+  assert.equal(card.place, '1st');
+  assert.ok(tiles.finished.includes(card.time), `the phone's time is the tile's: ${card.time} in ${tiles.finished}`);
+  assert.match(card.next, /^Results in \d+ s/, card.next);
+  assert.ok(card.placePx >= 48 && card.timePx >= 28, `the place and the time are large: ${card.placePx}px, ${card.timePx}px`);
+  assert.ok(card.banner, 'the round banner stands down for the card');
   // br-654o.2.9: the phone counts the round down too (a finished car waits for the results).
   const phoneEnds = await wait(phone, () => { const g = document.querySelector('[data-hud=gap]'); return g && !g.hidden && g.hasAttribute('data-ending') && g.textContent; }, undefined, 20_000).then((h) => h.jsonValue());
   assert.match(phoneEnds, /^Results in \d+ s$/, phoneEnds);

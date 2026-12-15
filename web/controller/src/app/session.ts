@@ -12,6 +12,7 @@ import init, * as wasm from '../pkg/jj_wasm_input.js';
 import { LAUNCH_SHOWN_MS, type LaunchOutcome } from '../../../shared/src/launch';
 import { TAKEDOWN_SHOWN_MS } from '../../../shared/src/takedown';
 import { FINAL_LAP_WORDS, placeWords, type RaceCallWords } from '../../../shared/src/race';
+import type { ResultRow } from '../../../shared/src/results';
 import { stickEventAt } from './sticks';
 
 export type Phase =
@@ -136,7 +137,11 @@ export class Session {
   /** br-qw28: between rounds, the vote (time left when it arrived, the tally, mine, the result) and the TV's flyover. */
   between: { voteLeftMs: number | null; votes: [number, number, number]; mine: NextTrack | null; decided: NextTrack | null; flyoverLeftMs: number | null; at: number } | null = null;
   takedowns = 0;
-  results: Array<{ number: number; name: string; place: number; time_ms: number | null; points: number }> | null = null;
+  results: ResultRow[] | null = null;
+  /** br-654o.2.2: this seat's car crossed the line: its place among every car and its time, as the TV tile says them. */
+  finish: { place: number; timeMs: number } | null = null;
+  /** br-654o.2.2: when the vote for the next track opens (this page's clock), while the results hold. */
+  voteOpensAt: number | null = null;
   persisted = true;
   /** The hub's per-source identity (C08): a source is its own endpoint, so it has its own stored seat and tab fence. */
   slot = '';
@@ -572,11 +577,16 @@ export class Session {
       } else if (r === 'Ended') this.ended();
       else this.set('ready-to-join');
     } else if ('Between' in cmd) {
-      const b = cmd.Between as { vote_left_ms: number | null; votes: [number, number, number]; mine: string | null; decided: string | null; flyover_left_ms: number | null };
+      const b = cmd.Between as { vote_left_ms: number | null; votes: [number, number, number]; mine: string | null; decided: string | null; flyover_left_ms: number | null; results_left_ms: number | null };
+      this.voteOpensAt = b.results_left_ms != null && b.vote_left_ms == null && b.decided == null ? performance.now() + b.results_left_ms : null;
       const open = b.vote_left_ms != null || b.flyover_left_ms != null || b.decided != null;
       this.between = open
         ? { voteLeftMs: b.vote_left_ms, votes: b.votes, mine: toNext(b.mine), decided: toNext(b.decided), flyoverLeftMs: b.flyover_left_ms, at: performance.now() }
         : null;
+      this.onChange();
+    } else if ('Finished' in cmd) {
+      const f = cmd.Finished as { place: number; time_ms: number };
+      this.finish = { place: f.place, timeMs: f.time_ms };
       this.onChange();
     } else if ('Takedown' in cmd) {
       this.takedownAt = performance.now();
@@ -598,9 +608,11 @@ export class Session {
         phase: string;
         you: { ready: boolean } | null;
         countdown_ms: number | null;
-        results: Array<{ number: number; name: string; place: number; time_ms: number | null; points: number }> | null;
+        results: ResultRow[] | null;
       };
       this.roomPhase = rs.phase;
+      if (rs.phase === 'Countdown' || rs.phase === 'Lobby') this.finish = null;
+      if (rs.phase !== 'Results') this.voteOpensAt = null;
       if (rs.phase !== 'Racing') this.idleCueAt = null;
       // Practice is for while a round runs: the next countdown (or the Lobby) ends it on the host too.
       if (rs.phase === 'Countdown' || rs.phase === 'Lobby') this.practising = false;
@@ -905,6 +917,7 @@ export class Session {
       ready: this.isReady,
       countdownMs: this.countdownMs,
       results: this.results,
+      finish: this.finish,
       persisted: this.persisted,
       cameraDistance: this.cameraDistance,
       assist: this.assist,

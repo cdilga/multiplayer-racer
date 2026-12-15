@@ -261,6 +261,8 @@ pub struct Host {
     seen_item_shielded: usize,
     /// br-654o.2.5: each seat's place as last called out, and the hold-off's clocks.
     place_calls: calls::PlaceCalls,
+    /// br-654o.2.7: each car's worst place, time in the lead and top speed this round, for the results' awards.
+    tally: awards::RoundTally,
     /// br-bhkz.3: the life each car was last handed its derby spawn item for (one try per life).
     spawn_items: BTreeMap<u32, u32>,
     /// br-bhkz.2: how much of the derby ledger's score events has been read, and each car's latest scoring hit.
@@ -457,6 +459,7 @@ impl Host {
             seen_item_hits: 0,
             seen_item_shielded: 0,
             place_calls: calls::PlaceCalls::default(),
+            tally: awards::RoundTally::default(),
             spawn_items: BTreeMap::new(),
             seen_derby_events: 0,
             derby_hits: BTreeMap::new(),
@@ -997,6 +1000,7 @@ impl Host {
         let now = self.sim.tick();
         if now.is_multiple_of(HUD_EVERY_TICKS) {
             self.collect_place_calls(now);
+            self.note_round_tally(now);
         }
         self.collect_utility_events();
         self.collect_damage_events();
@@ -2130,6 +2134,14 @@ impl Host {
                             place,
                             time_ms,
                         });
+                        // br-654o.2.2: the phone says it as the tile does ("FINISHED! 1st 2:28.0").
+                        self.send_seat_phone(
+                            seat,
+                            HostCmd::Finished {
+                                place: place.min(u32::from(u16::MAX)) as u16,
+                                time_ms,
+                            },
+                        );
                     }
                 }
                 // br-8h3u.18: a car that missed a gate is shown the way back on the TV (and its phone, through the HUD).
@@ -2434,6 +2446,7 @@ impl Writer<'_> {
     }
 }
 
+mod awards;
 mod between;
 mod calls;
 mod items;
