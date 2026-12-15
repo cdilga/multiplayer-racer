@@ -1,56 +1,52 @@
-# Handoff: CI repair for batches 30459 and 30479 (br-cjko), LilacCedar, 2026-12-15
+# Handoff: the end of a round on the phone and the TV (br-654o.2.2, br-654o.2.7), DustyGrove, 2026-12-15
 
-Branch `main`. One task, one worker session. Causes, counts and traps: `docs/learnings/ci.md`, "30459 and 30479: the
-fork work's two red batches were tests meeting a fast slot". The fork and missed-gate work itself (br-654o.2.3,
-br-654o.2.6): `docs/evidence/br-654o.2.3/self-review.md`, `docs/evidence/br-654o.2.6/self-review.md`.
+Branch `main`. One task, one worker session. Stills and what each shows: `docs/evidence/br-654o.2.2/self-review.md`.
+Traps met: `docs/learnings/ci.md`, "The results' NaN font size, and RCH's cargo cache on eris losing files".
 
-## What was wrong
+## What a player now gets
 
-Nothing in the product. Nine targets failed across the two batches; none is on a path the fork work changed.
-
-- **race-calls** and the **Chromium lobby journey** failed in both: test-side races that a fast eris slot shows and
-  triton hides. The slots share one queue, so these two files ran on triton in the green 30452 and on eris after it.
-- **worker.test AC4** and the **round-screens results NaN** (eris, once each): not reproduced.
-- **fl13, JN6, g01, fl03 1080p** (triton, once each): a starved host. Another project's OpenFOAM and FEM jobs had
-  triton at load 24 to 36 on 20 cores.
-
-## What changed (tests only)
-
-- `web/tests/journeys/race-calls.test.mjs`: waits for FINAL LAP to go up on the tile, then counts it (still exactly
-  one). The tile shows one call at a time; FINAL LAP waits out a lead call (2.6 s of wall time).
-- `web/tests/journeys/owner-lobby-settings.test.mjs`: each try of the phone's resize leaves fullscreen first if the
-  document is in it by then, and a failure says what the document reported at each try.
-- `web/host/tests/harness.ts`: the worker starts held, takes the whole script, then is let go.
+- **Phone, across the line:** a card, FINISHED! with the place in the seat's colour and the time, as the TV tile says
+  them, and "Results in N s · watch the TV".
+- **Phone, results:** the place, the time (or OUT OF TIME), the points won, "2nd of 3 players" when bots finished
+  between the players, an award from the round, and "Vote for the next track here in N s". While the vote is open its
+  panel carries the round in a line; once it closes the card says the result and Ready.
+- **TV, results:** a players' board in the left panel: a line each with the place among players, the points, the award
+  and how the car crossed the line. Over a replay it is a strip along the bottom, with no replay it has the panel, after
+  Hide replay it is a band on top. Players' rows are marked in the placings, bots' are plain. On screens 900 px high
+  and more nothing moves after it appears.
+- **Awards** (`crates/jj-wasm-host/src/host/awards.rs`): one a seat, from the race's event log, the weapons' hits,
+  wrecks and recoveries, the derby ledger, and the host's notes of each car's worst place, time in the lead and top
+  speed. Judged among players (a player alone: against the bots). A title for the best, else the seat's own number.
 
 ## How it was checked
 
-At 3d06922b in `jj-ci:d161a07c0df4` on eris with the runner's options and `JJ_CHROMIUM_GPU=render` (llvmpipe), edited
-files laid over the clone's:
-
-- race-calls: unedited 3 of 3 failed (eris, outside the container); edited 8 of 8 passed.
-- lobby (Chromium): unedited 1 of 2 failed; edited 12 of 12 passed, 3 of them needing the third try.
-- worker.test (whole file): old harness 4 of 4, new harness 8 of 8.
-- round-screens against a fresh build: the results test alone 6 of 6, the whole file 3 of 3.
-- jn6-jn7, g01-results-stable, fl13-buttons: 3 of 3 each. fl03 1920x1080: 3 of 3 on eris outside the
-  container on SwiftShader (in the image its last step cannot run eris's `jj` binary: GLIBC).
-- `tsc --noEmit` (web) passes. No Rust, sim, host or controller source changed.
+- `cargo test -p jj-protocol -p jj-wasm-host -p jj-wasm-input`, clippy and fmt on those crates: on the Mac (RCH's
+  cache on eris is damaged, see the learnings). Goldens blessed (`CMD_VERSION` 9). `tsc --noEmit` (web).
+- eris, the final code laid over a copy of the clone (`~/Work/runs/dustygrove/src`): `round-screens` 25 of 25 run (one
+  skipped, its own captures); `finish-feedback`, `g01-results-stable`, `r09-reel`, `c13-one-join`, `bots-lplates` pass on
+  SwiftShader; `jn3-round-loop` passes on the RTX (it skips without a GPU).
+- Seven live rooms on the RTX (TV 1080p, nine bots, phones 915x412, 412x915, 375x667): a winner, a second, a last, a
+  player out of time, a derby.
 
 ## What is left
 
-- **br-cjko.1 (new, P2):** the round-screens NaN, with what was ruled out.
-- AC4's cause in 30479 is read from the code, not shown. If it fails again with the held start, the sim's determinism
-  under a starved snapshot pool is the next suspect, not the harness.
-- Not run: the workspace matrix, WebKit, any file not named above. This push's batch runs them.
-- For the owner (not changed here): other projects' compute on triton starves `triton-ci` slots; the slot gate cannot
-  see it. eris's LAN sshd refused connections all session (`ERIS_HOST=eris-remote` worked).
+- The remaining defects in the self-review (one player among bots with no replay leaves the panel half empty; laptop
+  hosts keep no caption lane; the phone says "track" after a derby): br-654o.2.11 and br-654o.2.12.
+- br-cjko.1 (the NaN): cause read from the code and closed off by a test; not reproduced as a failing run. Left open
+  for the manager to close or keep.
+- Not run: the workspace matrix, WebKit, any file not named above. The push's batch runs them.
+- CI when I stopped: 30503 (9178bb2a) red on `fl03-feel-lab` 1080p (the manager's). 30514 (4571cd2e, my first push)
+  red on three: `round-screens` 1024x576 (mine, fixed in a later commit of this push), `r09-reel` (timed out at 240 s
+  on triton-ci; 78 s on eris) and `c13-one-join` carrier drop (passes on eris). I claimed no repair bead.
 
 ## State
 
-- Beads: br-cjko handed off `batch_pending` on this push. br-654o.2.3 and br-654o.2.6 stay `batch_pending`: no green
-  run contains them yet. Preview `v02-3d06922b` is live (`/version`, `/healthz`, `/host` answered 200).
-- eris: nothing running. Left behind: `~/Work/runs/lilaccedar-ci` (287 MB: `src`, a copy of the clone's sources with the
-  edited harness; `dist`, a web build; `ov`, the edited journeys; the run logs), because the shell guard refused the
-  recursive delete. All of it can be deleted. The clone is clean at 3d06922b; its
-  `web/dist` is still the build of 15 Nov (not mine, not touched) and `web/dist-test` holds this session's test builds.
+- Beads: br-654o.2.2 and br-654o.2.7 handed off `batch_pending` on the last push.
+- eris, mine, all deletable (the shell guard refuses the recursive delete): `~/Work/runs/dustygrove` (a copy of the
+  clone's sources with a `target/`, builds and stills, 3.7 GB), `~/Work/runs/dustygrove-before`
+  (3.5 MB), `~/Work/runs/dustygrove2` (99 MB), and `/tmp/rch-broken-dustygrove/embedded-io-0.4.0` (a damaged crate moved out of RCH's
+  cache). The clone is clean at 4571cd2e. Nothing running.
+- For the owner: `rch exec` on eris fails until `/tmp/rch-cargo-cache-eris/registry/src` is rebuilt or moved off
+  `/tmp` (its files are aged out while their directories stay).
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
-- Identity LilacCedar, no reservations.
+- Identity DustyGrove; reservations released at the end.

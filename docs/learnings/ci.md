@@ -559,3 +559,25 @@ and `JJ_CHROMIUM_GPU=render`, unless a line says otherwise. Logs: eris `~/Work/r
 - **Trap: binaries built on eris (Arch) do not run in the CI image (Ubuntu).** `target/debug/jj` there wants
   GLIBC_2.43: fl03's last step (`jj vehicle tune --check`) fails in the image for that reason alone. `jj-server` runs.
 - eris's LAN sshd refused every connection that day (port 22, connection refused); `ERIS_HOST=eris-remote` worked.
+
+## The results' NaN font size, and RCH's cargo cache on eris losing files (DustyGrove, br-654o.2.2, br-cjko.1, 2026-12-15)
+
+- **br-cjko.1, `round-screens` "placings are readable (NaNpx)" (30479, once): a row read in two steps, replaced in
+  between. Read from the code, not reproduced as a failing run.** Playwright's `$$eval` finds the elements in one call
+  and runs the function on them in a second. The results screen replaced every row element (`list.innerHTML = …`) on
+  each refit, and it refits a moment after it appears, when the foot changes height (Keep this track and the best laps
+  fill in after an async read). A row found before that refit and read after it is detached: its `textContent` and
+  `dataset` still read (so the test's other assertions passed) and `getComputedStyle(e).fontSize` is `''`, which
+  `parseFloat` turns into NaN. Nothing a player could see as a wrong size; what a player could see was the same
+  refit: the list redrawn and its rows changing height while being read (br-654o.2.7).
+  Now a refit that changes no row's words keeps the row elements, the foot holds its lines' room from the first paint,
+  and the test holds a row across a forced refit and checks it is still connected with a finite font size.
+- **Trap: `rch exec -- cargo …` failing in 2 s with `failed to parse manifest … no targets specified` is the worker's
+  cargo cache, not your tree.** On eris the RCH worker's `CARGO_HOME` is `/tmp/rch-cargo-cache-eris`. Files there that
+  nothing has read for some days are removed by the system's `/tmp` cleaning while their directory and `.cargo-ok`
+  stay, so cargo takes a half-empty crate for an extracted one (`embedded-io-0.4.0` had `src/adapters` and no
+  `src/lib.rs`; after that one was moved aside the next was `embedded-io-0.6.1`). Three tries failed the same way, so
+  the affected crates' tests ran on the Mac instead (`cargo test -p jj-protocol -p jj-wasm-host -p jj-wasm-input`).
+  For the owner: the cache wants a home outside `/tmp` (or an exclusion from its cleaning); until then removing
+  `/tmp/rch-cargo-cache-eris/registry/src` makes cargo extract every crate again. One damaged crate was moved to
+  `/tmp/rch-broken-dustygrove/` (the shell guard refuses the rest).
