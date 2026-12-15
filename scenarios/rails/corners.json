@@ -4,7 +4,7 @@
     "seed": 197,
     "speedMps": 25,
     "throttle": 11000,
-    "steer": -8500,
+    "steer": -9900,
     "releaseTick": 600,
     "ticks": 600,
     "maxSpeedMps": 25.1

@@ -2216,6 +2216,9 @@ impl Sim {
             // A held car (the 2 s respawn penalty) gets no controls; an autopiloted one gets the autopilot's, blending
             // to the player's during a handback.
             let mut input = car.input;
+            // The input is the autopilot's: a stick worked out on its own lock (`eased_lock`), which the controller reads
+            // as it always has (`Arcade::pursuit_yaw`, br-654o.3.2).
+            let mut pursuit = false;
             // P1-FL08: the countdown's grid hold wins over the autopilot, so a bot or an autopiloted seat waits for GO.
             if let Some(ap) = car.autopilot.as_mut()
                 && car.input != DriveInput::grid_held()
@@ -2234,15 +2237,15 @@ impl Sim {
                         heading: libm::atan2f(fwd.x, fwd.z),
                         forward_speed: b.linvel().dot(fwd),
                     };
-                    // The lock the car really has at this speed (it eases off with speed), so the pursuit's stick turns
-                    // the curvature it asks for (P1-FL04.2).
+                    // The lock the pursuit plans with (it eases off with speed, P1-FL04.2): the controller reads the
+                    // autopilot's stick as a share of the same lock, so it turns the curvature it asks for.
                     let (out, recover) = match hunt_arena {
                         // br-bbki.11: a derby bot hunts the other cars in the bowl.
                         Some(arena) if ap.mode() == Mode::Driving => ap.hunt(
                             pose,
                             &rivals,
                             arena,
-                            p.steer_lock(pose.forward_speed),
+                            p.eased_lock(pose.forward_speed),
                             wheelbase,
                             tick,
                             &self.assist_profile.bots.derby,
@@ -2250,7 +2253,7 @@ impl Sim {
                         _ => ap.drive(
                             &self.path,
                             pose,
-                            p.steer_lock(pose.forward_speed),
+                            p.eased_lock(pose.forward_speed),
                             wheelbase,
                             tick,
                             &crate::autopilot::SpeedPlan {
@@ -2322,6 +2325,7 @@ impl Sim {
                         boost: car.input.boost,
                         ..out
                     };
+                    pursuit = true;
                     // The loop approach (br-xlvx.6): on a loop's run-in a bot holds the entry line at full throttle
                     // (crate::looping::LoopRail::approach), and on the loop itself it keeps the throttle down (the route
                     // under the loop means nothing to the pursuit there; the ride carries the car).
@@ -2485,9 +2489,13 @@ impl Sim {
                         Some(a) if i < p.front_wheels() => {
                             let v = forward_speed.abs().max(1.0);
                             let lateral = libm::atanf(wheelbase * a.turn_accel(v) / (v * v));
-                            (jj_types::axis::dequantise_axis(input.steer)
-                                * p.steer_lock(forward_speed))
-                            .clamp(-lateral, lateral)
+                            let lock = if pursuit {
+                                p.eased_lock(forward_speed)
+                            } else {
+                                p.steer_lock(forward_speed)
+                            };
+                            (jj_types::axis::dequantise_axis(input.steer) * lock)
+                                .clamp(-lateral, lateral)
                         }
                         _ => c.steering,
                     };
@@ -2819,6 +2827,7 @@ impl Sim {
                     throttle: if car.action.boosting { 1.0 } else { throttle },
                     brake,
                     steer: jj_types::axis::dequantise_axis(input.steer),
+                    pursuit,
                 };
                 // On a bank (a bowl's wall, a barrier face) the controller fades out, from full on road-steep ground
                 // (`arcade.bank_normal_y`) to none by where drive starts to fade (`DRIVABLE_NORMAL_Y`): gravity and the
@@ -4454,6 +4463,9 @@ impl Sim {
                 h.update(f.to_bits().to_le_bytes());
             }
             h.update(arc.since_low.to_le_bytes());
+            h.update(arc.since_left.to_le_bytes());
+            h.update(arc.since_right.to_le_bytes());
+            h.update(arc.side.to_bits().to_le_bytes());
             h.update(c.action.wheelie_ready.to_le_bytes());
             h.update([u8::from(c.action.false_start)]);
             for (r, n) in c.action.utility_ready.iter().zip(c.action.utility_fired) {

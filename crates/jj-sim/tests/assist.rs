@@ -578,10 +578,11 @@ fn replays(map: &LoadedMap, profile: VehicleProfile, sim: &Sim, what: &str) {
 const LEVELS: [AssistLevel; 3] = [AssistLevel::Off, AssistLevel::Some, AssistLevel::Lots];
 
 /// P1-FL06 AC1 (R128): the same over-driven hairpin at each level. Flat out, a lift and a stab with full lock toward the
-/// line at the bend: Off spins off the road, Some and Lots get round it on the road (the brake assist and the slide
-/// catch), Lots with the least slip.
+/// line at the bend: Off slides off the road (a full slide at least; br-654o.3.2 took the tank-slapper that made every
+/// raw car spin), Some and Lots get round it on the road (the brake assist and the slide catch), Lots with the least
+/// slip.
 #[test]
-fn an_over_driven_corner_spins_off_and_stays_on_the_road_with_lots() {
+fn an_over_driven_corner_slides_off_and_stays_on_the_road_with_lots() {
     let fx = fixture("over-driven.json");
     let map = map_of(&fx);
     let route = Route::new(&map);
@@ -648,7 +649,7 @@ fn an_over_driven_corner_spins_off_and_stays_on_the_road_with_lots() {
             match level {
                 AssistLevel::Off => assert!(
                     slip_max >= f(&e["offMinSlipDeg"]) && off_max >= f(&e["offMinOffRoadM"]),
-                    "{what}: the raw car spins off ({slip_max:.0} deg, {off_max:.1} m)"
+                    "{what}: the raw car slides off the road ({slip_max:.0} deg, {off_max:.1} m)"
                 ),
                 AssistLevel::Some => assert!(
                     slip_max <= f(&e["someMaxSlipDeg"]) && off_max < half,

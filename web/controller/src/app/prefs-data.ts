@@ -1,6 +1,8 @@
 // The controller preference record as pure data (P1-C07, C07.2): types, defaults, the response presets and the sanitiser
 // that turns anything stored into a valid record, field by field. No DOM, no wasm: settings.ts builds the sheet on top, and
 // tests import this directly.
+import stick from '../../../shared/src/stick.json' with { type: 'json' };
+
 export type Layout = 'floating' | 'fixed';
 export type Steering = 'gentle' | 'direct';
 /** The stick layout: R116 two sticks (default), the old one-stick layout (steer on the left stick, the right stick's
@@ -66,11 +68,11 @@ export const DEFAULTS: ControllerPreferences = {
   tiltNeutral: 0,
 };
 
-/** The approved response presets: dead zone and exponent for `apply_curve`. Both are monotonic and reach 1 at full deflection. */
-export const PRESETS: Record<Steering, { deadzone: number; gamma: number }> = {
-  gentle: { deadzone: 0.06, gamma: 1.5 },
-  direct: { deadzone: 0.03, gamma: 1 },
-};
+/** The approved response presets: dead zone and exponent for `apply_curve`. Both are monotonic and reach 1 at full deflection.
+ *  The numbers live in web/shared/src/stick.json, the one copy `jj feel`'s scripted thumb reads too (br-654o.3.2). */
+export const PRESETS: Record<Steering, { deadzone: number; gamma: number }> = stick.presets;
+/** The knob's full throw as a share of the stick base's width (the same file). */
+export const THROW_SHARE: number = stick.throwShare;
 
 const oneOf = <T extends string>(v: unknown, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "what": "The phone stick as data (br-654o.3.2), one copy: the controller's knob throw and steering response presets (web/controller/src/app/prefs-data.ts and sticks.ts import this file) and the scripted first-time thumb of `jj feel` (crates/jj-tools/src/feel.rs reads it), so the thumb that is measured is the thumb that ships. throwShare: the knob's full throw as a share of the stick base's width. presets: the dead zone and exponent `apply_curve` gives the steering axis; `gentle` is the default.",
+  "throwShare": 0.42,
+  "presets": {
+    "gentle": {
+      "deadzone": 0.08,
+      "gamma": 1.2
+    },
+    "direct": {
+      "deadzone": 0.03,
+      "gamma": 1.0
+    }
+  }
+}

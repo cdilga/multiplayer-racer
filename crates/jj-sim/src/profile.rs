@@ -518,8 +518,29 @@ impl VehicleProfile {
         }
     }
 
-    pub fn steer_lock(&self, speed: f32) -> f32 {
+    /// The lock the autopilot plans with at `speed` m/s: the profile's lock eased with speed, whatever the arcade turn
+    /// allows there. Its line, corner speeds and derby hunting were tuned to it, and its stick is a share of it
+    /// (`Arcade::pursuit_yaw`), so the bots drive as they did before the hand's stick changed (br-654o.3.2).
+    pub fn eased_lock(&self, speed: f32) -> f32 {
         self.tuning.max_steer_rad / (1.0 + speed.abs() / self.tuning.steer_falloff_mps)
+    }
+
+    /// The wheel angle full stick uses at `speed` m/s: the lock eased with speed, and for an arcade car no more than
+    /// its turn there allows (`Arcade::usable_lock`, on full grip). A hand's stick is a share of it, so the assists
+    /// and any pursuit that drives through a hand's stick, turning a curvature into a stick through this lock, get the
+    /// turn they ask for.
+    pub fn steer_lock(&self, speed: f32) -> f32 {
+        let t = &self.tuning;
+        match &t.arcade {
+            Some(a) => a.usable_lock(
+                speed,
+                speed.abs(),
+                t.max_steer_rad,
+                t.steer_falloff_mps,
+                self.wheelbase(),
+            ),
+            None => t.max_steer_rad / (1.0 + speed.abs() / t.steer_falloff_mps),
+        }
     }
 
     /// The grip multiplier for a surface.

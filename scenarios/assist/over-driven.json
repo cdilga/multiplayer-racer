@@ -1,5 +1,5 @@
 {
-  "what": "P1-FL06 (R128): the assists carry the stability on the arcade handling. The same over-driven driving at each level: Lots stays on the road, Some damps the slide, Off spins. (1) The greybox loop's first bend, the hairpin, taken flat out: a lift and a stab with full lock toward the line at the bend; the hairpin exits 117 m from the start line. (2) The Tradie Ute's power slide: a throttle punch at full lock from 6 m/s, held. Envelopes are what crates/jj-sim/tests/assist.rs asserts; the measured numbers are in docs/evidence/P1-FL06/.",
+  "what": "P1-FL06 (R128): the assists carry the stability on the arcade handling. The same over-driven driving at each level: Lots stays on the road, Some damps the slide, Off spins. (1) The greybox loop's first bend, the hairpin, taken flat out: a lift and a stab with full lock toward the line at the bend; the hairpin exits 117 m from the start line. (2) The Tradie Ute's power slide: a throttle punch at full lock from 6 m/s, held. Envelopes are what crates/jj-sim/tests/assist.rs asserts; the measured numbers are in docs/evidence/P1-FL06/. br-654o.3.2 (2026-12-15): Off is now held to a full slide off the road (30 deg and 6.5 m), not a spin (it was 60 deg). The raw cars spun here because a slide being caught was handed to the reversed stick and swung out the other way on every reversal (a tank-slapper), which is the fault that bead removed: the Cruz still spins (162 deg, 9.3 m off), the Ute now slides 37 deg and leaves the road by 7.5 m. What the fixture protects is unchanged and still held: the same driving leaves the road with Off and stays on it with Some and Lots.",
   "map": "maps/greybox-loop.json",
   "roadHalfWidthM": 7.0,
   "corner": {
@@ -9,7 +9,7 @@
     "bendBelow": 0.1,
     "liftS": 0.1,
     "expect": {
-      "offMinSlipDeg": 60,
+      "offMinSlipDeg": 30,
       "offMinOffRoadM": 6.5,
       "someMaxSlipDeg": 45,
       "lotsMaxSlipDeg": 20,

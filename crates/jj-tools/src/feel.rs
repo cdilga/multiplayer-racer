@@ -27,6 +27,8 @@ const SKIDPAD: &[u8] = include_bytes!("../../../maps/test/skidpad.json");
 const GREYBOX: &str = include_str!("../../../maps/greybox-loop.json");
 /// The targets, the phone's stick and the scripted thumb (data; the controller reads the same file).
 pub const FEEL_JSON: &str = include_str!("../../../assets/profiles/feel.json");
+/// The phone stick's throw and response presets: the file the controller imports (one copy, br-654o.3.2).
+pub const STICK_JSON: &str = include_str!("../../../web/shared/src/stick.json");
 
 fn inp(steer: f32, throttle: f32, brake: f32, boost: bool) -> DriveInput {
     DriveInput {
@@ -237,7 +239,21 @@ fn turn(map: &LoadedMap, p: &VehicleProfile, pace: Pace, v: f32, stick: f32) -> 
     }
 }
 
-fn turns(map: &LoadedMap, p: &VehicleProfile, top: f32, boost: f32) -> Value {
+/// The steer the sim gets for a thumb `raw` of the way across the phone's stick: the default preset's curve
+/// (`web/shared/src/stick.json`), then the host's steer profile.
+fn through_phone(t: &Value, raw: f32) -> f32 {
+    let preset = &t["presets"][t["preset"].as_str().unwrap_or("gentle")];
+    let curve = StickCurve {
+        deadzone: preset["deadzone"].as_f64().unwrap_or(0.0) as f32,
+        gamma: preset["gamma"].as_f64().unwrap_or(1.0) as f32,
+    };
+    jj_input::dual::steer(
+        [quantise_axis(curve.apply(raw)), 0],
+        &InputProfile::standard().resolve(),
+    )
+}
+
+fn turns(map: &LoadedMap, p: &VehicleProfile, t: &Value, top: f32, boost: f32) -> Value {
     let paces = [
         ("10", Pace::Hold(10.0), 10.0),
         ("20", Pace::Hold(20.0), 20.0),
@@ -256,6 +272,12 @@ fn turns(map: &LoadedMap, p: &VehicleProfile, top: f32, boost: f32) -> Value {
             .map(|i| i as f32 / 20.0)
             .find(|s| share(*s) >= 0.9)
             .unwrap_or(1.0);
+        // The same through the phone: what half the thumb's travel turns, and the travel that gives 90 % of the turn.
+        let half_thumb = turn(map, p, pace, v, through_phone(t, 0.5)).yaw;
+        let thumb_sat = (1..=20)
+            .map(|i| i as f32 / 20.0)
+            .find(|s| share(through_phone(t, *s)) >= 0.9)
+            .unwrap_or(1.0);
         out.insert(
             name.into(),
             json!({
@@ -263,7 +285,8 @@ fn turns(map: &LoadedMap, p: &VehicleProfile, top: f32, boost: f32) -> Value {
                 "radiusM": r2(full.radius), "lateralG": r2(full.speed * full.yaw.to_radians() / 9.81),
                 "slipMaxDeg": r2(full.slip_max), "kept": r2(full.kept), "minUpY": r2(full.min_up),
                 "quarterStick": r2(shares[0]), "halfStick": r2(shares[1]), "threeQuarterStick": r2(shares[2]),
-                "stickFor90": r2(sat),
+                "stickFor90": r2(sat), "halfThumbDegS": r2(half_thumb),
+                "halfThumbShare": r2(half_thumb / full.yaw.max(1e-3)), "thumbFor90": r2(thumb_sat),
             }),
         );
     }
@@ -286,7 +309,7 @@ fn settled(flags: &[bool], from: usize) -> Option<f32> {
 /// At 30 m/s: lift off with full steer for 1 s (the corner-entry slide), then either centre the stick on the throttle
 /// (the exit) or steer full against it (the catch).
 fn slide(map: &LoadedMap, p: &VehicleProfile) -> Value {
-    let run = |catch: bool| {
+    let run = |catch: bool, hold: bool| {
         let mut r = Run::pad(map, p, 30.0);
         let mut st = r.state();
         for _ in 0..S / 2 {
@@ -309,13 +332,20 @@ fn slide(map: &LoadedMap, p: &VehicleProfile) -> Value {
         let v1 = hspeed(&st);
         let (mut calm, mut over, mut min_up) = (vec![], 0.0f32, 1.0f32);
         for _ in 0..3 * S {
-            st = r.step(inp(if catch { -1.0 } else { 0.0 }, 1.0, 0.0, false));
+            // The held catch is on half throttle: flooring it with full stick is a rear-driven car's throttle punch,
+            // a slide that is asked for.
+            st = r.step(inp(
+                if catch { -1.0 } else { 0.0 },
+                if hold { 0.5 } else { 1.0 },
+                0.0,
+                false,
+            ));
             let s = slip(&st);
             // Past straight the other way: how far the catch overshoots.
             over = over.max(-s);
             min_up = min_up.min(st.up_y);
             calm.push(s.abs() < 3.0 && (catch || st.angvel[1].to_degrees().abs() < 8.0));
-            if catch && s.abs() < 3.0 {
+            if catch && !hold && s.abs() < 3.0 {
                 break;
             }
         }
@@ -331,11 +361,14 @@ fn slide(map: &LoadedMap, p: &VehicleProfile) -> Value {
             calm.len(),
         )
     };
-    let (entry, peak, state, turned, kept, exit, _, min_up, _) = run(false);
-    let (.., over, _, ticks) = run(true);
+    let (entry, peak, state, turned, kept, exit, _, min_up, _) = run(false, false);
+    let (.., over, _, ticks) = run(true, false);
+    // A late catch that is held on (a first-time thumb's): how far the tail goes out the other way.
+    let (.., held_over, _, _) = run(true, true);
     json!({
         "entryS": opt(entry), "peakSlipDeg": r2(peak), "slideState": r2(state), "turnedDegIn1S": r2(turned),
         "keptIn1S": r2(kept), "exitS": opt(exit), "catchS": r2(ticks as f32 * DT), "catchOvershootDeg": r2(over.max(0.0)),
+        "catchHeldOvershootDeg": r2(held_over.max(0.0)),
         "minUpY": r2(min_up),
     })
 }
@@ -711,6 +744,10 @@ fn thumb_run(
     let (mut swings, mut side, mut far, mut slip_max, mut low, mut stick_flips, mut last_stick) =
         (0u32, 0.0f32, 0.0f32, 0.0f32, f32::MAX, 0u32, 0.0f32);
     let exit_s = bend.lead + bend.radius * PI / 2.0;
+    // `JJ_FEEL_TRACE=<seed>` prints that seed's bend tick by tick to stderr (it found the slide a reversed stick held,
+    // br-654o.3.2); run it with `--vehicles` for one vehicle.
+    let trace =
+        bend.radius > 0.0 && std::env::var("JJ_FEEL_TRACE").is_ok_and(|w| w == seed.to_string());
     let (mut exit_swings, mut done) = (0u32, false);
     for tick in 0..secs * S {
         let (ps, off) = bend.project(s, st.position[0], st.position[2]);
@@ -740,6 +777,22 @@ fn thumb_run(
             seen.to_degrees().abs() > f("liftDeg")
         };
         st = r.step(inp(steer, if lifted { 0.0 } else { 1.0 }, 0.0, false));
+        if trace {
+            eprintln!(
+                "{:.3} s={:.1} off={:.2} seen={:.1} raw={:.2} steer={:.2} lift={} v={:.1} slip={:.1} slide={:.2} yaw={:.0}",
+                tick as f32 * DT,
+                s,
+                off,
+                seen.to_degrees(),
+                raw,
+                steer,
+                u8::from(lifted),
+                v,
+                slip(&st),
+                r.sim.action_state(r.car).map_or(0.0, |a| a.slide()),
+                st.angvel[1].to_degrees()
+            );
+        }
         off_max = off_max.max(off.abs());
         off_sq += off * off;
         n += 1;
@@ -830,7 +883,7 @@ fn row(
     json!({
         "car": id, "topMps": r2(top), "boostMps": r2(boost),
         "launch": launch(pad, p),
-        "turn": turns(pad, p, top, boost),
+        "turn": turns(pad, p, &data["thumb"], top, boost),
         "slide": slide(pad, p),
         "spin": spin(grey, p),
         "sideways": sideways(pad, p),
@@ -972,6 +1025,30 @@ fn markdown(table: &Value) -> String {
         },
     );
     section(
+        "Through the phone (the default preset): yaw deg/s at half the thumb's travel, and the travel that gives 90 % of the turn",
+        &[
+            "half @20",
+            "for 90 % @20",
+            "half @30",
+            "for 90 % @30",
+            "half @top",
+            "for 90 % @top",
+            "half @boost",
+            "for 90 % @boost",
+        ],
+        &|c| {
+            ["20", "30", "top", "boost"]
+                .iter()
+                .flat_map(|s| {
+                    [
+                        n(&c["turn"][*s]["halfThumbDegS"]),
+                        n(&c["turn"][*s]["thumbFor90"]),
+                    ]
+                })
+                .collect()
+        },
+    );
+    section(
         "Lift-off slide at 30 m/s, a weapon's spin at 35 m/s, thrown sideways at 25 m/s",
         &[
             "slide in s",
@@ -979,6 +1056,7 @@ fn markdown(table: &Value) -> String {
             "turned deg/1 s",
             "exit s",
             "catch overshoot deg",
+            "held catch overshoot deg",
             "spin: driving s",
             "back at 18 m/s s",
             "lowest m/s",
@@ -994,6 +1072,7 @@ fn markdown(table: &Value) -> String {
                     "slide.turnedDegIn1S",
                     "slide.exitS",
                     "slide.catchOvershootDeg",
+                    "slide.catchHeldOvershootDeg",
                     "spin.drivingAgainS",
                     "spin.backAt18MpsS",
                     "spin.lowestMps",
@@ -1137,13 +1216,26 @@ pub fn command(args: &[String]) -> ExitCode {
     // The checkout's copy of the data when there is one (so a tuning edit needs no rebuild), else the built-in one.
     let on_disk =
         root().and_then(|r| std::fs::read_to_string(r.join("assets/profiles/feel.json")).ok());
-    let data: Value = match serde_json::from_str(on_disk.as_deref().unwrap_or(FEEL_JSON)) {
+    let mut data: Value = match serde_json::from_str(on_disk.as_deref().unwrap_or(FEEL_JSON)) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("assets/profiles/feel.json: {e}");
             return ExitCode::from(2);
         }
     };
+    // The thumb's throw and presets are the controller's own file.
+    let on_disk =
+        root().and_then(|r| std::fs::read_to_string(r.join("web/shared/src/stick.json")).ok());
+    match serde_json::from_str::<Value>(on_disk.as_deref().unwrap_or(STICK_JSON)) {
+        Ok(stick) => {
+            data["thumb"]["throwShare"] = stick["throwShare"].clone();
+            data["thumb"]["presets"] = stick["presets"].clone();
+        }
+        Err(e) => {
+            eprintln!("web/shared/src/stick.json: {e}");
+            return ExitCode::from(2);
+        }
+    }
     let Ok(pad) = load_json(SKIDPAD, &Registry::generic()) else {
         eprintln!("jj feel: the skidpad does not load");
         return ExitCode::from(2);

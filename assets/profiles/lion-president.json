@@ -3036,20 +3036,23 @@
       "let_go_deg": 35.0,
       "let_go_authority": 0.3,
       "entry_slide": 1.0,
-      "entry_steer": 0.6,
+      "entry_steer": 0.85,
       "entry_min_mps": 12.0,
       "entry_exit_mps": 8.0,
       "entry_brake": 0.25,
       "entry_lift_from": 0.3,
       "entry_lift_to": 0.15,
-      "entry_window_s": 0.5,
+      "entry_window_s": 0.2,
       "entry_grip": 0.9,
       "entry_angle_deg": 36.0,
       "entry_hold_per_s": 10.5,
       "roll_damping": 8.0,
       "pivot_mps": 3.0,
       "bank_normal_y": 0.9,
-      "downforce_mps": 70.0
+      "downforce_mps": 70.0,
+      "entry_rearm_s": 1.0,
+      "pursuit_entry_steer": 0.6,
+      "pursuit_entry_window_s": 0.5
     }
   }
 }

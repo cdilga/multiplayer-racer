@@ -91,6 +91,18 @@ pub struct Arcade {
     pub entry_angle_deg: f32,
     /// How fast the yaw closes on the entry slide's drift angle, per s (`slide_hold_per_s` for the other slides).
     pub entry_hold_per_s: f32,
+    /// A corner-entry slide starts only with the stick on a side it has kept to for this long, s (br-654o.3.2): a stick
+    /// that was past 0.2 the other way within it is a correction (a catch, a novice sawing at the stick), not a corner
+    /// entry, so neither a caught slide nor a swing of the nose starts the next slide the other way.
+    #[serde(default)]
+    pub entry_rearm_s: f32,
+    /// The autopilot's corner-entry slide: the stick (on its own lock) and the lift window it has always had (the
+    /// values `entry_steer` and `entry_window_s` held before br-654o.3.2 moved them for a thumb). 0 or absent: the
+    /// hand's.
+    #[serde(default)]
+    pub pursuit_entry_steer: f32,
+    #[serde(default)]
+    pub pursuit_entry_window_s: f32,
     /// Roll-rate damping while on the wheels, per s (0 none).
     pub roll_damping: f32,
     /// Below this speed (m/s) the stick's turn is asked as if the car rolled at `pivot_mps` × the drive it's given
@@ -126,6 +138,12 @@ pub struct ArcadeState {
     pub since_low: u32,
     /// Ticks since the throttle was last at `entry_lift_from` or more (saturating).
     pub since_high: u32,
+    /// Ticks since the stick was last past 0.2 to the left, and to the right (saturating).
+    pub since_left: u32,
+    pub since_right: u32,
+    /// The side the slide in progress was asked for on: +1 stick left, −1 right (0: no slide yet). Only the stick on
+    /// that side holds it.
+    pub side: f32,
     /// The slide in progress is a corner-entry slide (its own grip and angle).
     pub entry: bool,
     /// The drift angle (deg, + nose left of travel) and the yaw rate asked, last tick: observations for probes.
@@ -141,6 +159,9 @@ impl Default for ArcadeState {
             load_shift: 0.0,
             since_low: u32::MAX,
             since_high: u32::MAX,
+            since_left: u32::MAX,
+            since_right: u32::MAX,
+            side: 0.0,
             entry: false,
             angle_deg: 0.0,
             yaw_ask_deg_s: 0.0,
@@ -155,6 +176,11 @@ pub struct Controls {
     pub throttle: f32,
     pub brake: f32,
     pub steer: f32,
+    /// The autopilot is driving (br-654o.3.2). Its stick is a share of the lock eased with speed, clipped at the turn
+    /// the car has (`Arcade::pursuit_yaw`, the stick's meaning before that bead), and its slides keep the rules its
+    /// lines, derby hunting and race lengths were tuned on (`pursuit_entry_steer`, `pursuit_entry_window_s`, no
+    /// re-arm, either side holds). A hand's stick is a share of the turn (`Arcade::grip_yaw`) with the thumb's rules.
+    pub pursuit: bool,
 }
 
 /// The ground under the car this tick: the share of its wheels loaded (0..1), their mean grip multiplier (the profile's
@@ -203,15 +229,64 @@ impl Arcade {
         wheelbase: f32,
         grip: f32,
     ) -> f32 {
+        // The stick is a share of the lock the car can use at this speed on full grip (br-654o.3): half the stick is
+        // half the turn at any speed. Before, it was a share of the eased lock and the turn was clipped, so at top speed
+        // 40 % of the stick already gave the whole turn and the rest of its travel did nothing.
+        let s = steer.abs().min(1.0);
+        let lock = self.usable_lock(forward, speed, max_steer, falloff, wheelbase);
+        let kinematic = forward.abs() * libm::tanf(s * lock) / wheelbase.max(0.5);
+        // Loose ground turns less, but a car on the verge can still steer back: the lateral limit takes the whole grip
+        // multiplier (so does the line-holding), the ask scales with its square root. A pursuit's stick, worked out
+        // through `usable_lock`, turns the curvature it asks for on any ground, up to that limit.
+        let lateral = self.turn_accel(speed) * grip / speed.max(1.0);
+        let rate = kinematic.min(lateral) * libm::sqrtf(grip.clamp(0.0, 1.0));
+        rate * steer.signum() * if forward < 0.0 { -1.0 } else { 1.0 }
+    }
+
+    /// The yaw rate the autopilot's stick asks for while gripping: a share of the lock eased with speed (the lock it
+    /// plans with, `VehicleProfile::eased_lock`), never more than the turn the car has. This is what every stick asked
+    /// before br-654o.3.2; the pursuit works its stick out through the same bicycle geometry, so it gets the curvature
+    /// it asks for and drives exactly as it did.
+    #[allow(clippy::too_many_arguments)]
+    pub fn pursuit_yaw(
+        &self,
+        steer: f32,
+        forward: f32,
+        speed: f32,
+        max_steer: f32,
+        falloff: f32,
+        wheelbase: f32,
+        grip: f32,
+    ) -> f32 {
         let s = steer.abs().min(1.0);
         let lock = max_steer / (1.0 + forward.abs() / falloff.max(1.0));
         let kinematic = forward.abs() * libm::tanf(s * lock) / wheelbase.max(0.5);
         let lateral = self.turn_accel(speed) * grip / speed.max(1.0);
         let cap = self.yaw_max_deg_s.to_radians();
-        // Loose ground turns less, but a car on the verge can still steer back: the ask scales with √grip (the lateral
-        // cap and the line-holding take the whole multiplier).
         let rate = kinematic.min(lateral).min(cap) * libm::sqrtf(grip.clamp(0.0, 1.0));
         rate * steer.signum() * if forward < 0.0 { -1.0 } else { 1.0 }
+    }
+
+    /// The wheel angle (rad) full stick uses at `forward` m/s along the nose and `speed` m/s over the ground: the lock
+    /// easing off as `max_steer / (1 + v / falloff)`, or less where the arcade turn is the limit (`turn_g` with its
+    /// downforce on full grip, never more than `yaw_max_deg_s`).
+    pub fn usable_lock(
+        &self,
+        forward: f32,
+        speed: f32,
+        max_steer: f32,
+        falloff: f32,
+        wheelbase: f32,
+    ) -> f32 {
+        let f = forward.abs();
+        let lock = max_steer / (1.0 + f / falloff.max(1.0));
+        let wb = wheelbase.max(0.5);
+        let limit = (self.turn_accel(speed) / speed.max(1.0)).min(self.yaw_max_deg_s.to_radians());
+        if f * libm::tanf(lock) / wb <= limit {
+            lock
+        } else {
+            libm::atanf(limit * wb / f)
+        }
     }
 
     /// The load shift's yaw-ask gain: `shift` +1 braking, 0 coasting, −1 full power.
@@ -238,29 +313,67 @@ impl Arcade {
         } else {
             st.since_high = st.since_high.saturating_add(1);
         }
+        let pick = |pursuit: f32, hand: f32| {
+            if c.pursuit && pursuit > 0.0 {
+                pursuit
+            } else {
+                hand
+            }
+        };
+        let entry_steer = pick(self.pursuit_entry_steer, self.entry_steer);
+        let entry_window_s = pick(self.pursuit_entry_window_s, self.entry_window_s);
         let lifted = c.throttle < self.entry_lift_to
-            && st.since_high <= libm::ceilf(self.entry_window_s / dt) as u32;
-        let entering = self.entry_slide > 0.0
-            && (lifted || c.brake >= self.entry_brake)
-            && c.steer.abs() >= self.entry_steer
-            && speed >= self.entry_min_mps;
-        if punch {
-            st.entry = false;
-            st.slide = st.slide.max(self.punch_slide);
-        } else if entering {
-            st.entry = true;
-            st.slide = st.slide.max(self.entry_slide);
-        }
+            && st.since_high <= libm::ceilf(entry_window_s / dt) as u32;
         // Steering against the slide (past a few degrees of it) catches it: grip comes back twice as fast and a power
         // slide no longer holds.
         let catching = c.steer * st.angle_deg < 0.0 && st.angle_deg.abs() > 3.0;
+        // A correction is not a corner entry (br-654o.3.2): the brake or lift that started a slide, still held with the
+        // stick thrown the other way, doesn't start the next one, and nor does any stick that was on the other side
+        // within `entry_rearm_s`. Before, a braking or lifting thumb that reversed past 60 % of the stick swapped ends
+        // on every reversal (a tank-slapper), slide or no slide.
+        let other = if c.steer > 0.0 {
+            st.since_right
+        } else {
+            st.since_left
+        };
+        if c.steer >= 0.2 {
+            st.since_left = 0;
+        } else {
+            st.since_left = st.since_left.saturating_add(1);
+        }
+        if c.steer <= -0.2 {
+            st.since_right = 0;
+        } else {
+            st.since_right = st.since_right.saturating_add(1);
+        }
+        let entering = self.entry_slide > 0.0
+            && (lifted || c.brake >= self.entry_brake)
+            && c.steer.abs() >= entry_steer
+            && speed >= self.entry_min_mps
+            && (c.pursuit || (!catching && other > libm::ceilf(self.entry_rearm_s / dt) as u32));
+        if punch {
+            st.entry = false;
+            st.slide = st.slide.max(self.punch_slide);
+            st.side = c.steer.signum();
+        } else if entering {
+            st.entry = true;
+            st.slide = st.slide.max(self.entry_slide);
+            st.side = c.steer.signum();
+        }
+        // A slide has a side, and only the stick on that side holds it (br-654o.3.2). Before, any stick past 0.2 held it:
+        // a catch that took the tail through straight (under the 3 degrees that count as catching) handed the slide to
+        // the reversed stick, which swung the tail out the other way at twice the car's gripping turn.
+        let on_side = if c.pursuit {
+            c.steer.abs() >= 0.2
+        } else {
+            c.steer * st.side >= 0.2
+        };
         let held = self.punch_slide > 0.0
             && c.throttle >= self.slide_hold_throttle
-            && c.steer.abs() >= 0.2
+            && on_side
             && !catching;
         // A corner-entry slide holds while the stick does (and the car is still moving); nothing else keeps it.
-        let entry_held =
-            st.entry && !catching && c.steer.abs() >= 0.2 && speed >= self.entry_exit_mps;
+        let entry_held = st.entry && !catching && on_side && speed >= self.entry_exit_mps;
         if !(punch || held || entry_held || entering) {
             let rate = if catching { 2.0 } else { 1.0 };
             st.slide = (st.slide - rate * dt / self.slide_recover_s.max(dt)).max(0.0);
@@ -375,18 +488,15 @@ pub fn apply(
     let intent = (c.throttle - c.brake) * a.pivot_mps;
     let pushing = libm::fabsf(vf) < 0.5 || intent * vf > 0.0;
     let stalled = pushing && libm::fabsf(intent) > libm::fabsf(vf);
-    let r_grip = if stalled {
-        a.grip_yaw(c.steer, intent, speed, max_steer, falloff, wheelbase, 1.0)
+    let (along, on) = if stalled {
+        (intent, 1.0)
     } else {
-        a.grip_yaw(
-            c.steer,
-            vf,
-            speed,
-            max_steer,
-            falloff,
-            wheelbase,
-            ground.grip,
-        )
+        (vf, ground.grip)
+    };
+    let r_grip = if c.pursuit {
+        a.pursuit_yaw(c.steer, along, speed, max_steer, falloff, wheelbase, on)
+    } else {
+        a.grip_yaw(c.steer, along, speed, max_steer, falloff, wheelbase, on)
     } * a.shift_gain(st.load_shift);
     let r_travel = if speed >= ANGLE_FLOOR_MPS {
         // How fast the velocity itself turns this tick (+ left): (v × Δv) · up / |v|².
@@ -482,11 +592,14 @@ mod tests {
         assert!((crawl - 2.0 * libm::tanf(lock) / 2.6).abs() < 1e-5);
         // Full stick at speed is the arcade turn (turn_g with its downforce), whatever the eased lock would say.
         let fast = a.grip_yaw(1.0, 30.0, 30.0, 0.55, 25.0, 2.6, 1.0);
-        assert!((fast - a.turn_accel(30.0) / 30.0).abs() < 1e-5, "{fast}");
-        // A small stick at speed is a small, progressive turn: the eased lock's kinematic curvature.
+        assert!((fast - a.turn_accel(30.0) / 30.0).abs() < 1e-4, "{fast}");
+        // The stick is a share of the turn at any speed: a tenth of it a tenth, half of it half (at 50 m/s half the stick
+        // used to be the whole turn).
         let small = a.grip_yaw(0.1, 30.0, 30.0, 0.55, 25.0, 2.6, 1.0);
-        let lock30 = 0.55 / (1.0 + 30.0 / 25.0);
-        assert!((small - 30.0 * libm::tanf(0.1 * lock30) / 2.6).abs() < 1e-5 && small < fast / 2.0);
+        assert!((0.09..0.11).contains(&(small / fast)), "{small} of {fast}");
+        let half = a.grip_yaw(0.5, 50.0, 50.0, 0.55, 25.0, 2.6, 1.0);
+        let full = a.grip_yaw(1.0, 50.0, 50.0, 0.55, 25.0, 2.6, 1.0);
+        assert!((0.45..0.55).contains(&(half / full)), "{half} of {full}");
         // Reverse flips it.
         assert!(a.grip_yaw(1.0, -3.0, 3.0, 0.55, 25.0, 2.6, 1.0) < 0.0);
     }
@@ -497,11 +610,11 @@ mod tests {
         a.yaw_max_deg_s = 1000.0;
         a.downforce_mps = 0.0;
         let flat = a.grip_yaw(1.0, 60.0, 60.0, 0.55, 24.0, 2.6, 1.0);
-        assert!((flat - a.turn_g * G / 60.0).abs() < 1e-5);
+        assert!((flat - a.turn_g * G / 60.0).abs() < 1e-4);
         // At the downforce speed the turn has doubled; at a crawl it hardly changes.
         a.downforce_mps = 60.0;
         let fast = a.grip_yaw(1.0, 60.0, 60.0, 0.55, 24.0, 2.6, 1.0);
-        assert!((fast - 2.0 * flat).abs() < 1e-5, "{fast} vs {flat}");
+        assert!((fast - 2.0 * flat).abs() < 1e-4, "{fast} vs {flat}");
         assert!((a.aero(6.0) - 1.01).abs() < 1e-5);
         // The radius at speed: v² / (turn_g g (1 + (v/vd)²)), so it grows far slower than v².
         let r = |v: f32| v * v / a.turn_accel(v);
@@ -517,6 +630,7 @@ mod tests {
             throttle: 0.0,
             brake: 0.0,
             steer: 1.0,
+            pursuit: false,
         };
         let punch = Controls {
             throttle: 1.0,

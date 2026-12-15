@@ -2,6 +2,7 @@
 // with one pointer per zone, so two thumbs drive two sticks independently; the base floats to where the thumb lands
 // (kept inside the zone), the knob is clamped to the base's radius, release springs back to centre. Values are
 // −1..1 with y down-positive, as the screen; the session flips y for the wire.
+import { THROW_SHARE } from './prefs-data';
 import type { Stick } from './session';
 
 export type StickKind = 'drive' | 'action';
@@ -37,7 +38,7 @@ export function attachStick(z: HTMLElement, onChange: (v: Stick) => void, fixed 
   let home = { x: 0, y: 0 };
   let pid: number | null = null;
   let origin = { x: 0, y: 0 };
-  const R = () => base.offsetWidth * 0.42;
+  const R = () => base.offsetWidth * THROW_SHARE;
   const place = (x: number, y: number) => {
     base.style.left = `${x}px`;
     base.style.top = `${y}px`;

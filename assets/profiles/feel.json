@@ -1,14 +1,9 @@
 {
   "version": 1,
-  "what": "Steering feel as data (br-654o.3). `thumb`: the phone stick's throw and response presets as the controller has them today (web/controller/src/app/prefs-data.ts and sticks.ts still hold their own copies) and the scripted first-time thumb `jj feel` drives every vehicle with; inputAgeMs is an assumption until it is measured on the real WebRTC path. `targets`: what `jj feel --check` holds every roster vehicle to. `from` names the arcade game each is taken from and what about it is matched; no number is copied from another game, every band is what was measured here on 2026-12-15 (docs/evidence/br-654o.3/before). Not yet targets, because the game misses them today: half the stick giving half the turn at speed, the first-time thumb's 90-degree bend, a bike into a rail at 20 degrees, a bike landing with the throttle pinned, a car thrown sideways with no hands on the sticks (docs/evidence/br-654o.3/README.md).",
+  "what": "Steering feel as data (br-654o.3, br-654o.3.2). `thumb`: the scripted first-time thumb `jj feel` drives every vehicle with; the phone stick's throw and response presets it goes through are the controller's own file, web/shared/src/stick.json. inputAgeMs is the touch-to-sim-tick age measured on the real WebRTC path (web/tests/journeys/fl17-latency.test.mjs on eris, host and phone pages in one Chromium, loopback: p50 7 ms, p99 under 45 ms; a phone's digitiser and Wi-Fi are on top and not measured), taken at its p99. `targets`: what `jj feel --check` holds every roster vehicle to (crates/jj-tools/tests/feel_cli.rs). `from` names the arcade game each is taken from and what about it is matched; no number is copied from another game, every band is what was measured here (docs/evidence/br-654o.3/before, docs/evidence/br-654o.3.2). Not yet targets, because the game misses them today: a bike into a rail at 20 degrees, a bike landing with the throttle pinned, a car thrown sideways with no hands on the sticks (docs/evidence/br-654o.3/README.md).",
   "thumb": {
     "basePx": 150,
-    "throwShare": 0.42,
     "preset": "gentle",
-    "presets": {
-      "gentle": { "deadzone": 0.06, "gamma": 1.5 },
-      "direct": { "deadzone": 0.03, "gamma": 1.0 }
-    },
     "reactionMs": 200,
     "handMs": 90,
     "handPerS": 12.0,
@@ -20,7 +15,7 @@
     "liftDeg": 14.0,
     "backOnDeg": 7.0,
     "swingDeg": 4.0,
-    "inputAgeMs": 50,
+    "inputAgeMs": 45,
     "bendRadiusM": 60.0,
     "seeds": 6
   },
@@ -50,6 +45,18 @@
     { "metric": "landing.pinned.keptAt1S", "min": 0.9, "from": "Trackmania: a flat landing keeps its speed" },
     { "metric": "landing.neutral.minUpY", "min": 0.9, "from": "Trackmania: a flat landing off the throttle stays upright" },
     { "metric": "thumb.straight.offMaxM", "max": 1.0, "from": "Mario Kart Tour: a first-time thumb holds a straight without thinking about it" },
-    { "metric": "thumb.straight.swings", "max": 0, "from": "Mario Kart Tour: a first-time thumb holds a straight without weaving" }
+    { "metric": "thumb.straight.swings", "max": 0, "from": "Mario Kart Tour: a first-time thumb holds a straight without weaving" },
+    { "metric": "turn.20.halfStick", "min": 0.45, "max": 0.55, "from": "Mario Kart 8: half the stick is half the turn" },
+    { "metric": "turn.top.halfStick", "min": 0.45, "max": 0.55, "from": "Mario Kart 8: half the stick is half the turn, flat out too" },
+    { "metric": "turn.boost.halfStick", "min": 0.45, "max": 0.55, "from": "Mario Kart 8: half the stick is half the turn, boosting too" },
+    { "metric": "turn.top.stickFor90", "min": 0.85, "from": "Rocket League: the stick's whole travel steers at any speed (it was 0.35 to 0.5 here: the top half did nothing)" },
+    { "metric": "turn.boost.stickFor90", "min": 0.85, "from": "Rocket League: the stick's whole travel steers at any speed (it was 0.3 to 0.45 here)" },
+    { "metric": "turn.top.thumbFor90", "min": 0.8, "from": "Mario Kart Tour: the phone thumb's whole travel steers, flat out too" },
+    { "metric": "turn.20.halfThumbDegS", "min": 30, "from": "Mario Kart Tour: half a thumb at corner speed is a real turn (a right angle in three seconds or less)" },
+    { "metric": "slide.catchHeldOvershootDeg", "max": 8, "from": "OutRun 2: a countersteer that is held on too long straightens the car, it never swings the tail out the other way" },
+    { "metric": "thumb.bend.through", "min": 6, "from": "Mario Kart Tour: a first-time thumb gets round a fast bend every time" },
+    { "metric": "thumb.bend.slipMaxDeg", "max": 8, "from": "Mario Kart Tour: lifting in a bend with the stick wound on does not throw a first-timer into a drift" },
+    { "metric": "thumb.bend.exitSwings", "max": 4, "from": "Mario Kart Tour: out of the bend a first-timer straightens up in a wobble or two, not a weave down the road" },
+    { "metric": "thumb.bend.offMaxM", "max": 11, "from": "Mario Kart Tour: a first-timer who arrives too fast runs a car's length or two wide, not off the road" }
   ]
 }

@@ -15,6 +15,8 @@ export const STAGES = [
   ['mainToWorker', 'arrivedAt', 'receivedAt'],
   ['workerToTick', 'receivedAt', 'appliedAt'],
   ['tickToDrawn', 'appliedAt', 'drawnAt'],
+  // The input's age when the sim uses it (br-654o.3.2): what `jj feel`'s scripted thumb takes as its link delay.
+  ['touchToTick', 'touchAt', 'appliedAt'],
   ['total', 'touchAt', 'drawnAt'],
 ];
 

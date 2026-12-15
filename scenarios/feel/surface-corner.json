@@ -1,6 +1,6 @@
 {
  "scenario": "surface-corner",
- "what": "R124 (br-xlvx.1): the same full-throttle corner (steer 0.6 left from 18 m/s for 1 s) on off-track, tarmac, packed dirt, gravel and rock. Dirt slides further (more slip angle), turns less and holds less speed than bitumen. P1-FL04.2 re-baseline: on the arcade controller loose ground turns less (the turn scales with the square root of the grip) and holds its line less (the line-holding scales with the surface table's side stiffness): tarmac 104 deg, 5.7 deg slip, 21.7 m/s; dirt 70 deg, 14 deg slip, 20.6 m/s; gravel 60 deg, 20 deg slip, 19.8 m/s; off-track 39 deg, 11.6 deg slip (its side stiffness is 0.8), 18.8 m/s. Dirt still slides further, turns less and holds less speed than bitumen. The off-track car starts at z -34 (was -38): turning harder, it reached the map's out-of-bounds edge and respawned inside the run. br-pz5a.1 (2026-12-05): turn and grip grow with speed (arcade downforce_mps), so every surface turns more: heading envelopes re-centred on 74.1/106.4/91.6 deg (cars 0/2/3), car 1 slip on 9.08 deg; the surface order is unchanged.",
+ "what": "R124 (br-xlvx.1): the same full-throttle corner (steer 0.6 left from 18 m/s for 1 s) on off-track, tarmac, packed dirt, gravel and rock. Dirt slides further (more slip angle), turns less and holds less speed than bitumen. P1-FL04.2 re-baseline: on the arcade controller loose ground turns less (the turn scales with the square root of the grip) and holds its line less (the line-holding scales with the surface table's side stiffness): tarmac 104 deg, 5.7 deg slip, 21.7 m/s; dirt 70 deg, 14 deg slip, 20.6 m/s; gravel 60 deg, 20 deg slip, 19.8 m/s; off-track 39 deg, 11.6 deg slip (its side stiffness is 0.8), 18.8 m/s. Dirt still slides further, turns less and holds less speed than bitumen. The off-track car starts at z -34 (was -38): turning harder, it reached the map's out-of-bounds edge and respawned inside the run. br-pz5a.1 (2026-12-05): turn and grip grow with speed (arcade downforce_mps), so every surface turns more: heading envelopes re-centred on 74.1/106.4/91.6 deg (cars 0/2/3), car 1 slip on 9.08 deg; the surface order is unchanged. br-654o.3.2 (2026-12-15): the stick is a share of the lock the car can use, so at full stick the front wheels now stand at the angle the turn needs (they stood past it wherever the yaw-rate cap was the limit, as it is from 18 to 22 m/s). The body turns as it did (every heading and speed stayed inside its envelope) and the wheels drag a little less across their travel: tarmac slip 9.08 -> 8.19 deg and dirt 16.4 -> 15.75 deg (envelopes re-centred, 3 % either side); gravel and off-track stayed inside theirs, and the order (gravel slides further than dirt, dirt further than tarmac) is unchanged.",
  "map": "maps/test/surface-strips.json",
  "seed": 17,
  "ticks": 150,
@@ -107,14 +107,14 @@
   {
    "car": 1,
    "metric": "slipDeg",
-   "min": 8.8,
-   "max": 9.36
+   "min": 7.94,
+   "max": 8.44
   },
   {
    "car": 2,
    "metric": "slipDeg",
-   "min": 15.87,
-   "max": 16.85
+   "min": 15.28,
+   "max": 16.22
   },
   {
    "car": 3,
