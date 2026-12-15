@@ -570,13 +570,16 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     }
     const isKept = kept().some((k) => keyOf(k) === now.key);
     keep.hidden = false;
-    if (keep.hasAttribute('data-pending')) {
-      keep.removeAttribute('data-pending');
-      paintKit(keep);
-    }
+    keep.removeAttribute('data-pending');
     const btn = keep.querySelector<HTMLButtonElement>('[data-act=keep]')!;
     btn.disabled = isKept;
-    btn.textContent = isKept ? 'Kept ✓' : 'Keep this track';
+    // The button holds its room from the first paint, so it has its brush outline already: new words replace the
+    // outline with them (seen in a live room: "Keep this track" as bare text), so it is drawn again after them.
+    const words = isKept ? 'Kept ✓' : 'Keep this track';
+    if (btn.textContent !== words) {
+      btn.textContent = words;
+      paintKit(keep);
+    }
     keep.querySelector<HTMLElement>('[data-code]')!.textContent = now.code ?? 'tuned generator: kept on this host only';
     const rows = Object.entries(bestLaps(now.key)).sort((a, b) => a[1].ms - b[1].ms);
     // Nobody has a lap here yet (no car finished one): the line gives its room back.

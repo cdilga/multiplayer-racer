@@ -707,9 +707,10 @@ body:has(#jj-caption .capt) .jj-drive-qr { bottom: calc(max(5vh, 30px) + 12px + 
 }
 /* The announcer's caption has a lane of its own under the results: the screen ended a caption's height higher while
    one was up (every round opens with one), so the placings refitted a few seconds after they appeared. A caption of
-   more than one line still takes what it needs. Screens under 700 px high keep every pixel for the placings instead
-   (seven rows on a 1024x576 laptop fell under their readable size with the lane). */
-@media (min-height: 700px) {
+   more than one line still takes what it needs. Screens under 900 px high keep every pixel for the placings instead
+   (seven rows on a 1024x576 laptop and eleven at 1280x720 fell under their readable size with the lane), so there the
+   placings still refit when a caption goes. */
+@media (min-height: 900px) {
   /* 64 px: the host's caption is 18 px type on these screens (`#jj-caption`), and a one-line strip with its tilt and
      the announcer's 16 px of air measured 56 px in a live room. */
   .jj-screen > .results { --caption-lane: 64px; padding-bottom: calc(8px * var(--k));
