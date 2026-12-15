@@ -526,9 +526,10 @@ impl VehicleProfile {
     }
 
     /// The wheel angle full stick uses at `speed` m/s: the lock eased with speed, and for an arcade car no more than
-    /// its turn there allows (`Arcade::usable_lock`, on full grip). A hand's stick is a share of it, so the assists
-    /// and any pursuit that drives through a hand's stick, turning a curvature into a stick through this lock, get the
-    /// turn they ask for.
+    /// its turn there allows (`Arcade::usable_lock`, on full grip). A hand's stick asks for a share of it
+    /// ([`VehicleProfile::hand_share`]), so the assists and any pursuit that drives through a hand's stick, turning a
+    /// curvature into a share of this lock and that into a stick ([`VehicleProfile::hand_stick`]), get the turn they
+    /// ask for.
     pub fn steer_lock(&self, speed: f32) -> f32 {
         let t = &self.tuning;
         match &t.arcade {
@@ -540,6 +541,27 @@ impl VehicleProfile {
                 self.wheelbase(),
             ),
             None => t.max_steer_rad / (1.0 + speed.abs() / t.steer_falloff_mps),
+        }
+    }
+
+    /// The share of [`VehicleProfile::steer_lock`] a hand's `stick` asks for at `speed` m/s: the stick itself at low
+    /// speed, quicker through its middle as the speed rises (`crate::steer`, br-654o.3.6). A car without the arcade
+    /// controller steers its wheels by the stick itself.
+    pub fn hand_share(&self, stick: f32, speed: f32) -> f32 {
+        if self.tuning.arcade.is_some() {
+            crate::steer::table().share(stick, speed)
+        } else {
+            stick
+        }
+    }
+
+    /// The stick a hand holds to ask for `share` of [`VehicleProfile::steer_lock`] at `speed` m/s
+    /// ([`VehicleProfile::hand_share`] read backwards): what a pursuit that drives through a hand's stick sends.
+    pub fn hand_stick(&self, share: f32, speed: f32) -> f32 {
+        if self.tuning.arcade.is_some() {
+            crate::steer::table().stick(share, speed)
+        } else {
+            share
         }
     }
 

@@ -134,6 +134,7 @@ struct Row {
     rail: f32,
     hopped: bool,
     slip: f32,
+    lifted: bool,
 }
 
 pub(crate) struct Drive {
@@ -143,11 +144,112 @@ pub(crate) struct Drive {
     pub upright: bool,
 }
 
-/// Who holds the stick: the first-time thumb at an assist level, or the autopilot at a bot's pace (per mille).
+/// Who holds the stick: the first-time thumb at an assist level, the comfortable thumb with the help off, or the
+/// autopilot at a bot's pace (per mille).
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Hand {
     Thumb(AssistLevel),
+    Comfortable,
     Bot(u16),
+}
+
+/// The comfortable thumb (br-654o.3.6): a player a few laps in, with Driving help off. It sees a bend when its cue
+/// and chevrons show (`seeM` ahead) and turns in on time: it holds the turn the road needs `leadS` ahead of the car
+/// (its own reaction, hand and link and the car's turn-in, so the car is turning as the bend starts), keeps it on
+/// until the road `holdS` ahead straightens, and steers back to its lane as a pursuit of a point `lookS` ahead would. It knows what its stick does (it holds the travel that asks for that
+/// turn), never means to take the thumb past `maxTravel` of the stick, lifts when the tightest road it can see needs
+/// more turn than that travel gives at its speed (`liftAbove` of it, back on under `backOnBelow`), and never brakes.
+/// Its hand, tremor, pixels and link are the first-time thumb's. Every number is `comfortable` in
+/// `assets/profiles/feel.json`.
+struct Comfortable {
+    see_m: f32,
+    lead_s: f32,
+    hold_s: f32,
+    look_s: f32,
+    look_min_m: f32,
+    max_travel: f32,
+    lift_above: f32,
+    back_on_below: f32,
+    lifted: bool,
+}
+
+impl Comfortable {
+    fn new(c: &Value) -> Self {
+        let f = |k: &str, d: f32| c[k].as_f64().map_or(d, |v| v as f32);
+        Self {
+            see_m: f("seeM", 100.0),
+            lead_s: f("leadS", 0.6),
+            hold_s: f("holdS", 0.3),
+            look_s: f("lookS", 1.2),
+            look_min_m: f("lookMinM", 10.0),
+            max_travel: f("maxTravel", 0.7),
+            lift_above: f("liftAbove", 0.85),
+            back_on_below: f("backOnBelow", 0.7),
+            lifted: false,
+        }
+    }
+
+    /// The thumb travel it wants and whether it is off the throttle, at metre `at` of `line` with the car at `st`,
+    /// `off` m left of the centre line and keeping `lane` m left of it.
+    #[allow(clippy::too_many_arguments)]
+    fn decide(
+        &mut self,
+        thumb: &Thumb,
+        line: &Line,
+        p: &VehicleProfile,
+        st: &CarState,
+        at: usize,
+        off: f32,
+        lane: f32,
+    ) -> (f32, bool) {
+        let v = hspeed(st);
+        // The road's turn over a rolling 20 m, 1/m, + to the left.
+        let bend = |i: isize| wrap(line.heading(i + 10) - line.heading(i - 10)) / 20.0;
+        // Early into the bend and not early out of it: the tighter of the road `leadS` ahead and the road `holdS` ahead.
+        let (early, late) = (
+            bend(at as isize + (self.lead_s * v).round() as isize),
+            bend(at as isize + (self.hold_s * v).round() as isize),
+        );
+        let ahead = if early.abs() >= late.abs() {
+            early
+        } else {
+            late
+        };
+        // Back to the lane: the turn a pursuit of the lane `d` m ahead asks for, on top of the road's own.
+        let d = (self.look_s * v).max(self.look_min_m);
+        let nose = wrap(st.heading - line.heading(at as isize));
+        let turn = ahead - 2.0 * nose / d - 2.0 * (off - lane) / (d * d);
+        let wheel = f32::atan(turn * p.wheelbase());
+        // It knows its car pushes on the power and tucks in on a lift (`Arcade::shift_gain`).
+        let gain = |lifted: bool| {
+            p.tuning
+                .arcade
+                .as_ref()
+                .map_or(1.0, |a| a.shift_gain(if lifted { 0.0 } else { -1.0 }))
+        };
+        let share =
+            (wheel / p.steer_lock(st.forward_speed).max(1e-3) / gain(self.lifted)).clamp(-1.0, 1.0);
+        let travel = thumb
+            .travel_for(p.hand_stick(share, v))
+            .clamp(-self.max_travel, self.max_travel);
+        // The turn the tightest 20 m of road in sight needs at this speed against the turn its travel gives on the
+        // throttle, deg/s.
+        let tightest = (0..=self.see_m as isize)
+            .step_by(2)
+            .map(|k| bend(at as isize + k).abs())
+            .fold(0.0f32, f32::max);
+        let need = (v * tightest).to_degrees();
+        let have =
+            p.hand_share(thumb.through(self.max_travel), v) * Thumb::turn_of(p, v) * gain(false);
+        self.lifted = need
+            > have
+                * if self.lifted {
+                    self.back_on_below
+                } else {
+                    self.lift_above
+                };
+        (travel, self.lifted)
+    }
 }
 
 /// From the grid in a one-car race until `stop_m` metres are driven or `max_s` seconds pass.
@@ -166,6 +268,7 @@ pub(crate) fn drive(
     let car = sim.spawn_grid(1)[0];
     match hand {
         Hand::Thumb(level) => sim.set_assist(car, level),
+        Hand::Comfortable => sim.set_assist(car, AssistLevel::Off),
         Hand::Bot(pace) => {
             sim.set_autopilot(car, true);
             sim.set_bot_pace(car, pace);
@@ -181,11 +284,14 @@ pub(crate) fn drive(
     }
     sim.start_race(99);
     let mut thumb = Thumb::new(t, seed);
-    // `JJ_ROAD_TRACE=off|some|lots` prints that level's drive four times a second to stderr (one vehicle, one track).
+    let mut comfortable = Comfortable::new(&t["comfortable"]);
+    // `JJ_ROAD_TRACE=off|some|lots|comfortable` prints that hand's drive four times a second to stderr (one vehicle,
+    // one track).
     let trace = std::env::var("JJ_ROAD_TRACE").is_ok_and(|w| {
         LEVELS
             .iter()
             .any(|(n, l)| *n == w && hand == Hand::Thumb(*l))
+            || (w == "comfortable" && hand == Hand::Comfortable)
     });
     let state = |sim: &Sim| {
         sim.car_state(car)
@@ -215,15 +321,26 @@ pub(crate) fn drive(
             break;
         }
         let v = hspeed(&st);
-        if matches!(hand, Hand::Thumb(_)) {
-            let look = thumb.look(v).round() as isize;
-            // It keeps the lane it started in and drifts to the middle of the road over the first few hundred metres:
-            // nobody dives for the centre line off the grid.
-            let lane = *lane0.get_or_insert_with(|| {
+        // A thumb keeps the lane it started in and drifts to the middle of the road over the first few hundred metres:
+        // nobody dives for the centre line off the grid.
+        let lane = if matches!(hand, Hand::Bot(_)) {
+            0.0
+        } else {
+            *lane0.get_or_insert_with(|| {
                 let h = line.heading(at as isize);
                 (st.position[0] - line.pts[at][0]) * h.cos()
                     - (st.position[2] - line.pts[at][1]) * h.sin()
-            }) * f32::exp(-gone.max(0.0) / LANE_FADE_M);
+            }) * f32::exp(-gone.max(0.0) / LANE_FADE_M)
+        };
+        if hand == Hand::Comfortable {
+            let h = line.heading(at as isize);
+            let off = (st.position[0] - line.pts[at][0]) * h.cos()
+                - (st.position[2] - line.pts[at][1]) * h.sin();
+            let (travel, lift) = comfortable.decide(&thumb, line, p, &st, at, off, lane);
+            sim.set_input(car, thumb.hold(tick, travel, lift));
+        }
+        if matches!(hand, Hand::Thumb(_)) {
+            let look = thumb.look(v).round() as isize;
             let [mut ax, mut az] = line.pt(at as isize + look);
             let ah = line.heading(at as isize + look);
             ax += lane * ah.cos();
@@ -263,6 +380,7 @@ pub(crate) fn drive(
                 rail,
                 hopped,
                 slip: slip(&st),
+                lifted: thumb.lifted,
             });
             if trace && tick.is_multiple_of(15) {
                 eprintln!(
@@ -288,7 +406,7 @@ pub(crate) fn drive(
             } else {
                 0
             };
-            if slow >= 3 * S && matches!(hand, Hand::Thumb(_)) {
+            if slow >= 3 * S && !matches!(hand, Hand::Bot(_)) {
                 sim.recover(car);
                 slow = 0;
             }
@@ -360,6 +478,9 @@ pub(crate) fn at_bend(d: &Drive, b: &BendAt) -> Option<Value> {
         "railM": r2(rail), "rail": rail > 0.03 && rail > rail0 + 0.02, "putBack": put_back,
         "slipMaxDeg": r2(max(&|r| r.slip.abs())),
         "atRim": share(&|r| r.raw.abs() >= 0.95),
+        "rawMax": r2(max(&|r| r.raw.abs())),
+        // Off the throttle at any point from 150 m before the bend to 30 m past it.
+        "lifted": rows.iter().chain(lead.iter()).any(|r| r.lifted),
         "slowedFromM": slowed_from.map_or(Value::Null, |m| json!(m)),
         "seconds": opt(seconds),
     }))
@@ -371,8 +492,21 @@ const LEVELS: [(&str, AssistLevel); 3] = [
     ("lots", AssistLevel::Lots),
 ];
 
+/// Every hand a road is driven by: the first-time thumb at each assist level, then the comfortable thumb.
+const HANDS: [(&str, Hand); 4] = [
+    ("off", Hand::Thumb(AssistLevel::Off)),
+    ("some", Hand::Thumb(AssistLevel::Some)),
+    ("lots", Hand::Thumb(AssistLevel::Lots)),
+    ("comfortable", Hand::Comfortable),
+];
+
+/// A bend pass stayed on the road: not a metre past its edge, no guard rail moved, never put back.
+fn on_road(r: &Value) -> bool {
+    r["overEdgeM"].as_f64().is_some_and(|m| m <= 0.0) && r["rail"] == false && r["putBack"] == false
+}
+
 /// `thumb.road` of a vehicle's feel row: the reference bend (`road` in the feel data) from the grid at each assist
-/// level, the worst of `seeds` thumbs, and `newcomer`: the level a new phone starts on.
+/// level and by the comfortable thumb, the worst of `seeds` thumbs, and `newcomer`: the level a new phone starts on.
 pub(crate) fn reference(p: &VehicleProfile, data: &Value, map: &LoadedMap) -> Value {
     let (t, road) = (&data["thumb"], &data["road"]);
     let line = Line::of(map);
@@ -387,14 +521,9 @@ pub(crate) fn reference(p: &VehicleProfile, data: &Value, map: &LoadedMap) -> Va
     let bot_s = at_bend(&bot, b).and_then(|v| v["seconds"].as_f64());
     let mut out = json!({ "bend": { "fromM": b.from, "turnDeg": r2(b.turn_deg), "radiusM": r2(b.radius_m), "straightM": r2(b.straight_m) },
         "botS": bot_s });
-    for (name, level) in LEVELS {
+    for (name, hand) in HANDS {
         let runs: Vec<Value> = (0..seeds)
-            .filter_map(|k| {
-                at_bend(
-                    &drive(map, &line, p, t, Hand::Thumb(level), k, stop, 120),
-                    b,
-                )
-            })
+            .filter_map(|k| at_bend(&drive(map, &line, p, t, hand, k, stop, 120), b))
             .collect();
         let hi = |k: &str| {
             runs.iter()
@@ -421,6 +550,7 @@ pub(crate) fn reference(p: &VehicleProfile, data: &Value, map: &LoadedMap) -> Va
             "through": through, "of": seeds, "arriveMps": r2(hi("arriveMps") as f32), "lowestMps": r2(lo("lowestMps") as f32),
             "offMaxM": r2(hi("offMaxM") as f32), "overEdgeM": r2(hi("overEdgeM") as f32), "halfM": runs.first().map_or(Value::Null, |r| r["halfM"].clone()),
             "rail": any("rail"), "stopped": stopped, "putBack": any("putBack"), "slipMaxDeg": r2(hi("slipMaxDeg") as f32),
+            "onRoad": runs.iter().filter(|r| on_road(r)).count(), "lifted": any("lifted"), "rawMax": r2(hi("rawMax") as f32),
             "slowedFromM": runs.iter().filter_map(|r| r["slowedFromM"].as_f64()).fold(None, |a: Option<f64>, v| Some(a.map_or(v, |a| a.min(v)))),
             "seconds": secs, "lostS": secs.zip(bot_s).map(|(s, b)| r2((s - b) as f32)),
         });
@@ -459,8 +589,8 @@ pub(crate) fn survey(roster: &[(String, VehicleProfile)], data: &Value, tracks: 
                             "bot": at_bend(&bot, b) }))
                         .collect();
                     let mut laps = json!({ "bot": r2(bot.seconds) });
-                    for (name, level) in LEVELS {
-                        let d = drive(map, &line, p, t, Hand::Thumb(level), thumb_seed, lap, 300);
+                    for (name, hand) in HANDS {
+                        let d = drive(map, &line, p, t, hand, thumb_seed, lap, 300);
                         laps[name] = json!({ "seconds": r2(d.seconds), "lapped": d.rows.last().is_some_and(|r| r.gone >= lap), "upright": d.upright,
                             "putBacks": d.rows.iter().filter(|r| r.hopped).count() });
                         for (b, out) in bends.iter().zip(per.iter_mut()) {
@@ -473,13 +603,49 @@ pub(crate) fn survey(roster: &[(String, VehicleProfile)], data: &Value, tracks: 
             .collect();
         hands.into_iter().filter_map(|h| h.join().ok()).collect()
     });
-    json!({ "format": "jj-feel-road.v1", "tracks": tracks, "rows": rows })
+    // Per hand, over every bend pass of the survey: how many stayed on the road, and of those how many flat out.
+    let mut summary = serde_json::Map::new();
+    for (name, _) in HANDS {
+        let passes: Vec<&Value> = rows
+            .iter()
+            .flat_map(|r| r["bends"].as_array().into_iter().flatten())
+            .map(|b| &b[name])
+            .filter(|r| !r.is_null())
+            .collect();
+        let on: Vec<&&Value> = passes.iter().filter(|r| on_road(r)).collect();
+        let count = |f: &dyn Fn(&Value) -> bool| passes.iter().filter(|r| f(r)).count();
+        summary.insert(
+            name.into(),
+            json!({
+                "passes": passes.len(), "onRoad": on.len(),
+                "onRoadFlat": on.iter().filter(|r| r["lifted"] == false).count(),
+                "onRoadWithALift": on.iter().filter(|r| r["lifted"] == true).count(),
+                "overEdge": count(&|r| r["overEdgeM"].as_f64().is_some_and(|m| m > 0.0)),
+                "rail": count(&|r| r["rail"] == true), "putBack": count(&|r| r["putBack"] == true),
+            }),
+        );
+    }
+    json!({ "format": "jj-feel-road.v1", "tracks": tracks, "summary": summary, "rows": rows })
 }
 
 pub(crate) fn survey_markdown(v: &Value) -> String {
     let mut md = String::from(
-        "# The first-time thumb on real roads (`jj feel --road`)\n\nOne lap from the grid, flat out, lifts only, never brakes. `over` is metres past the road's edge; `rail` a guard rail moved; `back` put back on the road. Time is from 150 m before the bend to 100 m after it; the bot is Normal.\n\n| track | car | bend at m | turn deg | radius m | straight m | level | arrive m/s | lowest | off m (half) | over m | rail | back | s | bot s |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
+        "# Scripted thumbs on real roads (`jj feel --road`)\n\nOne lap from the grid, flat out, lifts only, never brakes. `off`, `some` and `lots` are the first-time thumb at each Driving help level; `comfortable` is the comfortable thumb with the help off (it sees a bend 100 m out, turns in on time, keeps to 70 % of the stick). `over` is metres past the road's edge; `rail` a guard rail moved; `back` put back on the road. Time is from 150 m before the bend to 100 m after it; the bot is Normal.\n\n## Bend passes that stayed on the road\n\n| hand | passes | on the road | of those flat out | with a lift | past the edge | rail | put back |\n|---|---|---|---|---|---|---|---|\n",
     );
+    for (name, _) in HANDS {
+        let r = &v["summary"][name];
+        md.push_str(&format!(
+            "| {name} | {} | {} | {} | {} | {} | {} | {} |\n",
+            r["passes"],
+            r["onRoad"],
+            r["onRoadFlat"],
+            r["onRoadWithALift"],
+            r["overEdge"],
+            r["rail"],
+            r["putBack"]
+        ));
+    }
+    md.push_str("\n## Every bend\n\n| track | car | bend at m | turn deg | radius m | straight m | hand | arrive m/s | lowest | off m (half) | over m | rail | back | lift | most thumb | s | bot s |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
     let s = |v: &Value| match v {
         Value::Null => "-".to_owned(),
         Value::Bool(b) => if *b { "yes" } else { "" }.to_owned(),
@@ -487,21 +653,21 @@ pub(crate) fn survey_markdown(v: &Value) -> String {
     };
     for row in v["rows"].as_array().into_iter().flatten() {
         for b in row["bends"].as_array().into_iter().flatten() {
-            for (name, _) in LEVELS {
+            for (name, _) in HANDS {
                 let r = &b[name];
                 if r.is_null() {
                     continue;
                 }
                 md.push_str(&format!(
-                    "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} ({}) | {} | {} | {} | {} | {} |\n",
+                    "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} ({}) | {} | {} | {} | {} | {} | {} | {} |\n",
                     row["track"], row["car"].as_str().unwrap_or("?"), b["fromM"], b["turnDeg"], b["radiusM"], b["straightM"], name,
                     s(&r["arriveMps"]), s(&r["lowestMps"]), s(&r["offMaxM"]), s(&r["halfM"]), s(&r["overEdgeM"]), s(&r["rail"]),
-                    s(&r["putBack"]), s(&r["seconds"]), s(&b["bot"]["seconds"]),
+                    s(&r["putBack"]), s(&r["lifted"]), s(&r["rawMax"]), s(&r["seconds"]), s(&b["bot"]["seconds"]),
                 ));
             }
         }
     }
-    md.push_str("\n## Laps\n\n| track | car | lap m | bot s | off s (put back) | some s (put back) | lots s (put back) |\n|---|---|---|---|---|---|---|\n");
+    md.push_str("\n## Laps\n\n| track | car | lap m | bot s | off s (put back) | some s (put back) | lots s (put back) | comfortable s (put back) |\n|---|---|---|---|---|---|---|---|\n");
     for row in v["rows"].as_array().into_iter().flatten() {
         let l = &row["laps"];
         let lv = |k: &str| {
@@ -513,14 +679,15 @@ pub(crate) fn survey_markdown(v: &Value) -> String {
             )
         };
         md.push_str(&format!(
-            "| {} | {} | {} | {} | {} | {} | {} |\n",
+            "| {} | {} | {} | {} | {} | {} | {} | {} |\n",
             row["track"],
             row["car"].as_str().unwrap_or("?"),
             row["lapM"],
             l["bot"],
             lv("off"),
             lv("some"),
-            lv("lots")
+            lv("lots"),
+            lv("comfortable")
         ));
     }
     md

@@ -216,8 +216,9 @@ impl Arcade {
 
     /// The yaw rate (rad/s, + left) the stick asks for while gripping, at `forward` m/s along the nose and `speed`
     /// m/s over the ground, for a lock of `max_steer` rad easing off as `max_steer / (1 + v / falloff)` on `wheelbase` m,
-    /// and a ground grip multiplier `grip` (loose ground turns less at any speed). Pure-pursuit steering (the autopilot,
-    /// the assists) maps a curvature to a stick through the same bicycle geometry, so it gets the turn it asks for.
+    /// and a ground grip multiplier `grip` (loose ground turns less at any speed). A pursuit that drives through a
+    /// hand's stick (the assists, a scripted hand) maps a curvature to a share of the lock through the same bicycle
+    /// geometry and that share to a stick (`VehicleProfile::hand_stick`), so it gets the turn it asks for.
     #[allow(clippy::too_many_arguments)]
     pub fn grip_yaw(
         &self,
@@ -231,8 +232,10 @@ impl Arcade {
     ) -> f32 {
         // The stick is a share of the lock the car can use at this speed on full grip (br-654o.3): half the stick is
         // half the turn at any speed. Before, it was a share of the eased lock and the turn was clipped, so at top speed
-        // 40 % of the stick already gave the whole turn and the rest of its travel did nothing.
-        let s = steer.abs().min(1.0);
+        // 40 % of the stick already gave the whole turn and the rest of its travel did nothing. The share the stick asks
+        // for quickens through its middle as the speed rises (br-654o.3.6, `crate::steer`): the turn fades with speed,
+        // and a plain share left half a thumb a 95 m radius flat out. Full stick is the full turn at any speed.
+        let s = crate::steer::table().share(steer.abs().min(1.0), speed);
         let lock = self.usable_lock(forward, speed, max_steer, falloff, wheelbase);
         let kinematic = forward.abs() * libm::tanf(s * lock) / wheelbase.max(0.5);
         // Loose ground turns less, but a car on the verge can still steer back: the lateral limit takes the whole grip
@@ -593,13 +596,22 @@ mod tests {
         // Full stick at speed is the arcade turn (turn_g with its downforce), whatever the eased lock would say.
         let fast = a.grip_yaw(1.0, 30.0, 30.0, 0.55, 25.0, 2.6, 1.0);
         assert!((fast - a.turn_accel(30.0) / 30.0).abs() < 1e-4, "{fast}");
-        // The stick is a share of the turn at any speed: a tenth of it a tenth, half of it half (at 50 m/s half the stick
-        // used to be the whole turn).
+        // The stick is a share of the turn at any speed (before br-654o.3.2 half the stick at 50 m/s was the whole turn).
+        // At corner speed half of it is half; near centre it stays a plain share as the speed rises; flat out the
+        // middle is quicker (`crate::steer`, br-654o.3.6): half the stick is three quarters of the turn, not all of it.
         let small = a.grip_yaw(0.1, 30.0, 30.0, 0.55, 25.0, 2.6, 1.0);
         assert!((0.09..0.11).contains(&(small / fast)), "{small} of {fast}");
+        let slow = a.grip_yaw(0.5, 20.0, 20.0, 0.55, 25.0, 2.6, 1.0)
+            / a.grip_yaw(1.0, 20.0, 20.0, 0.55, 25.0, 2.6, 1.0);
+        assert!((0.45..0.55).contains(&slow), "{slow}");
         let half = a.grip_yaw(0.5, 50.0, 50.0, 0.55, 25.0, 2.6, 1.0);
         let full = a.grip_yaw(1.0, 50.0, 50.0, 0.55, 25.0, 2.6, 1.0);
-        assert!((0.45..0.55).contains(&(half / full)), "{half} of {full}");
+        assert!((0.7..0.82).contains(&(half / full)), "{half} of {full}");
+        let centre = a.grip_yaw(0.05, 50.0, 50.0, 0.55, 25.0, 2.6, 1.0);
+        assert!(
+            (0.04..0.06).contains(&(centre / full)),
+            "{centre} of {full}"
+        );
         // Reverse flips it.
         assert!(a.grip_yaw(1.0, -3.0, 3.0, 0.55, 25.0, 2.6, 1.0) < 0.0);
     }

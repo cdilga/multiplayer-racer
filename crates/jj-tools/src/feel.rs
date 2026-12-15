@@ -281,6 +281,17 @@ fn turns(map: &LoadedMap, p: &VehicleProfile, t: &Value, top: f32, boost: f32) -
             .unwrap_or(1.0);
         // The same through the phone: what half the thumb's travel turns, and the travel that gives 90 % of the turn.
         let half_thumb = turn(map, p, pace, v, through_phone(t, 0.5)).yaw;
+        let quarter_thumb = turn(map, p, pace, v, through_phone(t, 0.25)).yaw;
+        let three_quarter_thumb = turn(map, p, pace, v, through_phone(t, 0.75)).yaw;
+        // Every tenth of the thumb's travel adds turn up to the rim: the least any tenth from 0.2 on adds, as a share
+        // of the full turn (0: a dead stretch).
+        let tenths: Vec<f32> = (1..=10)
+            .map(|i| share(through_phone(t, i as f32 / 10.0)))
+            .collect();
+        let least_tenth = tenths
+            .windows(2)
+            .map(|w| w[1] - w[0])
+            .fold(f32::MAX, f32::min);
         let thumb_sat = (1..=20)
             .map(|i| i as f32 / 20.0)
             .find(|s| share(through_phone(t, *s)) >= 0.9)
@@ -294,6 +305,8 @@ fn turns(map: &LoadedMap, p: &VehicleProfile, t: &Value, top: f32, boost: f32) -
                 "quarterStick": r2(shares[0]), "halfStick": r2(shares[1]), "threeQuarterStick": r2(shares[2]),
                 "stickFor90": r2(sat), "halfThumbDegS": r2(half_thumb),
                 "halfThumbShare": r2(half_thumb / full.yaw.max(1e-3)), "thumbFor90": r2(thumb_sat),
+                "quarterThumbDegS": r2(quarter_thumb), "threeQuarterThumbDegS": r2(three_quarter_thumb),
+                "thumbTenths": tenths.iter().map(|x| r2(*x)).collect::<Vec<_>>(), "leastTenth": r2(least_tenth),
             }),
         );
     }
@@ -817,6 +830,51 @@ impl Thumb {
             self.full_stick_deg
         };
         let want = (seen.to_degrees() / rim_deg).clamp(-1.0, 1.0);
+        let steer = self.send(tick, want);
+        // A first-timer lifts when the corner looks like too much and gets back on it when it doesn't.
+        self.lifted = if self.lifted {
+            seen.to_degrees().abs() > self.back_on_deg
+        } else {
+            seen.to_degrees().abs() > self.lift_deg
+        };
+        self.seen_deg = seen.to_degrees();
+        inp(steer, if self.lifted { 0.0 } else { 1.0 }, 0.0, false)
+    }
+
+    /// The steer the sim gets for a thumb `raw` of the way across the stick (0..1): the phone's curve, then the
+    /// host's steer profile.
+    pub(crate) fn through(&self, raw: f32) -> f32 {
+        jj_input::dual::steer([quantise_axis(self.curve.apply(raw)), 0], &self.host)
+    }
+
+    /// The thumb travel (−1..1) that sends `stick`: [`Thumb::through`] read backwards.
+    pub(crate) fn travel_for(&self, stick: f32) -> f32 {
+        let (mut lo, mut hi) = (0.0f32, 1.0f32);
+        for _ in 0..16 {
+            let mid = (lo + hi) / 2.0;
+            if self.through(mid) < stick.abs() {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        hi * stick.signum()
+    }
+
+    /// One tick of a thumb that knows where it wants the stick: `travel` (−1..1 of its throw) is what it decided on
+    /// what it saw this tick, so it gets there a reaction time late, through the same hand, tremor, pixels and link as
+    /// the first-time thumb. `lift` is on time: a hand that sees the bend coming has its other thumb ready. It never
+    /// brakes.
+    pub(crate) fn hold(&mut self, tick: u64, travel: f32, lift: bool) -> DriveInput {
+        self.seeing.push_back(travel);
+        let want = self.seeing.pop_front().unwrap_or(0.0);
+        let steer = self.send(tick, want);
+        self.lifted = lift;
+        inp(steer, if lift { 0.0 } else { 1.0 }, 0.0, false)
+    }
+
+    /// The hand moves toward `want` (−1..1 of the stick's throw); what the sim gets this tick.
+    fn send(&mut self, tick: u64, want: f32) -> f32 {
         let step = ((want - self.hand) * (DT / (self.hand_ms / 1000.0)).min(1.0))
             .clamp(-self.hand_per_s * DT, self.hand_per_s * DT);
         self.hand += step;
@@ -829,20 +887,11 @@ impl Thumb {
             / self.throw_px)
             .clamp(-1.0, 1.0);
         if tick.is_multiple_of((S / 60).max(1)) {
-            self.sent =
-                jj_input::dual::steer([quantise_axis(self.curve.apply(raw)), 0], &self.host);
+            self.sent = self.through(raw);
         }
         self.link.push_back(self.sent);
-        let steer = self.link.pop_front().unwrap_or(0.0);
-        // A first-timer lifts when the corner looks like too much and gets back on it when it doesn't.
-        self.lifted = if self.lifted {
-            seen.to_degrees().abs() > self.back_on_deg
-        } else {
-            seen.to_degrees().abs() > self.lift_deg
-        };
         self.raw = raw;
-        self.seen_deg = seen.to_degrees();
-        inp(steer, if self.lifted { 0.0 } else { 1.0 }, 0.0, false)
+        self.link.pop_front().unwrap_or(0.0)
     }
 }
 
@@ -1025,7 +1074,8 @@ fn carry_run(
         let alpha = wrap(to_aim - st.heading);
         let dist = f32::hypot(ax - st.position[0], az - st.position[2]).max(1.0);
         let wheel = f32::atan(2.0 * f32::sin(alpha) / dist * p.wheelbase());
-        seeing.push_back((wheel / p.steer_lock(st.forward_speed).max(1e-3)).clamp(-1.0, 1.0));
+        let share = (wheel / p.steer_lock(st.forward_speed).max(1e-3)).clamp(-1.0, 1.0);
+        seeing.push_back(p.hand_stick(share, speed));
         let want = seeing.pop_front().unwrap_or(0.0);
         stick += (want - stick).clamp(-hand_per_s * DT, hand_per_s * DT);
         let pursuit = stick;
@@ -1311,6 +1361,31 @@ fn markdown(table: &Value) -> String {
         },
     );
     section(
+        "Through the phone (the default preset): yaw deg/s at a quarter, half and three quarters of the thumb's travel and at the rim, and the least share of the turn any tenth of the travel adds",
+        &["@20", "@top", "@boost", "least tenth @20", "@top", "@boost"],
+        &|c| {
+            let at = |s: &str| {
+                let t = &c["turn"][s];
+                format!(
+                    "{} / {} / {} / {}",
+                    n(&t["quarterThumbDegS"]),
+                    n(&t["halfThumbDegS"]),
+                    n(&t["threeQuarterThumbDegS"]),
+                    n(&t["yawDegS"])
+                )
+            };
+            let least = |s: &str| n(&c["turn"][s]["leastTenth"]);
+            vec![
+                at("20"),
+                at("top"),
+                at("boost"),
+                least("20"),
+                least("top"),
+                least("boost"),
+            ]
+        },
+    );
+    section(
         "Through the phone (the default preset): yaw deg/s at half the thumb's travel, and the travel that gives 90 % of the turn",
         &[
             "half @20",
@@ -1463,6 +1538,10 @@ fn markdown(table: &Value) -> String {
         ),
         ("off", "The same, assists Off"),
         ("lots", "The same, assists Lots"),
+        (
+            "comfortable",
+            "The comfortable thumb at the same bend, assists Off: it sees the bend 100 m out, turns in on time, keeps to 70 % of the stick, lifts and never brakes (lowest m/s is the speed the bend is carried at)",
+        ),
     ] {
         let keys: Vec<String> = [
             "through",
@@ -1538,6 +1617,18 @@ pub fn command(args: &[String]) -> ExitCode {
                 eprintln!("{USAGE}");
                 return ExitCode::from(2);
             }
+        }
+    }
+    // `JJ_STEER_JSON=<file>`: measure with that stick response in place of the built-in one (assets/profiles/steer.json),
+    // so a candidate curve, or the plain share the stick was before br-654o.3.6, needs no rebuild.
+    if let Ok(path) = std::env::var("JJ_STEER_JSON") {
+        let installed = std::fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|j| jj_sim::steer::StickSpeed::parse(&j))
+            .map(jj_sim::steer::install);
+        if installed != Ok(true) {
+            eprintln!("jj feel: JJ_STEER_JSON {path}: {installed:?}");
+            return ExitCode::from(2);
         }
     }
     let roster = match root()

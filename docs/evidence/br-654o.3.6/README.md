@@ -1,7 +1,140 @@
-# High-speed understeer (br-654o.3.6): measured, a candidate tried, **not landed**
+# Half a thumb turns the car at speed again (br-654o.3.6): the stick's response to speed, **landed**
+
+MistyCardinal, 2026-12-16. The car's turn, grip, slides and the bots are untouched. What changed is what a hand's
+stick asks for above 25 m/s. Native figures: `jj feel` (release) on eris from RCH's synced tree, "before" from the
+same binary with the plain share (`JJ_STEER_JSON`, `docs/learnings/sim.md`). Browser figures: section 5.
+CoralBasin's record of the wide candidate that was backed out is kept below, unchanged but for its heading.
+
+## 1. What changed
+
+A hand's stick is a share of the turn the car has at its speed. That turn fades with speed (the Cruz 120 deg/s at
+20 m/s, 75 flat out), so since 15 Dec half a phone thumb turned 46 deg/s at 20 m/s and 29 flat out. Now the share the
+stick asks for depends on speed (`assets/profiles/steer.json`, `crates/jj-sim/src/steer.rs`, used in
+`Arcade::grip_yaw`):
+
+| stick (after the phone's curve) | 0 | 0.08 | 0.39 | 0.78 | 1 |
+|---|---:|---:|---:|---:|---:|
+| share of the turn up to 25 m/s | 0 | 0.08 | 0.39 | 0.78 | 1 |
+| share of the turn from 46 m/s | 0 | 0.08 | 0.70 | 0.90 | 1 |
+
+Straight lines between the points; between 25 and 46 m/s a straight mix of the two rows. 0.39 of the stick is half a
+phone thumb and 0.745 is four fifths of one (`web/shared/src/stick.json`: dead zone 0.08, exponent 1.2, unchanged).
+
+- **One copy, in the sim.** Phone, pad, keyboard and scripted thumbs all reach the sim as a stick and go through it;
+  nothing was added to the controller page. A keyboard's full stick is the full turn as before.
+- **Not changed:** full-stick yaw, radius and turn-in at every speed; the grip model; what starts, holds and catches
+  a slide (those rules read the stick itself, not its share); the autopilot (`pursuit_yaw`); anything under 25 m/s
+  (the share is the stick, bit for bit).
+- **Driving help** mixes turns, not sticks: the line's turn and the turn the player's stick asks for are mixed and the
+  stick that asks for the mix is sent (`assist.rs`), so the pull gets the turn it asks for and a full or opposed stick
+  still passes through untouched.
+
+## 2. Turn per thumb, every vehicle (deg/s; a quarter / half / three quarters of the thumb's travel / the rim)
+
+At 20 m/s nothing moved (the Cruz 15 / 46 / 81 / 120). Top and boost speeds are in CoralBasin's record below.
+
+| | top speed: before | after | boost speed: before | after | half a thumb before 15 Dec, top |
+|---|---|---|---|---|---:|
+| Cruz Missile | 10 / 29 / 51 / 75 | 14 / 52 / 63 / 75 | 9 / 28 / 49 / 71 | 13 / 50 / 61 / 71 | 49 |
+| Tradie Ute | 7 / 21 / 37 / 53 | 10 / 37 / 45 / 53 | 7 / 21 / 36 / 53 | 10 / 37 / 45 / 53 | 41 |
+| Hawk Dash | 10 / 28 / 49 / 72 | 13 / 50 / 61 / 72 | 9 / 27 / 48 / 70 | 13 / 49 / 60 / 70 | 49 |
+| Lion President | 10 / 28 / 49 / 72 | 13 / 50 / 61 / 72 | 9 / 27 / 48 / 70 | 13 / 49 / 60 / 70 | 49 |
+| AU Hawk | 7 / 20 / 36 / 52 | 10 / 37 / 44 / 52 | 6 / 18 / 32 / 46 | 8 / 32 / 39 / 46 | 39 |
+| Postie Bike | 10 / 30 / 52 / 76 | 14 / 53 / 65 / 76 | 10 / 28 / 50 / 73 | 13 / 51 / 62 / 73 | 48 |
+| Pig Catcher | 10 / 29 / 51 / 74 | 14 / 52 / 63 / 74 | 9 / 28 / 49 / 72 | 13 / 51 / 61 / 72 | 48 |
+
+- Half a thumb is 0.70 of each vehicle's own turn at top and boost speed (it was 0.39). The Cruz, Hawk Dash, Lion,
+  Postie and Pig Catcher are at or above their own figure from before 15 Dec. **The Tradie Ute (37, was 41) and the
+  AU Hawk (37, was 39) are not**: the brief scaled the Cruz's 49 by each vehicle's full-stick turn (35 and 34), which
+  they pass; to give them their own old figure the curve would need 0.77 at half a thumb.
+- At 30 m/s the Cruz's half thumb is 50 deg/s (42 before): half a thumb is 46 to 52 deg/s from 20 m/s to boost speed.
+- Every tenth of the thumb's travel adds turn up to the rim: at top speed the tenths are 0, 0.09, 0.28, 0.48, 0.70,
+  0.76, 0.82, 0.88, 0.94, 1 of the turn (least 0.06; before 15 Dec the last three added nothing). Nine tenths of the
+  turn comes at 0.85 of the thumb (0.95 on the plain share, 0.6 before 15 Dec).
+- Calm centre: the first-time thumb's straight-line wander at top speed is unchanged for every vehicle (0.34 to
+  0.56 m off its line, 0 swings, 0 stick flips; target 1.0 m).
+- The cost: from 0.08 to 0.39 of the stick the turn per unit of stick is 2.0 above 46 m/s where it was 1.0, so a
+  thumb's noise there does twice as much. The first-time thumb's 60 m skidpad bend shows it for the Cruz and the Pig
+  Catcher (swings after the bend 3 to 4, off line 6.6 to 8.2 and 8.3 m); still through 6 of 6 for every vehicle, slip
+  at most 4.1 degrees, inside every target.
+
+`stick-before/` and `stick-after/`: `feel.md`, `feel.json` (the after table has the carry rows too).
+
+## 3. The comfortable thumb (the instrument; `jj feel --road`, `feel.json` `thumb.comfortable`)
+
+Driving help off. It sees a bend 100 m out (where its cue and chevrons show), turns in on time (it holds the turn
+the road needs 0.6 s ahead: its 0.33 s of reaction, hand and link, and the car's turn-in), keeps it on until the
+road 0.3 s ahead straightens, steers back to its lane as a pursuit 1.2 s ahead would, knows what its stick does and
+that the car pushes on the power, never means to pass 0.7 of the thumb's travel (tremor and resting offset are on
+top: 0.73 to 0.86 seen), lifts when the tightest road in sight needs more than 0.9 of what that travel gives on the
+throttle, and never brakes. It drives the centre line; a person would use the road's width.
+
+**The reference bend** (session seed 2, track seed 3: 72 degrees at 51 m radius after an 820 m straight), the worst
+of three thumbs, all three on the road in every row:
+
+| | before: arrives / carried at, m/s | lifts | after: arrives / carried at | lifts | first-timer on Some (both) |
+|---|---|---|---|---|---|
+| Cruz Missile | 38.0 / 37.2 | yes | **48.3 / 41.0** | **no** | 25.2 / 22.4 |
+| Pig Catcher | 37.5 / 37.0 | yes | **47.8 / 43.9** | **no** | 25.2 / 22.2 |
+| Postie Bike | 38.2 / 37.1 | yes | **45.4 / 39.3** | **no** | 25.2 / 22.1 |
+| Hawk Dash | 42.9 / 37.1 | yes | 44.0 / 43.5 | yes (from 53) | 25.2 / 22.1 |
+| Lion President | 42.9 / 37.1 | yes | 44.0 / 43.4 | yes (from 53) | 25.2 / 22.0 |
+| AU Hawk | 34.9 / 31.7 | yes | 35.7 / 34.0 | yes | 25.1 / 21.9 |
+| Tradie Ute | 31.2 / 28.5 | yes | 32.2 / 29.8 | yes | 25.2 / 20.0 |
+
+A Normal bot takes it at 23 to 26 m/s. The after column is held by `jj feel --check` (`road.comfortable.*`).
+
+**The bank** (tracks 3, 12, 24, 9; seven vehicles; 175 bend passes a hand; one thumb):
+
+| comfortable thumb, help Off | on the road, no brake | of those flat out | with a lift | past the edge | rail moved | put back |
+|---|---:|---:|---:|---:|---:|---:|
+| before | 146 (83 %) | 22 | 124 | 26 | 7 | 4 |
+| after | 135 (77 %) | 34 | 101 | 36 | 15 | 10 |
+
+- On the 123 passes on the road in both, the bend was carried at 27.8 m/s before and 29.6 after (the lowest speed in
+  it, mean); on the 85 of those of 40 m radius or more, 31.6 and 34.1, flat out 12 before and 29 after.
+- **The on-road count is not better, and at this thumb's own settings it is 11 worse.** It moves with the thumb's
+  lane-keeping more than with the stick: 145 and 140 with `lookS` 1.0, 139 and 143 with 0.85, 109 and 92 with 0.7
+  (it weaves). 23 passes went from on to off and 12 from off to on; most are 0.1 to 1 m past a 6 m edge with the
+  thumb at 0.4 to 0.6. Read it as about four bends in five without the brake either way. What it says for certain:
+  the quicker middle lets this thumb stay on the throttle into more bends, and a thumb that judges a bend by what
+  its stick can turn then leaves less margin.
+- Driving help on the same survey (the first-time thumb): Some on the road 162 before and 162 after, Lots 160 and
+  160, Off 107 and 116. `road-before/road.md`, `road-after/road.md` have every pass.
+
+## 4. What moved, and what did not
+
+Release, on eris, in RCH's synced tree, after the formatter: `cargo test --no-fail-fast -p jj-sim -p jj-fixture
+-p jj-session -p jj-procgen -p jj-wasm-host` (93 test binaries ok), `-p jj-tools` (9 ok: `feel_cli`, `finish_cli`
+with first finish inside 120 to 240 s, `balance_cli` with `jj balance --bank` passing), `-p jj-wasm-host --features
+testing` (103 passed), `cargo clippy -p jj-sim -p jj-tools -p jj-procgen --all-targets -D warnings` clean.
+
+| moved | what it said | decision |
+|---|---|---|
+| `jj-sim` `arcade.rs` unit test `the_ask_is_kinematic…` | half the stick at 50 m/s is 0.756 of the turn (held to 0.45 to 0.55) | Restated: half is half at 20 m/s, 0.7 to 0.82 at 50 m/s, and 0.05 of the stick is still 0.05 of the turn there |
+| `jj-sim` `assist.rs` scripted novice (`scenarios/assist/novice-laps.json`) | help Off crashes 33 times over six seeds, Some 0, Lots 0 (the fixture wanted at least 35 more than Some; it was 39) | It protects Off crashing far more than either help level. The novice steers at 0.8 of the stick the line needs, which is now more of the turn above 25 m/s, so it crashes less. 35 to 30, reason in the fixture; the same move br-bbki.26 made (40 to 35) for easier steering at speed |
+| `jj feel` targets (`assets/profiles/feel.json`) | half the stick at top and boost speed 0.76 of the turn (0.45 to 0.55); the stick for nine tenths of the turn 0.80 (at least 0.85) | Restated to 0.70 to 0.82 and at least 0.75; the thumb's nine tenths stays at least 0.8 (0.85 measured). New: half a thumb at least 0.69 of the turn, no tenth of the thumb adds less than 0.04, and the comfortable thumb's reference bend |
+
+Not moved, each run on the final tree: the entry slide's build (`handling_bbki26.rs`), the over-driven corner with
+the Tradie under Some (`assist.rs`), the AU Hawk's sill (`jj-procgen` `handling.rs`), derby bots' landings
+(`arena.rs`), `bikes_laps` (5 % limit), the feel bank, `rails.rs`, `autopilot.rs`, the fork and finish packs, the
+one-hit fixtures, and the mixed-host state hash (`scenarios/roster/mixed-host.json`: not re-blessed). Bots do not
+read the curve, so their lap times, `jj finish` and `jj balance` are computed as before; they passed their bands
+and were not re-measured as numbers. Three scripted pursuits that drive through a hand's stick now send the stick
+that asks for their turn (`VehicleProfile::hand_stick`): `jj-procgen` `good_driver.rs` and `balance.rs`,
+`jj-sim` `assist.rs`, and `jj feel --carry`.
+
+Red and not this change: `jj-procgen` bank bot playtest, seed 27 softlock (release only, br-o8wh).
+Not run: the workspace matrix, `wasm-parity` in a browser (CI's lanes).
+
+## 5. Through the real pages
+
+(Filled after the browser runs; see `self-review.md`.)
+
+# The wide candidate (CoralBasin, earlier on 16 Dec): measured, **not landed**
 
 CoralBasin, 2026-12-16. Native sim on eris (release, RCH's synced tree, eris at load 7 to 39 of 12 threads). No
-browser, no phone, no person. **The game steers exactly as it did at 7068e0b9.** What landed is the measuring tool
+browser, no phone, no person. **After that session the game steered exactly as it did at 7068e0b9.** What landed then was the measuring tool
 (`jj feel --carry`, an opt-in gain for the scripted thumb) and this record. The bead stays open.
 
 ## Why it did not land

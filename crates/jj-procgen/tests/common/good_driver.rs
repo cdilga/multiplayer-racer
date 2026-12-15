@@ -118,7 +118,7 @@ pub fn lap_time(
         let input = DriveInput {
             throttle: quantise_axis(if over < 0.0 { 1.0 } else { 0.0 }),
             brake: quantise_axis((over * 0.5).clamp(0.0, 1.0)),
-            steer: quantise_axis(line.steer),
+            steer: quantise_axis(profile.hand_stick(line.steer, s.forward_speed)),
             ..DriveInput::default()
         };
         sim.set_input(car, input);

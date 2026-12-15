@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "what": "The steer stick's response to speed (br-654o.3.6), one copy, in the sim: every hand's stick goes through it (phone, pad, keyboard, a scripted thumb), after the device's own curve (the phone's is web/shared/src/stick.json) and before the car's turn (crates/jj-sim/src/steer.rs, Arcade::grip_yaw). Bots do not: the autopilot keeps its own stick (Arcade::pursuit_yaw). The stick is a share of the turn the car has at its speed. Up to fromMps that share is the stick itself (half the stick is half the turn). From there the response moves toward `fast` and is `fast` from fullMps up: straight lines through (0, 0), these [stick, share of the turn] points and (1, 1). Full stick is the car's full turn at every speed and the turn itself is not changed.",
+  "why": "Owner, 5 Dec 2026: 'it understeers at high speed a lot'. A car's turn fades with speed (the Cruz 120 deg/s at 20 m/s, 75 at its top speed), so on a stick that is a plain share of it half a phone thumb turned 46 deg/s at 20 m/s and 29 flat out, a 95 m radius, and the top half of the turn sat in the last 22 px of the thumb's travel. With `fast`, half a thumb (0.39 of the stick after the phone's curve) is 0.70 of the turn: about 50 deg/s from 20 m/s to boost speed, what half a thumb gave at top speed before 15 Dec. [0.08, 0.08]: the first 10 px of the thumb are as calm as they were, so a resting or noisy thumb does not weave. [0.78, 0.90]: nine tenths of the turn is not reached before 0.8 of the thumb's travel, and every tenth of the stick still adds turn up to the rim (before 15 Dec the top 35 % did nothing). fromMps 25: bends taken at the bots' pace (under 32 m/s) feel as they did. fullMps 46: under every roster vehicle's top speed (46.9 to 56.5 m/s).",
+  "fromMps": 25.0,
+  "fullMps": 46.0,
+  "fast": [
+    [0.08, 0.08],
+    [0.39, 0.70],
+    [0.78, 0.90]
+  ]
+}

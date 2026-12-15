@@ -574,6 +574,9 @@ impl AssistState {
 
     /// The input after the assist: `car` is where the car is and how fast, `max_steer`/`wheelbase` its geometry, and
     /// `drift_deg` the arcade controller's drift angle (+ a left-hand slide; 0 off its wheels or without the controller).
+    /// `hand` is the stick's response to speed for a car whose stick has one (`crate::steer`): the pull to the line
+    /// mixes turns, not sticks, so the line gets the turn it asks for and a quicker stick at speed changes nothing
+    /// about how much of the steering is the player's.
     /// A car with no assist returns `input` untouched.
     #[allow(clippy::too_many_arguments)]
     pub fn apply(
@@ -584,6 +587,7 @@ impl AssistState {
         max_steer: f32,
         wheelbase: f32,
         drift_deg: f32,
+        hand: Option<&crate::steer::StickSpeed>,
         input: DriveInput,
     ) -> DriveInput {
         let Some(lv) = prof.level(self.level) else {
@@ -628,7 +632,17 @@ impl AssistState {
         } else {
             lv.steer_to_line * fade * moving
         };
-        let mut steer = s + w * (probe.steer - s);
+        // The line's steer is a share of the turn; the player's stick asks for a share of it too (`crate::steer`). The
+        // two shares are mixed and the stick that asks for the mix is sent. With no pull the stick passes through
+        // untouched.
+        let mut steer = match hand {
+            Some(h) if w > 0.0 => {
+                let v = car.forward_speed.abs();
+                let turn = h.share(s, v);
+                h.stick(turn + w * (probe.steer - turn), v)
+            }
+            _ => s + w * (probe.steer - s),
+        };
         rep.line_weight = w;
 
         // The slide catch: past `startDeg` of drift, a share of the steering goes against the slide, and the throttle

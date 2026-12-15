@@ -24,6 +24,7 @@ pub mod rails;
 pub mod rng;
 mod roofs;
 pub mod sim;
+pub mod steer;
 pub mod surface;
 pub mod takedown;
 pub mod utility;

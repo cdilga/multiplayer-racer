@@ -2376,6 +2376,7 @@ impl Sim {
                     p.steer_lock(pose.forward_speed),
                     wheelbase,
                     drift_deg,
+                    p.tuning.arcade.as_ref().map(|_| crate::steer::table()),
                     input,
                 );
             }
@@ -2440,6 +2441,11 @@ impl Sim {
                 let iso = *b.position();
                 let fwd = iso.rotation * Vector::Z;
                 let forward_speed = b.linvel().dot(fwd);
+                // The speed the arcade controller reads the stick at: along and across the car, not up and down.
+                let speed_over_ground = libm::hypotf(
+                    forward_speed,
+                    b.linvel().dot((iso.rotation * Vector::Y).cross(fwd)),
+                );
                 if car.speed_history.len() == SPEED_HISTORY_TICKS {
                     car.speed_history.pop_front();
                 }
@@ -2489,13 +2495,13 @@ impl Sim {
                         Some(a) if i < p.front_wheels() => {
                             let v = forward_speed.abs().max(1.0);
                             let lateral = libm::atanf(wheelbase * a.turn_accel(v) / (v * v));
-                            let lock = if pursuit {
-                                p.eased_lock(forward_speed)
+                            let stick = jj_types::axis::dequantise_axis(input.steer);
+                            let angle = if pursuit {
+                                stick * p.eased_lock(forward_speed)
                             } else {
-                                p.steer_lock(forward_speed)
+                                p.hand_share(stick, speed_over_ground) * p.steer_lock(forward_speed)
                             };
-                            (jj_types::axis::dequantise_axis(input.steer) * lock)
-                                .clamp(-lateral, lateral)
+                            angle.clamp(-lateral, lateral)
                         }
                         _ => c.steering,
                     };

@@ -38,6 +38,13 @@ const STICK = JSON.parse(readFileSync(join(repo, 'web/shared/src/stick.json'), '
 const T = JSON.parse(readFileSync(join(repo, 'assets/profiles/feel.json'), 'utf8')).thumb;
 const HOST_STEER = JSON.parse(readFileSync(join(repo, 'assets/profiles/input.json'), 'utf8')).steer;
 const [DZ, GAMMA] = (process.env.JJ_STEER_PRESET ?? `${STICK.presets.gentle.deadzone},${STICK.presets.gentle.gamma}`).split(',').map(Number);
+const STEER = JSON.parse(readFileSync(join(repo, 'assets/profiles/steer.json'), 'utf8'));
+const ROSTER = JSON.parse(readFileSync(join(repo, 'web/shared/src/roster.json'), 'utf8'));
+// JJ_STEER_THUMB=comfortable: the track's thumb is `jj feel --road`'s comfortable thumb (br-654o.3.6) instead of the
+// first-time thumb. JJ_STEER_PLAIN=1: the build under test is from before br-654o.3.6, where the stick is a plain share
+// of the turn at every speed (the comfortable thumb knows what its stick does, so it has to be told which stick).
+const THUMB = process.env.JJ_STEER_THUMB ?? 'first';
+const PLAIN = !!process.env.JJ_STEER_PLAIN;
 const SEEDS = (process.env.JJ_STEER_SEEDS ?? '2').split(',').map(Number);
 const BEND_SEEDS = Number(process.env.JJ_STEER_BEND_SEEDS ?? 3);
 const THUMB_LAPS = Number(process.env.JJ_STEER_THUMB_LAPS ?? 2);
@@ -340,6 +347,45 @@ class Rng {
   normal() { return this.unit() + this.unit() + this.unit(); }
 }
 
+/** The stick's response to speed (assets/profiles/steer.json, crates/jj-sim/src/steer.rs): straight lines through its
+ *  points at `v` m/s, read from column `a` to column `b` (0 to 1: the share of the turn a stick asks for; 1 to 0: the
+ *  stick that asks for a share). */
+function stickSpeed(x, v, a, b) {
+  const w = PLAIN ? 0 : clamp((Math.abs(v) - STEER.fromMps) / (STEER.fullMps - STEER.fromMps), 0, 1);
+  const pts = [[0, 0], ...STEER.fast.map(([s, y]) => [s, s + w * (y - s)]), [1, 1]];
+  const m = Math.min(1, Math.abs(x));
+  for (let i = 1; i < pts.length; i++) {
+    if (m <= pts[i][a]) return Math.sign(x) * (pts[i - 1][b] + ((m - pts[i - 1][a]) * (pts[i][b] - pts[i - 1][b])) / (pts[i][a] - pts[i - 1][a]));
+  }
+  return Math.sign(x);
+}
+const handShare = (stick, v) => stickSpeed(stick, v, 0, 1);
+const handStick = (share, v) => stickSpeed(share, v, 1, 0);
+
+/** The thumb travel (−1..1) that sends `stick`: `predicted` read backwards. */
+function travelFor(stick) {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 16; i++) { const mid = (lo + hi) / 2; if (predicted(mid) < Math.abs(stick)) lo = mid; else hi = mid; }
+  return hi * Math.sign(stick);
+}
+
+/** What a practised hand knows of the car named `name` in the picker: the wheel angle full stick uses at a speed
+ *  (`Arcade::usable_lock`), the turn that gives (deg/s) and its push on the power (`Arcade::shift_gain`). */
+function carModel(name) {
+  const id = ROSTER.cars.find((c) => c.name === name)?.id;
+  const p = JSON.parse(readFileSync(join(repo, `assets/profiles/${id}.json`), 'utf8'));
+  const zs = p.geometry.wheels.map((w) => w[2]);
+  const wb = Math.max(0.5, Math.max(...zs) - Math.min(...zs));
+  const t = p.tuning, a = t.arcade;
+  const lock = (v) => {
+    const f = Math.abs(v), eased = t.max_steer_rad / (1 + f / Math.max(1, t.steer_falloff_mps));
+    const aero = a.downforce_mps > 0 ? 1 + (f / a.downforce_mps) ** 2 : 1;
+    const limit = Math.min((a.turn_g * 9.81 * aero) / Math.max(1, f), (a.yaw_max_deg_s * Math.PI) / 180);
+    return (f * Math.tan(eased)) / wb <= limit ? eased : Math.atan((limit * wb) / f);
+  };
+  return { id, wb, lock, turnOf: (v) => deg((Math.abs(v) * Math.tan(lock(v))) / wb), gain: (lifted) => (lifted ? 1 : 1 - a.power_push) };
+}
+
 /**
  * `jj feel`'s first-time thumb (crates/jj-tools/src/feel.rs `thumb_run`), in real time on the real stick: it points the
  * stick in proportion to how far off its aim the nose is, a reaction time late, through a hand that takes time to move,
@@ -389,21 +435,43 @@ async function follow(rm, path, cal, opts) {
     const an = closed ? (ai + 1) % n : Math.min(n - 1, ai + 1);
     const aimH = Math.atan2(pts[an][0] - pts[ai][0], pts[an][1] - pts[ai][1]);
     const aim = wrap(Math.atan2(pts[ai][0] + lane * Math.cos(aimH) - x, pts[ai][1] - lane * Math.sin(aimH) - z) - heading);
-    seeing.push([now, aim]);
+    // The comfortable thumb (`opts.comfortable`: the car it knows; crates/jj-tools/src/feel/road.rs `Comfortable`):
+    // the travel that asks for the turn the road needs a little ahead plus the way back to its lane, never past
+    // `maxTravel`; it lifts, on time, when the tightest road in sight needs more turn than that travel gives.
+    let travel = 0, liftNow = false;
+    if (opts.comfortable) {
+      const C = T.comfortable, car = opts.comfortable;
+      const hdAt = (i) => { const p = closed ? ((i % n) + n) % n : clamp(i, 0, n - 2); const q = closed ? (p + 1) % n : p + 1; return Math.atan2(pts[q][0] - pts[p][0], pts[q][1] - pts[p][1]); };
+      const bendAt = (i) => wrap(hdAt(i + 10) - hdAt(i - 10)) / 20;
+      const early = bendAt(bi + Math.round(C.leadS * v)), late = bendAt(bi + Math.round(C.holdS * v));
+      const ahead = Math.abs(early) >= Math.abs(late) ? early : late;
+      const d = Math.max(C.lookS * v, C.lookMinM);
+      const turn = ahead - (2 * wrap(heading - lineH)) / d - (2 * (off - lane)) / (d * d);
+      const share = clamp(Math.atan(turn * car.wb) / Math.max(1e-3, car.lock(v)) / car.gain(lifted), -1, 1);
+      travel = clamp(travelFor(handStick(share, v)), -C.maxTravel, C.maxTravel);
+      let tight = 0;
+      for (let k = 0; k <= C.seeM; k += 2) tight = Math.max(tight, Math.abs(bendAt(bi + k)));
+      const need = deg(v * tight), have = handShare(predicted(C.maxTravel), v) * car.turnOf(v) * car.gain(false);
+      liftNow = need > have * (lifted ? C.backOnBelow : C.liftAbove);
+    }
+    seeing.push([now, opts.comfortable ? travel : aim]);
     let seen = 0;
     while (seeing.length > 1 && seeing[1][0] <= now - T.reactionMs) seeing.shift();
     if (seeing[0][0] <= now - T.reactionMs) seen = seeing[0][1];
-    const want = clamp(deg(seen) / T.fullStickDeg, -1, 1);
+    const want = opts.comfortable ? seen : clamp(deg(seen) / T.fullStickDeg, -1, 1);
     hand += clamp((want - hand) * Math.min(dt / (T.handMs / 1000), 1), -T.handPerS * dt, T.handPerS * dt);
     tremor += (-tremor * dt) / 0.08 + T.tremor * Math.sqrt((2 * dt) / 0.08) * rng.normal();
     rest += (-rest * dt) / 2 + T.restOffset * Math.sqrt((2 * dt) / 2) * rng.normal() * 0.5;
     const raw = clamp(hand + tremor + rest, -cap, cap);
     rawPeak = Math.max(rawPeak, Math.abs(raw));
-    lifted = lifted ? Math.abs(deg(seen)) > T.backOnDeg : Math.abs(deg(seen)) > T.liftDeg;
+    if (opts.comfortable) lifted = liftNow;
+    else lifted = lifted ? Math.abs(deg(seen)) > T.backOnDeg : Math.abs(deg(seen)) > T.liftDeg;
     await rm.thumbs.set(lifted ? 0 : rm.FULL, cal.ts * Math.round(raw * rm.R));
     const slip = v > 3 ? deg(wrap(heading - Math.atan2(row[COL.vx], row[COL.vz]))) : 0;
     lines.push([now - t0, travelled, off, deg(wrap(heading - lineH)), raw, lifted ? 1 : 0, v, slip, row[COL.slide], row[COL.steer], row[COL.auto], deg(seen), row[COL.x], row[COL.z]]);
-    if (opts.film && now - lastStill > (opts.filmEveryMs ?? 200) && (!opts.filmS || (travelled >= opts.filmS[0] && travelled <= opts.filmS[1]))) { lastStill = now; rm.still(opts.film); }
+    // `filmS`: one [from, to] window of metres travelled, or several.
+    const windows = opts.filmS && (Array.isArray(opts.filmS[0]) ? opts.filmS : [opts.filmS]);
+    if (opts.film && now - lastStill > (opts.filmEveryMs ?? 200) && (!windows || windows.some(([a, b]) => travelled >= a && travelled <= b))) { lastStill = now; rm.still(opts.film); }
     if (row[COL.up] < 0.5) { upright = false; break; }
     if (travelled >= opts.stopS) { through = true; break; }
     if (now - t0 > opts.maxS * 1000) break;
@@ -631,18 +699,21 @@ async function track(vehicle, seed) {
 
   // The scripted first-time thumb from the grid, a lap and a bit, flat out unless a bend looks like too much. A long
   // straight brings it to each fast bend at the speed a first-timer would have. Filmed round one bend.
-  const [bendSeed, bendAt] = (process.env.JJ_STEER_BEND_AT ?? '').split(':').map(Number);
-  if (bendSeed === seed && bends.length) {
-    const bend = bends.reduce((a, b) => (Math.abs(b.fromM - bendAt) < Math.abs(a.fromM - bendAt) ? b : a));
+  // JJ_STEER_BEND_AT=<seed>:<m>[+<m>…]: the bends filmed (each the one starting nearest that many metres along).
+  const [bendSeed, bendAts] = (process.env.JJ_STEER_BEND_AT ?? '').split(':');
+  if (Number(bendSeed) === seed && bends.length) {
+    const filmed = (bendAts ?? '').split('+').map(Number).map((m) => bends.reduce((a, b) => (Math.abs(b.fromM - m) < Math.abs(a.fromM - m) ? b : a)));
     const row = await rm.latest();
     let from = 0, fd = Infinity;
     pts.forEach((p, i) => { const d = (p[0] - row[COL.x]) ** 2 + (p[1] - row[COL.z]) ** 2; if (d < fd) { fd = d; from = i; } });
-    const toBend = (bend.fromM - from + n) % n;
+    const filmS = filmed.map((bend) => { const toBend = (bend.fromM - from + n) % n; return [toBend - 110, toBend + (bend.toM - bend.fromM) + 90]; });
+    const comfortable = THUMB === 'comfortable' ? carModel(vehicle) : null;
+    out.thumb = comfortable ? { hand: 'comfortable', plainStick: PLAIN, ...T.comfortable, what: undefined } : { hand: 'first-time' };
     out.thumbLaps = [];
     for (let k = 0; k < THUMB_LAPS; k++) {
       const film = k === 0 ? `${tag}-bend` : null;
       const at = await rm.latest().then((r) => { let b = 0, bd = Infinity; pts.forEach((p, i) => { const d = (p[0] - r[COL.x]) ** 2 + (p[1] - r[COL.z]) ** 2; if (d < bd) { bd = d; b = i; } }); return b; });
-      const run = await follow(rm, { pts, closed: true }, cal, { lane: true, seed: k, film, filmEveryMs: 150, filmS: [toBend - 110, toBend + (bend.toM - bend.fromM) + 90], startIdx: at, stopS: n, maxS: 150 });
+      const run = await follow(rm, { pts, closed: true }, cal, { lane: true, seed: k, film, filmEveryMs: 150, filmS, comfortable, startIdx: at, stopS: n, maxS: 150 });
       const jumps = run.lines.filter((l, i) => i && Math.hypot(l[12] - run.lines[i - 1][12], l[13] - run.lines[i - 1][13]) > 12).length;
       const per = bends.map((b) => {
         const L = run.lines.filter((l) => { const sM = (at + l[1]) % n; return sM >= b.fromM - 10 && sM <= b.toM + 30; });

@@ -643,3 +643,26 @@ figures ("car 2 stayed stuck: moved 4.5, speed 0.5"), and passed in 30401 and 30
 - **The bots plan a bend from the turn the car has at rest** (`turnShare·turn_g·g`, no downforce): a 51 m bend at 23
   to 26 m/s in a car that carries it at 48. Growing the plan with `downforce_mps` made a Normal bot 6 % quicker a lap,
   kept `jj finish` at 132 to 210 s, and moved `bikes_laps` (Postie 1.064) and two event-order fixtures.
+
+## The stick's response to speed, and a thumb that can see it (MistyCardinal, br-654o.3.6, 2026-12-16)
+
+- **The hand's stick goes through `crates/jj-sim/src/steer.rs` (`assets/profiles/steer.json`) inside
+  `Arcade::grip_yaw`, after the device's curve.** The slide rules still read the stick itself. Anything that turns a
+  wheel angle into a hand's stick (the assists' pull, a scripted pursuit in a test or tool) divides by
+  `VehicleProfile::steer_lock` for a share and then asks `VehicleProfile::hand_stick` for the stick; without that
+  second step it over-turns above 25 m/s. Bots (`pursuit_yaw`) never see the curve.
+- **`JJ_STEER_JSON=<file> jj feel …` measures with another curve, no rebuild** (`steer::install`, before the first
+  read). A file with `fromMps` 9000 and no `fast` points is the plain share the stick was before: every "before" in
+  `docs/evidence/br-654o.3.6/stick-before` and `road-before` came from the same binary that way.
+- **The comfortable thumb (`jj feel --road`, hand `comfortable`; `feel.json` `thumb.comfortable`) is the instrument
+  for turn at speed.** It holds the road's own turn 0.6 s ahead plus a pursuit back to its lane, through the stick it
+  has learnt, capped at 0.7 of the travel, and lifts on a rule. Pure pursuit of a point ahead turned in 15 m late at
+  48 m/s and a hand that did not know the car pushes 15 % on the power ran wide with the thumb at half: both are in
+  the model now.
+- **Trap: its bank count moves with its own lane-keeping.** On the road in 146 of 175 passes before and 135 after
+  with `lookS` 1.2; 145 and 140 at 1.0; 139 and 143 at 0.85; 109 and 92 at 0.7 (it weaves). Most flips are 0.1 to
+  1 m past a 6 m edge. Read the bank as "about four in five either way" and judge the stick on the reference bend
+  and on bends taken flat (22 to 34), not on that count.
+- **A quicker middle doubles what a thumb's noise does in the middle of the stick at speed** (2.0 of turn per unit of
+  stick from 0.08 to 0.39 above 46 m/s, where it was 1.0). The first 10 px are as they were, so the straight-line
+  wander did not move (0.34 to 0.56 m, every vehicle). It is the price of half a thumb meaning 50 deg/s flat out.

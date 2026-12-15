@@ -328,7 +328,8 @@ fn lots_auto_throttles_and_brakes_before_bends_and_the_brake_still_works() {
     sim.start_race(2);
     let (mut max_auto, mut max_brake) = (0.0f32, 0.0f32);
     for _ in 0..(20 * S) {
-        let line = line_steer(&route, pose(&sim, car));
+        let at = pose(&sim, car);
+        let line = profile().hand_stick(line_steer(&route, at), at.forward_speed);
         sim.set_input(
             car,
             DriveInput {
@@ -448,7 +449,8 @@ fn chase(fx: &Value, map: &LoadedMap, mode: CatchUp) -> Chase {
     let mut leader_hash = [0u8; 32];
     while sim.tick() < max {
         let drive = |sim: &mut Sim, c: CarId| {
-            let line = line_steer(&route, pose(sim, c));
+            let at = pose(sim, c);
+            let line = profile().hand_stick(line_steer(&route, at), at.forward_speed);
             sim.set_input(
                 c,
                 DriveInput {
@@ -639,7 +641,11 @@ fn an_over_driven_corner_slides_off_and_stays_on_the_road_with_lots() {
                     car,
                     DriveInput {
                         throttle: quantise_axis(throttle),
-                        steer: quantise_axis(if in_bend { line.signum() } else { line }),
+                        steer: quantise_axis(if in_bend {
+                            line.signum()
+                        } else {
+                            prof.hand_stick(line, p.forward_speed)
+                        }),
                         ..Default::default()
                     },
                 );

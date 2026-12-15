@@ -17,7 +17,18 @@
     "swingDeg": 4.0,
     "inputAgeMs": 36,
     "bendRadiusM": 60.0,
-    "seeds": 6
+    "seeds": 6,
+    "comfortable": {
+      "what": "The comfortable thumb (br-654o.3.6): a player a few laps in, Driving help off, on a real road (crates/jj-tools/src/feel/road.rs). seeM: a bend's cue and chevrons show about 100 m out, so that is how far it sees. leadS: it holds the turn the road needs 0.6 s ahead of the car (its reaction, hand and link, 0.33 s, and the car's own turn-in), so the car is turning as the bend starts: it turns in on time. holdS: it keeps that turn on until the road 0.3 s ahead straightens, so it is not early out of the bend. lookS: it steers back to its lane as a pursuit of a point 1.2 s ahead would. maxTravel: it never means to take the thumb past 0.7 of the stick's throw (38 px of 55), where a thumb still has room and precision; its tremor and resting offset are on top. It knows what its stick does and that its car pushes on the power: it holds the travel that asks for the turn it wants. liftAbove, backOnBelow: it lifts when the tightest 20 m of road in sight needs more than 0.9 of the turn that travel gives on the throttle at its speed, and gets back on under 0.75. It never brakes. Its hand, tremor, resting offset, pixels and link are the first-time thumb's.",
+      "seeM": 100.0,
+      "leadS": 0.6,
+      "holdS": 0.3,
+      "lookS": 1.2,
+      "lookMinM": 10.0,
+      "maxTravel": 0.7,
+      "liftAbove": 0.9,
+      "backOnBelow": 0.75
+    }
   },
   "road": {
     "what": "The reference road (br-654o.3.2.1.1): bank track 3 (a room on session seed 2 races it first), the 72-degree bend at 51 m radius that starts 824 m along the lap after an 820 m straight from the grid. The thumb drives it from the grid at each learner-assist level; newcomer is the level a new phone starts on (web/controller/src/app/prefs-data.ts DEFAULTS.assist).",
@@ -54,11 +65,16 @@
     { "metric": "thumb.straight.offMaxM", "max": 1.0, "from": "Mario Kart Tour: a first-time thumb holds a straight without thinking about it" },
     { "metric": "thumb.straight.swings", "max": 0, "from": "Mario Kart Tour: a first-time thumb holds a straight without weaving" },
     { "metric": "turn.20.halfStick", "min": 0.45, "max": 0.55, "from": "Mario Kart 8: half the stick is half the turn" },
-    { "metric": "turn.top.halfStick", "min": 0.45, "max": 0.55, "from": "Mario Kart 8: half the stick is half the turn, flat out too" },
-    { "metric": "turn.boost.halfStick", "min": 0.45, "max": 0.55, "from": "Mario Kart 8: half the stick is half the turn, boosting too" },
-    { "metric": "turn.top.stickFor90", "min": 0.85, "from": "Rocket League: the stick's whole travel steers at any speed (it was 0.35 to 0.5 here: the top half did nothing)" },
-    { "metric": "turn.boost.stickFor90", "min": 0.85, "from": "Rocket League: the stick's whole travel steers at any speed (it was 0.3 to 0.45 here)" },
+    { "metric": "turn.top.halfStick", "min": 0.7, "max": 0.82, "from": "Restated by br-654o.3.6 (it was 0.45 to 0.55: half the stick is half the turn). Flat out the turn has faded to about 0.6 of what it is at 20 m/s, so half the stick is three quarters of it (assets/profiles/steer.json): OutRun 2 and Mario Kart 8 both keep a comfortable stick meaning a real turn at top speed" },
+    { "metric": "turn.boost.halfStick", "min": 0.7, "max": 0.82, "from": "the same, boosting" },
+    { "metric": "turn.top.stickFor90", "min": 0.75, "from": "Rocket League: the stick's whole travel steers at any speed (it was 0.35 to 0.5 before 15 Dec: the top half did nothing). Restated by br-654o.3.6 from 0.85: the quicker middle reaches nine tenths of the turn at 0.8 of the stick, and the last fifth still adds the last tenth" },
+    { "metric": "turn.boost.stickFor90", "min": 0.75, "from": "the same, boosting (it was 0.3 to 0.45 before 15 Dec)" },
     { "metric": "turn.top.thumbFor90", "min": 0.8, "from": "Mario Kart Tour: the phone thumb's whole travel steers, flat out too" },
+    { "metric": "turn.boost.thumbFor90", "min": 0.8, "from": "the same, boosting" },
+    { "metric": "turn.top.halfThumbShare", "min": 0.69, "from": "br-654o.3.6, owner 5 Dec 2026 ('it understeers at high speed a lot'): half a phone thumb flat out is at least the turn it was before 15 Dec, 49 deg/s for the Cruz (0.66 of its 75), and the same share of every other vehicle's own turn. It was 0.39 (29 deg/s) on the plain share" },
+    { "metric": "turn.boost.halfThumbShare", "min": 0.69, "from": "the same under boost: 49 deg/s of the Cruz's 71" },
+    { "metric": "turn.top.leastTenth", "min": 0.04, "from": "br-654o.3.6: every tenth of the thumb's travel adds turn up to the rim, flat out (before 15 Dec the last three tenths added nothing)" },
+    { "metric": "turn.boost.leastTenth", "min": 0.04, "from": "the same, boosting" },
     { "metric": "turn.20.halfThumbDegS", "min": 30, "from": "Mario Kart Tour: half a thumb at corner speed is a real turn (a right angle in three seconds or less)" },
     { "metric": "slide.catchHeldOvershootDeg", "max": 8, "from": "OutRun 2: a countersteer that is held on too long straightens the car, it never swings the tail out the other way" },
     { "metric": "thumb.bend.through", "min": 6, "from": "Mario Kart Tour: a first-time thumb gets round a fast bend every time" },
@@ -69,6 +85,12 @@
     { "metric": "road.newcomer.overEdgeM", "max": 0, "from": "the same: not a metre past the road's edge, whatever its width" },
     { "metric": "road.newcomer.rail", "max": 0, "from": "the same: the outside guard rail is not touched" },
     { "metric": "road.newcomer.putBack", "max": 0, "from": "the same: never put back on the road" },
-    { "metric": "road.newcomer.lostS", "max": 2.5, "from": "Mario Kart 8's auto-accelerate and smart steering: the help costs a little pace, it does not park the kart (a Normal bot through the same 150 m in, bend and 100 m out)" }
+    { "metric": "road.newcomer.lostS", "max": 2.5, "from": "Mario Kart 8's auto-accelerate and smart steering: the help costs a little pace, it does not park the kart (a Normal bot through the same 150 m in, bend and 100 m out)" },
+    { "metric": "road.comfortable.onRoad", "min": 3, "from": "br-654o.3.6, OutRun 2: a player who sees a fast bend coming and keeps to a comfortable thumb gets round it on the road without the brake (the comfortable thumb, Driving help off, the reference road: 72 degrees at 51 m radius after an 820 m straight; every one of its three thumbs)" },
+    { "metric": "road.comfortable.lifted", "max": 0, "only": ["cruz-missile", "postie-bike", "pig-catcher"], "from": "the same: these three take the reference bend flat out from their top speed inside 0.7 of the thumb (on the plain share the Cruz and the Pig Catcher had to lift 100 m out)" },
+    { "metric": "road.comfortable.lowestMps", "min": 38, "only": ["cruz-missile", "postie-bike", "pig-catcher"], "from": "the same: the reference bend is carried at 38 m/s or more (measured 41.0, 39.3 and 43.9; 37 on the plain share; the bots plan it at 23 to 26)" },
+    { "metric": "road.comfortable.lowestMps", "min": 42, "only": ["hawk-dash", "lion-president"], "from": "the same for the two fastest cars, which arrive lifting from 53 m/s: carried at 42 m/s or more (measured 43.5 and 43.4; 37.1 on the plain share)" },
+    { "metric": "road.comfortable.lowestMps", "min": 28.5, "only": ["tradie-ute"], "from": "the same for the Tradie Ute, which turns least (53 deg/s flat out): a lift, and carried at 28.5 m/s or more (measured 29.8; 28.5 on the plain share)" },
+    { "metric": "road.comfortable.lowestMps", "min": 32.5, "only": ["au-hawk"], "from": "the same for the AU Hawk (52 deg/s flat out): a lift, and carried at 32.5 m/s or more (measured 34.0; 31.7 on the plain share)" }
   ]
 }

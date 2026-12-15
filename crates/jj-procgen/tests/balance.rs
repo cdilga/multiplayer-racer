@@ -152,7 +152,7 @@ fn lap(
             car,
             DriveInput {
                 throttle: quantise_axis(throttle),
-                steer: quantise_axis(probe.steer),
+                steer: quantise_axis(profile.hand_stick(probe.steer, speed)),
                 brake: quantise_axis(brakes),
                 no_reverse: true,
                 ..DriveInput::default()
