@@ -25,9 +25,9 @@ places it. The Overview's banner and a single-camera view are as they were.
 ## Looked at
 
 - `before-hit-pie-tv.jpg` (before, real room): "PIED #4!" over Davo's car with a second callout half hidden behind it;
-  the full "1/5 STEER" card over the top of Shazza's and Kev's tiles. Older sightings of the same thing:
-  `docs/evidence/br-654o.1.2.1/callouts-pile-tile.jpg`, `tv-prompt-over-callouts.jpg`, `overtake-prompt-tile.jpg`,
-  `docs/evidence/br-654o.2.3/after/t37-near_fork-Davo.jpg`.
+  the full "1/5 STEER" card over the top of Shazza's and Kev's tiles. Older sightings of the same thing are in the
+  evidence folders of br-654o.1.2.1 (the callouts pile, the card over the callouts) and br-654o.2.3 (the place call
+  over a hit under the fork banner), which the beads cite.
 - `after-hit-pie-tv.jpg` (after, real room, twelve cars): Kev's tile says "DOWN TO 8TH" under the name row and
   "BOOMERANGED BY #4 / SHIELDED FOR 3 S" over his car, with two small tags over other cars; Shazza's the same with the
   card as a caption at the foot. Nothing touches anything. The caption sits over the lower part of her own car
@@ -36,7 +36,7 @@ places it. The Overview's banner and a single-camera view are as they were.
   another, none on his own call, all inside the tile. One tag sits a row above its car where the row below was taken.
 - `after-call-lead-tile.jpg`: "INTO THE LEAD!" alone under the name row; two tags over cars ahead, small.
 - `after-fork-and-hit-tile.jpg`: the fork cue at full size (distance, both way signs) with "ESKIED BY #5 / SHIELDED FOR
-  3 S" over the car and a tag over the car ahead. This is the moment of `t37-near_fork-Davo.jpg`.
+  3 S" over the car and a tag over the car ahead. This is the moment br-654o.2.3's fork still showed piled up.
 - `after-hit-thong-tile.jpg`: "THONGED #9!" over Kev's car, three tags above it in two rows, the caption at the foot.
 - `fixture-12-all-at-once.jpg` (twelve tiles at 1080p, every car with a callout): each tile's own call is the largest
   thing on it; tags are small and inside their tiles; two wrecked tiles carry the call above "WRECKED!".
