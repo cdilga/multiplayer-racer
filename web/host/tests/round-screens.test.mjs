@@ -658,9 +658,11 @@ test('results: the players\' board holds twelve and thirty players, long names, 
   const LONG = ['Captain Snaggletooth', 'Wolfeschlegelsteinhausen', 'Davo', 'The Honourable Shazza of Wagga', 'Kev', 'Bartholomew-Fitzgerald', 'Tiggy', 'Maximilian Featherstonehaugh', 'Roo', 'Big Kev From Accounts', 'Dusty', 'Matilda Waltzing'];
   const make = (n, bots, long, dnf) => {
     const r = window.__jjRoundFixture.make('results', n);
-    // The bots take every second place from 2nd, so the players' places over the line differ from their ranks.
-    const taken = Array.from({ length: bots }, (_, i) => 2 + i * 2);
-    const free = Array.from({ length: n + bots }, (_, i) => i + 1).filter((p) => !taken.includes(p));
+    // The players take every second place from 1st while there are bots to put between them, so a player's place over
+    // the line differs from its rank.
+    const all = Array.from({ length: n + bots }, (_, i) => i + 1);
+    const free = [...all.filter((p) => p % 2 === 1), ...all.filter((p) => p % 2 === 0)].slice(0, n).sort((a, b) => a - b);
+    const taken = all.filter((p) => !free.includes(p));
     r.results = r.results.map((row, i) => ({ ...row, name: long[(row.number - 1) % long.length] ?? row.name, place: free[i], time_ms: dnf && i === n - 1 ? null : row.time_ms }));
     r.seats = r.seats.map((s) => ({ ...s, name: long[(s.number - 1) % long.length] ?? s.name }));
     r.botList = taken.map((_, i) => ({ id: i, skill: 1, assist: 0, position: null, slot: i }));

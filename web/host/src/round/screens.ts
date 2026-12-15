@@ -669,7 +669,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
       if (tier === 'seat') return `<div class="acard" data-award-row data-number="${r.number}" data-rank="${r.rank}">${badge}${award}</div>`;
       const total = r.total !== r.points ? `<small> · ${r.total} total</small>` : '';
       const over = derby ? dmgOf({ ...r, bot: false }) : `${r.rank !== r.place && r.place ? `${placeOrDash(r.place)} over the line · ` : ''}${r.time_ms === null ? 'out of time' : finishTime(r.time_ms)}`;
-      return `<div class="acard${r.rank === 1 ? ' first' : ''}" data-award-row data-number="${r.number}" data-rank="${r.rank}"><span class="ar-rank display">${placeOrDash(r.rank)}</span>${badge}<span class="nm">${esc(shortName(r.name || 'Player', 14))}</span><span class="pts">+${r.points}${total}</span>${award}${tier === 'two' ? `<span class="ar-how">${esc(over)}</span>` : ''}</div>`;
+      return `<div class="acard${r.rank === 1 ? ' first' : ''}" data-award-row data-number="${r.number}" data-rank="${r.rank}"><span class="ar-rank display">${placeOrDash(r.rank)}</span>${badge}<span class="nm">${esc(shortName(r.name || 'Player', 24))}</span><span class="pts">+${r.points}${total}</span>${award}${tier === 'two' ? `<span class="ar-how">${esc(over)}</span>` : ''}</div>`;
     };
     const fitAwards = (k: number) => {
       const board = screen.querySelector<HTMLElement>('[data-awards]');
