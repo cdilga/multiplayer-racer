@@ -427,6 +427,12 @@ img.carimg.big { aspect-ratio: 3 / 2; object-fit: contain; }
 .seg.mini { width: auto; }
 .seg.mini span { min-height: 40px; padding: 0 10px; font-size: 14px; }
 @media (orientation: landscape) { .rotate-card { display: none; } }
+/* br-654o.4: while the car is on the road (a newcomer dropped into a round, or the round started with the card still up)
+   the sticks are never covered: the nudge is one line at the foot of the sticks and takes no touches. R101 still asks. */
+.screen.play[data-room=Racing] .rotate-card, .screen.play[data-room=Countdown] .rotate-card { top: auto; bottom: 76px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 4px 12px; gap: 0; pointer-events: none; opacity: .92; }
+.screen.play[data-room=Racing] .rotate-card b, .screen.play[data-room=Countdown] .rotate-card b { font-size: 17px; }
+.screen.play[data-room=Racing] .rotate-card :is(p, .btn, .phone-turn), .screen.play[data-room=Countdown] .rotate-card :is(p, .btn, .phone-turn) { display: none; }
+
 
 /* Owner round 3: the HUD header follows the approved phone style frame: a torn ink bar with a saffron brush edge,
    the seat number big, slanted and overhanging it in the player's colour, the name in paper italic. */

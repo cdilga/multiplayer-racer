@@ -464,6 +464,9 @@ html[data-results-qr-docked] .foot-qr { display: inline-flex; }
    still (no ticker; 2026-11-15): names, else numbers only, else the top places and "+N" (chrome.ts fitStrip). The grid overlay sets html[data-grid-dock]. */
 .foot-qr, .foot-pos { display: none; }
 html[data-grid-dock~=qr] .foot-qr { display: inline-flex; }
+/* br-654o.4: a round on screen with no grid cell showing the join code (a derby's overview, a race watched in Overview,
+   the countdown): the code docks in the footer, so the TV carries one at every moment someone might walk in. */
+html:is([data-jj-phase=Running], [data-jj-phase=Finalising], [data-jj-phase=Countdown], [data-jj-phase=Preparing]):not(:has(.jj-filler[data-kind=qr])) .foot-qr { display: inline-flex; }
 html[data-grid-dock~=positions] .foot-pos:not([data-count="0"]) { display: flex; }
 .foot-qr { flex: none; height: calc(var(--foot) * .86); aspect-ratio: 1; padding: 0; border: 0; background: var(--c-paper); cursor: zoom-in; }
 .foot-qr img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
@@ -716,3 +719,16 @@ body:has(#jj-caption .capt) .jj-drive-qr { bottom: calc(max(5vh, 30px) + 12px + 
   .jj-screen > .results { --caption-lane: 64px; padding-bottom: calc(8px * var(--k));
     bottom: calc(var(--foot) + max(var(--jj-caption-space, 0px), var(--caption-lane))); inset-block-end: calc(var(--foot) + max(var(--jj-caption-space, 0px), var(--caption-lane))); }
 }
+
+/* br-654o.4: who just walked in. Over the newcomer's own tile in a race's grid, at the top of the screen elsewhere; sized
+   from the screen's height so 1080p, 4K and a phone host read alike. It takes no touches. */
+.jj-arrivals { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+.jj-arrival { position: absolute; transform: translate(-50%, -50%) rotate(-2deg); display: flex; align-items: center; gap: .5em; box-sizing: border-box; padding: .3em .7em .36em .36em; background: var(--c-paper); color: var(--c-ink); border: max(3px, .09em) solid var(--c-ink); border-radius: .3em; box-shadow: 0 .14em 0 rgb(0 0 0 / .55); font-family: var(--font-body); font-size: clamp(16px, 4.4vh, 96px); line-height: 1; white-space: nowrap; animation: jj-arrival-in 260ms cubic-bezier(.2, 1.4, .4, 1) both; }
+.jj-arrival[data-where=tile] { font-size: clamp(14px, 3.6vh, 80px); }
+.jj-arrival .ar-no { padding: .18em .34em .2em; background: var(--b, var(--c-cobalt)); color: var(--on, var(--c-paper)); border: max(2px, .07em) solid var(--c-ink); border-radius: .2em; font-size: 1.15em; }
+.jj-arrival .ar-words { display: grid; gap: .12em; min-width: 0; }
+.jj-arrival .ar-words b { font-size: 1em; overflow: hidden; text-overflow: ellipsis; }
+.jj-arrival .ar-words small { font-size: .5em; font-weight: 700; opacity: .85; }
+.jj-arrival { max-width: 94vw; }
+@keyframes jj-arrival-in { from { opacity: 0; transform: translate(-50%, -50%) rotate(-2deg) scale(.6); } to { opacity: 1; transform: translate(-50%, -50%) rotate(-2deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .jj-arrival { animation: none; } }

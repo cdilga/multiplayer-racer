@@ -6,7 +6,7 @@ import { HIT_SHIELD_TEXT, ITEM_INFO, fireHint, type ItemEvent, type ItemId } fro
 import { DERBY_HIT_SHOWN_MS, DERBY_TIP_SHORT, carDiagram, derbyHitText, healthTone } from '../../../shared/src/derby';
 import { LAUNCH_SHOWN_MS, LAUNCH_TEXT } from '../../../shared/src/launch';
 import { TAKEDOWN_SHOWN_MS, TAKEDOWN_TEXT } from '../../../shared/src/takedown';
-import { endCard, endCardShows, resultLine } from './endcard';
+import { endCard, endCardShows, resultLine, newcomer } from './endcard';
 import { RACE_CALL_BUZZ, RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, endsInWords, gapWords, isFinalLap, lapWords, launchHow, placeCallNow, racePlan, type RaceCallTone, type RaceCallWords } from '../../../shared/src/race';
 import { MISSED_GATE_HINT, MISSED_GATE_TEXT, missedGateDegrees } from '../../../shared/src/missed-gate';
 import { applySeatPattern, icon, paintKit, seatColor } from '../../../shared/ui';
@@ -209,6 +209,7 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
       e.preventDefault();
       const name = app.querySelector<HTMLInputElement>('#name')!.value.trim().normalize('NFC') || prefillName();
       void requestPlayMode(prefsNow().value.keepAwake);
+      dropInDrove = false;
       session.claim(name);
     });
     // P1-C10: Practise first (only while a round runs): the seat practises on its own course, and joins when it chooses.
@@ -290,6 +291,11 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     session.onSticks = (d, a) => {
       tutorial?.stick('drive', d);
       tutorial?.stick('action', a);
+      // br-654o.4: the newcomer's first push of a stick in a running round ends the "you're in" line.
+      if (session.claimedAt !== null && !dropInDrove && session.roomPhase === 'Racing' && Math.max(Math.hypot(d.x, d.y), Math.hypot(a.x, a.y)) > 0.3) {
+        dropInDrove = true;
+        updateHud();
+      }
     };
     const steering = () => prefsNow().value.steering;
     // Tilt (C07.2, opt-in) replaces only the DRIVE steer axis; everything else is the sticks'. The Buttons layout's composed
@@ -442,6 +448,8 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
       readyBtn.setAttribute('aria-pressed', String(session.isReady));
       readyBtn.disabled = session.roomPhase === 'Lobby' && chosenSeat !== session.you?.number;
     }
+    const playEl = app.querySelector<HTMLElement>('.screen.play');
+    if (playEl && playEl.dataset.room !== (session.roomPhase ?? '')) playEl.dataset.room = session.roomPhase ?? '';
     roundBanner(app, session, prefsNow().value.controls);
     votePanel(app, session);
     // br-654o.2.2: the finish and the results, large (the place, the time, the points, the award, what's next).
@@ -926,7 +934,7 @@ function votePanel(app: HTMLElement, session: Session): void {
   if (b && mode === 'vote') {
     // br-654o.2.2: how the round went stays in sight while the vote has the middle of the screen.
     const mine = p.querySelector<HTMLElement>('[data-vote-result]');
-    const line = resultLine(session);
+    const line = resultLine(session) || (newcomer(session) ? 'You’re in the next round · pick its track' : '');
     if (mine && mine.textContent !== line) mine.textContent = line;
     if (mine) mine.hidden = line === '';
     (['rematch', 'new', 'surprise'] as const).forEach((k, i) => {
@@ -963,7 +971,13 @@ function roundBanner(app: HTMLElement, session: Session, controls: 'dual' | 'cla
     b.dataset.roundBanner = '';
     b.className = 'banner round-banner';
     screen.append(b);
+    // br-654o.4: in the Lobby the line "Tap Ready when you are" is itself Ready (it looked like a button and was not one,
+    // and on an upright phone the coaching card sits over the toolbar's Ready).
+    b.addEventListener('click', () => {
+      if (b!.dataset.tap === 'ready' && session.roomPhase === 'Lobby' && !session.isReady) app.querySelector<HTMLButtonElement>('[data-act=ready]:not(:disabled):not([hidden])')?.click();
+    });
   }
+  delete b.dataset.tap;
   let text = '';
   let tag = '';
   const launch = session.launchOutcome;
@@ -1024,8 +1038,22 @@ function roundBanner(app: HTMLElement, session: Session, controls: 'dual' | 'cla
       b.hidden = false;
       return;
     }
+  } else if (session.roomPhase === 'Racing' && dropInShows(session)) {
+    // br-654o.4: a newcomer dropped into a running round: where they are and the one thing to do, until they do it.
+    const [head, how] = session.hud?.derby ? ['You’re in the derby!', `${goHow(controls)} · ram the others for points`] : ['You’re in, at the back!', `${goHow(controls)} to go · steer with the right`];
+    if (b.dataset.launch !== 'dropin' || !b.querySelector('.di-head')) b.innerHTML = '<b class="di-head"></b><span class="di-how"></span>';
+    b.dataset.launch = 'dropin';
+    const hEl = b.querySelector<HTMLElement>('.di-head')!;
+    if (hEl.textContent !== head) hEl.textContent = head;
+    const wEl = b.querySelector<HTMLElement>('.di-how')!;
+    const words = controls === 'dual' ? how : how.replace(' · steer with the right', '');
+    if (wEl.textContent !== words) wEl.textContent = words;
+    b.removeAttribute('aria-label');
+    b.hidden = false;
+    return;
   } else if (session.roomPhase === 'Lobby') {
     text = session.isReady ? 'Ready! Waiting for the others' : 'Tap Ready when you are';
+    if (!session.isReady && app.querySelector('[data-act=ready]:not(:disabled):not([hidden])')) b.dataset.tap = 'ready';
   }
   if (tag) b.dataset.launch = tag;
   else delete b.dataset.launch;
@@ -1033,6 +1061,17 @@ function roundBanner(app: HTMLElement, session: Session, controls: 'dual' | 'cla
   if (b.textContent !== text || b.childElementCount > 0) b.textContent = text;
   b.hidden = text === '';
 }
+
+/** br-654o.4: a newcomer who came in through the Join card (`session.claimedAt`; a reload or a resume did not) and
+ *  landed in a running round reads "You're in" with the one thing to do, for DROP_IN_SHOWN_MS or until the first push
+ *  of a stick. */
+let dropInDrove = false;
+const DROP_IN_SHOWN_MS = 12_000;
+function dropInShows(session: Session): boolean {
+  return session.claimedAt !== null && !dropInDrove && !!session.you && performance.now() - session.claimedAt < DROP_IN_SHOWN_MS;
+}
+/** The one thing that makes the car go, in the player's own controls. */
+const goHow = (controls: 'dual' | 'classic' | 'buttons'): string => (controls === 'buttons' ? 'Hold Gas' : `Push the ${controls === 'dual' ? 'left stick' : 'stick'} up`);
 
 /** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th, 21st. */
 function ordinal(n: number): string {

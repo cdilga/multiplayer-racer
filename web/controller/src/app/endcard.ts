@@ -28,7 +28,9 @@ export function resultLine(session: Session): string {
 /** What happens next, in words: the vote and when it opens, its result, and Ready. */
 function nextWords(session: Session): string {
   const b = session.between;
-  const ready = session.isReady ? 'you’re ready' : 'tap READY to go again';
+  // br-654o.4: the next round starts by itself with everyone in the room in it: Ready only skips the wait. A newcomer
+  // who walked in on the results (no row of their own) is told they are in it.
+  const ready = newcomer(session) ? 'you’re in the next round, nothing to press' : session.isReady ? 'you’re ready' : 'it starts by itself · READY skips the wait';
   if (b?.decided) return `Next: ${NEXT[b.decided]} · ${ready}`;
   if (session.voteOpensAt !== null) {
     const s = Math.ceil((session.voteOpensAt - performance.now()) / 1000);
@@ -36,6 +38,9 @@ function nextWords(session: Session): string {
   }
   return `Next round soon · ${ready}`;
 }
+
+/** br-654o.4: joined through the Join card this visit and has no row in these results: they walked in between rounds. */
+export const newcomer = (session: Session): boolean => session.claimedAt !== null && session.roomPhase === 'Results' && !myRow(session);
 
 /** Whether the end card is up (the round banner and the decided vote line stand down for it). */
 export function endCardShows(session: Session): boolean {
@@ -72,7 +77,7 @@ export function endCard(app: HTMLElement, session: Session, colours: { seat: str
   const place = state === 'finished' ? (fin?.place ?? session.hud?.position ?? 0) : (me?.place ?? 0);
   const ms = state === 'finished' ? (fin?.timeMs ?? null) : (me?.time_ms ?? null);
   const derby = state === 'results' && !!session.hud?.derby;
-  const head = state === 'finished' ? 'Finished!' : !me ? 'Round complete' : me.place === 1 ? 'You won!' : me.rank === 1 ? 'Top player!' : derby || ms !== null ? 'Round over' : 'Out of time';
+  const head = state === 'finished' ? 'Finished!' : !me ? (newcomer(session) ? 'You’re in!' : 'Round complete') : me.place === 1 ? 'You won!' : me.rank === 1 ? 'Top player!' : derby || ms !== null ? 'Round over' : 'Out of time';
   const time = ms !== null ? finishTime(ms) : '';
   const players = session.results?.filter((r) => r.rank > 0).length ?? 0;
   const whose = state === 'results' && me ? playersLine(me, players) : '';

@@ -96,6 +96,16 @@
 /* br-654o.2.1: the countdown of a race: the count, the race in one line, and what to do at the lights. */
 .round-banner[data-launch=plan] { display: grid; justify-items: center; gap: 3px; top: 40%; bottom: auto; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; padding: 10px 22px 20px; text-align: center; white-space: normal; }
 .round-banner[data-launch=plan][hidden] { display: none; }
+/* br-654o.4: a newcomer dropped into a running round: "You're in" and the one thing to do, over the middle of the sticks
+   (it takes no touches), until the first push of a stick. */
+.round-banner[data-launch=dropin] { display: grid; justify-items: center; gap: 2px; top: 30%; bottom: auto; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; padding: 8px 18px 10px; text-align: center; white-space: normal; background: var(--c-saffron); --bz-fill: var(--c-saffron); }
+.round-banner[data-launch=dropin][hidden] { display: none; }
+.round-banner[data-launch=dropin] .di-head { font-size: 24px; font-weight: 900; line-height: 1.05; }
+.round-banner[data-launch=dropin] .di-how { font-size: 16px; font-weight: 700; line-height: 1.15; }
+@media (orientation: portrait) { .round-banner[data-launch=dropin] { top: 46%; } }
+/* br-654o.4: in the Lobby the line is Ready itself: it takes the tap. */
+.round-banner[data-tap] { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+
 .round-banner[data-launch=plan] .cd-count { font-size: 26px; font-weight: 900; line-height: 1; }
 .round-banner[data-launch=plan] .cd-plan { font-size: 17px; font-weight: 800; line-height: 1.15; }
 .round-banner[data-launch=plan] .cd-how { font-size: 15px; font-weight: 700; line-height: 1.15; opacity: .9; }

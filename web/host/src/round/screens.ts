@@ -20,6 +20,7 @@ import type { PathStats } from '../../../shared/transport/stats';
 import { type Chrome, type HostStats, HELP, SKILLS, botNumber, botRows, mountChrome } from './chrome';
 import { fitGrid, type Fit, type Tier } from './fit';
 import { mountHud, type Hud } from './hud';
+import { mountArrivals } from './arrivals';
 import './round.css';
 
 export interface RoundClient {
@@ -748,11 +749,16 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     resultsObserver.observe(screen.querySelector('.rs-foot')!);
   };
 
+  // br-654o.4: who just walked in, called on the TV (its own surface for journeys and captures, R90).
+  const arrivals = mountArrivals();
+  (window as unknown as { __jjArrivals: unknown }).__jjArrivals = { shown: arrivals.shown };
+
   const render = (room: RoomView) => {
     lastRoom = room;
     roomAt = performance.now();
     hud.update(room);
     chrome.update(room);
+    arrivals.update(room);
     const phase = room.phase;
     if (phase !== 'Intermission') { resultsObserver?.disconnect(); resultsObserver = null; document.documentElement.removeAttribute('data-results-qr-docked'); }
     const wasCountdown = lastPhase === 'Countdown';
