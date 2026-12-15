@@ -39,3 +39,12 @@
 - Race calls (br-654o.2): the capture's `call:final-lap`, `call:up`, `call:down` and `call:lead` facts are the host's own FinalLap and PlaceChanged events, made after its hold-off (a place held 1 s; a seat's next call 4 s later for a place won, 8 s for one lost; nothing for 4 s after GO). The raw swaps in the room view (`overtake`, `passed`) are only counted: stilling one shows no callout, because most are undone inside the second.
 - The countdown is stilled by `phase:Countdown` (tiles, the whole TV and the three phones, with the race's plan line). The `later:countdown` follow-up lands after GO (its ticks are counted at 60 a second and the sim runs 120), so it shows the first second of the race.
 - The phone's race states can be looked at with no room: `j/ABCD#state=playing&round=countdown`, `&round=racing&lap=3&call=final`, `&lead=1&call=lead`, `&call=up`, `&call=down` (`web/controller/src/app/states.ts`).
+
+## Scripted thumbs on the real controller (br-654o.3.2.1, `web/tests/journeys/steer-thumb-capture.mjs`)
+- CDP `Input.dispatchTouchEvent` starts a touch sequence with every finger at once and ends it with none: a second finger cannot land while the first is down. Land both thumbs together; a thumb "lets go" by sliding back to where it landed.
+- A car `place`d ahead of its next gate in a real room is sent back by the race rules a moment later. Place freely only on `?map=skidpad` (its bounds are 500 m each way and nothing is beside the route); on a generated track drive there, by the thumb or with the `autopilot` test command.
+- `__jjPrepare.mapInfo().route` is longer than the course (2611 m of points on a 2184 m lap: detours are in it). The car's `progress.distanceM` is the course's. Do not index one by the other.
+- A recorder that hands rows over with `splice(0)` has no newest row for a moment afterwards: keep the last row beside the queue.
+- `JJ_CHROMIUM_GPU=1` with `lib/chromium.mjs`'s arguments does draw on the RTX on eris itself now (it names the NVIDIA Vulkan driver alone); ask `webglRenderer(browser)` and write the string down.
+- The phone's stick base is 124 px upright and 130 px sideways on every phone size tried, never the stylesheet's 150: read `offsetWidth`, do not assume.
+- eris's LAN sshd refuses after a few quick connections; `ERIS_HOST=eris-remote` goes round it. Send the script on stdin and run it in the same `ssh`.

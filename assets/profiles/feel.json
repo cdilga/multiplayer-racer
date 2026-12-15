@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "what": "Steering feel as data (br-654o.3, br-654o.3.2). `thumb`: the scripted first-time thumb `jj feel` drives every vehicle with; the phone stick's throw and response presets it goes through are the controller's own file, web/shared/src/stick.json. inputAgeMs is the touch-to-sim-tick age measured on the real WebRTC path (web/tests/journeys/fl17-latency.test.mjs on eris, host and phone pages in one Chromium, loopback: p50 7 ms, p99 under 45 ms; a phone's digitiser and Wi-Fi are on top and not measured), taken at its p99. `targets`: what `jj feel --check` holds every roster vehicle to (crates/jj-tools/tests/feel_cli.rs). `from` names the arcade game each is taken from and what about it is matched; no number is copied from another game, every band is what was measured here (docs/evidence/br-654o.3/before, docs/evidence/br-654o.3.2). Not yet targets, because the game misses them today: a bike into a rail at 20 degrees, a bike landing with the throttle pinned, a car thrown sideways with no hands on the sticks (docs/evidence/br-654o.3/README.md).",
+  "what": "Steering feel as data (br-654o.3, br-654o.3.2). `thumb`: the scripted first-time thumb `jj feel` drives every vehicle with; the phone stick's throw and response presets it goes through are the controller's own file, web/shared/src/stick.json. basePx is the stick base a phone held sideways really gets (130 CSS px at 915x412 and 667x375, 124 upright at 412x915 and 375x667, measured on the controller page: docs/evidence/br-654o.3.2.1), so the thumb's travel is 54.6 px. inputAgeMs is the touch-to-sim-tick age measured on the real WebRTC path (web/tests/journeys/fl17-latency.test.mjs in the CI GPU job on eris, host and phone pages in one Chromium, loopback, run 30671: p50 7.3 ms, p99 35.8 ms of 302 touches; a phone's digitiser and Wi-Fi are on top and not measured), taken at its p99. `targets`: what `jj feel --check` holds every roster vehicle to (crates/jj-tools/tests/feel_cli.rs). `from` names the arcade game each is taken from and what about it is matched; no number is copied from another game, every band is what was measured here (docs/evidence/br-654o.3/before, docs/evidence/br-654o.3.2). Not yet targets, because the game misses them today: a bike into a rail at 20 degrees, a bike landing with the throttle pinned, a car thrown sideways with no hands on the sticks (docs/evidence/br-654o.3/README.md).",
   "thumb": {
-    "basePx": 150,
+    "basePx": 130,
     "preset": "gentle",
     "reactionMs": 200,
     "handMs": 90,
@@ -15,7 +15,7 @@
     "liftDeg": 14.0,
     "backOnDeg": 7.0,
     "swingDeg": 4.0,
-    "inputAgeMs": 45,
+    "inputAgeMs": 36,
     "bendRadiusM": 60.0,
     "seeds": 6
   },

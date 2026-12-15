@@ -72,11 +72,37 @@ on such a track can be cut off by the clock (br-654o.2.9.1). The race length is
 about 3 minutes to the first finish on every track length (150 to 227 s measured); the laps per track length are
 unchanged.
 
-## Steering and feel (br-654o.3, br-654o.3.2)
+## Steering and feel (br-654o.3, br-654o.3.2, br-654o.3.2.1)
 
-**In the build from commit 95b1ddef (15 Dec) and every later one**; the newest preview at the top of
-https://jammers-index.dilger.dev/ is the one to play. Measured in the native sim (`jj feel`, every vehicle); **not yet
-driven in a browser, on a phone or by a person** (br-654o.3.2.1). Numbers: `docs/evidence/br-654o.3.2/README.md`.
+**Play it on https://jammers-preview.dilger.dev/p/v02-a22455b0/** (15 Dec; every later preview at the top of
+https://jammers-index.dilger.dev/ carries it too). On that published page a scripted touch on the phone's steer stick
+gives exactly the new response, and the car turns 29 deg/s at half a thumb flat out and 75 at the rim.
+
+Three steps on the couch:
+1. TV: open the preview, Host a game. Phone: scan the code, join, pick the Cruz Missile, hold the phone sideways, Ready.
+2. On the first long straight hold the left stick forward and roll the right thumb slowly from the middle to the edge:
+   the car should turn harder all the way out. Then wiggle the thumb a little round the middle: it should stay calm.
+3. At the first proper bend, slow down first (let the left stick go, or pull it back), then steer. Then try the same
+   bend flat out and see section "what it does not fix" below.
+
+Now driven through the real phone page and the real host in a browser on eris (a scripted touch in desktop Chromium on
+the RTX, not a phone and not a person): `docs/evidence/br-654o.3.2.1/README.md`, stills in its `self-review.md`.
+
+**What the real pages showed.**
+- The phone's stick does what the shared data says, pixel for pixel, and the sim gets it 7 ms later at the median
+  (36 ms at worst 1 in 100; same machine, no Wi-Fi in that number).
+- The stick's whole travel is 55 px with the phone sideways (52 upright), about 9 mm. The top half of the turn is the
+  last 22 px. Reachable; coarse.
+- At the pace the bots race, no bend on four generated tracks needed more than half the thumb (a hairpin: 69 %). Every
+  bend is taken below 32 m/s, where half a thumb turns as hard as before or harder. So the flat-out cost in the table
+  below is real but does not land on a bend at race pace, and nothing was changed for it.
+- **What it does not fix:** a first-timer who arrives at a real fast bend flat out and only lifts still meets the
+  outside rail, in the Cruz and the Postie. Before the change the same thumb left the road before the bend; now it
+  gets to the bend and runs about 9 m wide. The thumb was already at the edge of the stick: it is speed, not the
+  stick. Whether that should be answered by the car's turn at speed, by the track, or by teaching the brake is yours
+  to feel (br-654o.3.2.1.1).
+- Throwing a slide and catching it worked the same before and after with a firm thumb. The difference is for the
+  hesitant thumb: 31 degrees sideways and 8 wobbles before, 3 and 3 after, on open ground.
 
 | What changed | How to try it |
 |---|---|
