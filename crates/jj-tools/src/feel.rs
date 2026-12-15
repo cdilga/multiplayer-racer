@@ -1134,7 +1134,10 @@ pub fn command(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let data: Value = match serde_json::from_str(FEEL_JSON) {
+    // The checkout's copy of the data when there is one (so a tuning edit needs no rebuild), else the built-in one.
+    let on_disk =
+        root().and_then(|r| std::fs::read_to_string(r.join("assets/profiles/feel.json")).ok());
+    let data: Value = match serde_json::from_str(on_disk.as_deref().unwrap_or(FEEL_JSON)) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("assets/profiles/feel.json: {e}");

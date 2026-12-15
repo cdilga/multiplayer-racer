@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "what": "Steering feel as data (br-654o.3). `thumb`: the phone stick's throw and response presets (web/controller reads them from here) and the scripted first-time thumb `jj feel` drives every vehicle with. `targets`: what `jj feel --check` holds every roster vehicle to, each with the arcade game it is taken from; a number from another game is a reference, the band is what was measured here.",
+  "what": "Steering feel as data (br-654o.3). `thumb`: the phone stick's throw and response presets as the controller has them today (web/controller/src/app/prefs-data.ts and sticks.ts still hold their own copies) and the scripted first-time thumb `jj feel` drives every vehicle with; inputAgeMs is an assumption until it is measured on the real WebRTC path. `targets`: what `jj feel --check` holds every roster vehicle to. `from` names the arcade game each is taken from and what about it is matched; no number is copied from another game, every band is what was measured here on 2026-12-15 (docs/evidence/br-654o.3/before). Not yet targets, because the game misses them today: half the stick giving half the turn at speed, the first-time thumb's 90-degree bend, a bike into a rail at 20 degrees, a bike landing with the throttle pinned, a car thrown sideways with no hands on the sticks (docs/evidence/br-654o.3/README.md).",
   "thumb": {
     "basePx": 150,
     "throwShare": 0.42,
@@ -24,5 +24,32 @@
     "bendRadiusM": 60.0,
     "seeds": 6
   },
-  "targets": []
+  "targets": [
+    { "metric": "launch.to20S", "max": 2.5, "from": "Mario Kart 8: a kart is at racing pace a couple of seconds after GO" },
+    { "metric": "turn.20.t90S", "max": 0.25, "from": "Rocket League: the car answers the stick inside a quarter of a second at any speed" },
+    { "metric": "turn.top.t90S", "max": 0.25, "from": "Rocket League: the car answers the stick inside a quarter of a second at any speed" },
+    { "metric": "turn.boost.t90S", "max": 0.25, "from": "Rocket League: the car answers the stick inside a quarter of a second at any speed" },
+    { "metric": "turn.20.yawDegS", "min": 80, "from": "Mario Kart 8: at corner speed full stick turns a right angle in about a second" },
+    { "metric": "turn.top.radiusM", "max": 55, "from": "br-pz5a.1's band (owner 2026-12-05: no push at top speed); Burnout 3: flat out still turns" },
+    { "metric": "turn.boost.radiusM", "max": 72, "from": "br-pz5a.1's band; Burnout 3: boosting still turns" },
+    { "metric": "slide.entryS", "max": 0.5, "from": "Mario Kart 8: the drift starts as you ask for it, no wind-up" },
+    { "metric": "slide.peakSlipDeg", "min": 20, "max": 40, "from": "OutRun 2: the tail goes out far enough to see and never past where it comes back" },
+    { "metric": "slide.exitS", "max": 0.6, "from": "Mario Kart 8: letting go of the drift straightens the kart at once" },
+    { "metric": "slide.catchOvershootDeg", "max": 5, "from": "OutRun 2: countersteering ends the drift, it never flicks the other way" },
+    { "metric": "spin.drivingAgainS", "max": 1.5, "from": "the one-hit fixtures (scenarios/items/one-hit-*.json): driving again 1.5 s after a weapon hit; Mario Kart 8: a shell costs a moment, not the race" },
+    { "metric": "spin.backAt18MpsS", "max": 3.0, "from": "the one-hit fixtures: 18 m/s or more 3 s after a weapon hit" },
+    { "metric": "spin.minUpY", "min": 0.7, "from": "the one-hit fixtures: a weapon's spin never rolls the car" },
+    { "metric": "brush.rail10.keptAt1S", "min": 0.8, "from": "Burnout 3: a glancing rail scrapes and keeps the speed" },
+    { "metric": "brush.wall10.keptAt1S", "min": 0.8, "from": "Burnout 3: a glancing wall scrapes and keeps the speed" },
+    { "metric": "brush.wall20.lowestShare", "min": 0.8, "from": "Burnout 3: a glancing wall scrapes and keeps the speed" },
+    { "metric": "brush.wall45.lowestShare", "min": 0.5, "from": "Mario Kart 8: even a square hit on a wall never stops the kart dead" },
+    { "metric": "stuck.freeS", "max": 3.0, "from": "Rocket League: a car nosed into a wall drives away on throttle and steer alone" },
+    { "metric": "flip.drivingS", "max": 5.5, "from": "Mario Kart 8's put-back (about 3 s, a reference): cars take 4 to 5 s here today, to be cut" },
+    { "metric": "landing.pinned.settleS", "max": 0.5, "from": "Trackmania: a flat landing is driving again within half a second" },
+    { "metric": "landing.pinned.bounces", "max": 1, "from": "Trackmania: a flat landing sticks" },
+    { "metric": "landing.pinned.keptAt1S", "min": 0.9, "from": "Trackmania: a flat landing keeps its speed" },
+    { "metric": "landing.neutral.minUpY", "min": 0.9, "from": "Trackmania: a flat landing off the throttle stays upright" },
+    { "metric": "thumb.straight.offMaxM", "max": 1.0, "from": "Mario Kart Tour: a first-time thumb holds a straight without thinking about it" },
+    { "metric": "thumb.straight.swings", "max": 0, "from": "Mario Kart Tour: a first-time thumb holds a straight without weaving" }
+  ]
 }

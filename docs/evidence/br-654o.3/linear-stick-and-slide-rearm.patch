@@ -1,0 +1,286 @@
+diff --git a/assets/profiles/au-hawk.json b/assets/profiles/au-hawk.json
+index 50e99600..ae4030c4 100644
+--- a/assets/profiles/au-hawk.json
++++ b/assets/profiles/au-hawk.json
+@@ -5334,7 +5334,8 @@
+       "roll_damping": 8.0,
+       "pivot_mps": 3.0,
+       "bank_normal_y": 0.9,
+-      "downforce_mps": 130.0
++      "downforce_mps": 130.0,
++      "entry_rearm_s": 1.0
+     }
+   }
+ }
+diff --git a/assets/profiles/cruz-missile.json b/assets/profiles/cruz-missile.json
+index 5357c1d1..d614cf3f 100644
+--- a/assets/profiles/cruz-missile.json
++++ b/assets/profiles/cruz-missile.json
+@@ -2604,7 +2604,8 @@
+       "roll_damping": 8.0,
+       "pivot_mps": 3.0,
+       "bank_normal_y": 0.9,
+-      "downforce_mps": 70.0
++      "downforce_mps": 70.0,
++      "entry_rearm_s": 1.0
+     }
+   }
+ }
+diff --git a/assets/profiles/hawk-dash.json b/assets/profiles/hawk-dash.json
+index 7a565979..d4efb462 100644
+--- a/assets/profiles/hawk-dash.json
++++ b/assets/profiles/hawk-dash.json
+@@ -3524,7 +3524,8 @@
+       "roll_damping": 8.0,
+       "pivot_mps": 3.0,
+       "bank_normal_y": 0.9,
+-      "downforce_mps": 70.0
++      "downforce_mps": 70.0,
++      "entry_rearm_s": 1.0
+     }
+   }
+ }
+diff --git a/assets/profiles/lion-president.json b/assets/profiles/lion-president.json
+index d9b720e5..2fbec980 100644
+--- a/assets/profiles/lion-president.json
++++ b/assets/profiles/lion-president.json
+@@ -3049,7 +3049,8 @@
+       "roll_damping": 8.0,
+       "pivot_mps": 3.0,
+       "bank_normal_y": 0.9,
+-      "downforce_mps": 70.0
++      "downforce_mps": 70.0,
++      "entry_rearm_s": 1.0
+     }
+   }
+ }
+diff --git a/assets/profiles/pig-catcher.json b/assets/profiles/pig-catcher.json
+index 847524a6..4a7aae3b 100644
+--- a/assets/profiles/pig-catcher.json
++++ b/assets/profiles/pig-catcher.json
+@@ -3146,7 +3146,8 @@
+       "pivot_mps": 3.0,
+       "bank_normal_y": 0.9,
+       "downforce_mps": 65.0,
+-      "level_frame": true
++      "level_frame": true,
++      "entry_rearm_s": 1.0
+     }
+   }
+ }
+diff --git a/assets/profiles/postie-bike.json b/assets/profiles/postie-bike.json
+index c33bdebf..198d0463 100644
+--- a/assets/profiles/postie-bike.json
++++ b/assets/profiles/postie-bike.json
+@@ -2351,7 +2351,8 @@
+       "pivot_mps": 3.0,
+       "bank_normal_y": 0.9,
+       "downforce_mps": 65.0,
+-      "level_frame": true
++      "level_frame": true,
++      "entry_rearm_s": 1.0
+     }
+   }
+ }
+diff --git a/assets/profiles/tradie-ute.json b/assets/profiles/tradie-ute.json
+index 732df5dd..42b1ff55 100644
+--- a/assets/profiles/tradie-ute.json
++++ b/assets/profiles/tradie-ute.json
+@@ -2759,7 +2759,8 @@
+       "roll_damping": 30.0,
+       "pivot_mps": 3.0,
+       "bank_normal_y": 0.9,
+-      "downforce_mps": 55.0
++      "downforce_mps": 55.0,
++      "entry_rearm_s": 1.0
+     }
+   }
+ }
+diff --git a/crates/jj-sim/src/profile.rs b/crates/jj-sim/src/profile.rs
+index fa9c9ea2..a85558fe 100644
+--- a/crates/jj-sim/src/profile.rs
++++ b/crates/jj-sim/src/profile.rs
+@@ -518,8 +518,22 @@ impl VehicleProfile {
+         }
+     }
+ 
++    /// The wheel angle full stick uses at `speed` m/s: the lock eased with speed, and for an arcade car no more than
++    /// its turn there allows (`Arcade::usable_lock`, on full grip). The stick is a share of it, so the autopilot and
++    /// the assists, which turn a curvature into a stick through this lock, get the turn they ask for.
+     pub fn steer_lock(&self, speed: f32) -> f32 {
+-        self.tuning.max_steer_rad / (1.0 + speed.abs() / self.tuning.steer_falloff_mps)
++        let t = &self.tuning;
++        match &t.arcade {
++            Some(a) => a.usable_lock(
++                speed,
++                speed.abs(),
++                t.max_steer_rad,
++                t.steer_falloff_mps,
++                self.wheelbase(),
++                1.0,
++            ),
++            None => t.max_steer_rad / (1.0 + speed.abs() / t.steer_falloff_mps),
++        }
+     }
+ 
+     /// The grip multiplier for a surface.
+diff --git a/crates/jj-sim/src/sim.rs b/crates/jj-sim/src/sim.rs
+index c01f58be..eb7791a7 100644
+--- a/crates/jj-sim/src/sim.rs
++++ b/crates/jj-sim/src/sim.rs
+@@ -4454,6 +4454,7 @@ impl Sim {
+                 h.update(f.to_bits().to_le_bytes());
+             }
+             h.update(arc.since_low.to_le_bytes());
++            h.update(arc.since_catch.to_le_bytes());
+             h.update(c.action.wheelie_ready.to_le_bytes());
+             h.update([u8::from(c.action.false_start)]);
+             for (r, n) in c.action.utility_ready.iter().zip(c.action.utility_fired) {
+diff --git a/crates/jj-sim/src/vehicle/arcade.rs b/crates/jj-sim/src/vehicle/arcade.rs
+index a0b73a9f..71203cf7 100644
+--- a/crates/jj-sim/src/vehicle/arcade.rs
++++ b/crates/jj-sim/src/vehicle/arcade.rs
+@@ -91,6 +91,9 @@ pub struct Arcade {
+     pub entry_angle_deg: f32,
+     /// How fast the yaw closes on the entry slide's drift angle, per s (`slide_hold_per_s` for the other slides).
+     pub entry_hold_per_s: f32,
++    /// After a slide is caught (steered against), no corner-entry slide starts for this long, s (br-654o.3).
++    #[serde(default)]
++    pub entry_rearm_s: f32,
+     /// Roll-rate damping while on the wheels, per s (0 none).
+     pub roll_damping: f32,
+     /// Below this speed (m/s) the stick's turn is asked as if the car rolled at `pivot_mps` × the drive it's given
+@@ -126,6 +129,8 @@ pub struct ArcadeState {
+     pub since_low: u32,
+     /// Ticks since the throttle was last at `entry_lift_from` or more (saturating).
+     pub since_high: u32,
++    /// Ticks since a slide was last being caught (saturating).
++    pub since_catch: u32,
+     /// The slide in progress is a corner-entry slide (its own grip and angle).
+     pub entry: bool,
+     /// The drift angle (deg, + nose left of travel) and the yaw rate asked, last tick: observations for probes.
+@@ -141,6 +146,7 @@ impl Default for ArcadeState {
+             load_shift: 0.0,
+             since_low: u32::MAX,
+             since_high: u32::MAX,
++            since_catch: u32::MAX,
+             entry: false,
+             angle_deg: 0.0,
+             yaw_ask_deg_s: 0.0,
+@@ -203,17 +209,42 @@ impl Arcade {
+         wheelbase: f32,
+         grip: f32,
+     ) -> f32 {
++        // The stick is a share of the lock the car can use at this speed (br-654o.3): half the stick is about half the
++        // turn at any speed. Before, it was a share of the eased lock and the turn was clipped, so at top speed 40 % of
++        // the stick already gave the whole turn and the rest of its travel did nothing.
+         let s = steer.abs().min(1.0);
+-        let lock = max_steer / (1.0 + forward.abs() / falloff.max(1.0));
+-        let kinematic = forward.abs() * libm::tanf(s * lock) / wheelbase.max(0.5);
+-        let lateral = self.turn_accel(speed) * grip / speed.max(1.0);
+-        let cap = self.yaw_max_deg_s.to_radians();
++        let lock = self.usable_lock(forward, speed, max_steer, falloff, wheelbase, grip);
+         // Loose ground turns less, but a car on the verge can still steer back: the ask scales with √grip (the lateral
+-        // cap and the line-holding take the whole multiplier).
+-        let rate = kinematic.min(lateral).min(cap) * libm::sqrtf(grip.clamp(0.0, 1.0));
++        // limit and the line-holding take the whole multiplier).
++        let rate = forward.abs() * libm::tanf(s * lock) / wheelbase.max(0.5)
++            * libm::sqrtf(grip.clamp(0.0, 1.0));
+         rate * steer.signum() * if forward < 0.0 { -1.0 } else { 1.0 }
+     }
+ 
++    /// The wheel angle (rad) full stick uses at `forward` m/s along the nose and `speed` m/s over the ground: the lock
++    /// easing off as `max_steer / (1 + v / falloff)`, or less where the arcade turn is the limit (`turn_g` with its
++    /// downforce on a ground grip multiplier `grip`, never more than `yaw_max_deg_s`).
++    pub fn usable_lock(
++        &self,
++        forward: f32,
++        speed: f32,
++        max_steer: f32,
++        falloff: f32,
++        wheelbase: f32,
++        grip: f32,
++    ) -> f32 {
++        let f = forward.abs();
++        let lock = max_steer / (1.0 + f / falloff.max(1.0));
++        let wb = wheelbase.max(0.5);
++        let limit =
++            (self.turn_accel(speed) * grip / speed.max(1.0)).min(self.yaw_max_deg_s.to_radians());
++        if f * libm::tanf(lock) / wb <= limit {
++            lock
++        } else {
++            libm::atanf(limit * wb / f)
++        }
++    }
++
+     /// The load shift's yaw-ask gain: `shift` +1 braking, 0 coasting, −1 full power.
+     pub fn shift_gain(&self, shift: f32) -> f32 {
+         1.0 + self.lift_tuck * shift.max(0.0) - self.power_push * (-shift).max(0.0)
+@@ -240,10 +271,23 @@ impl Arcade {
+         }
+         let lifted = c.throttle < self.entry_lift_to
+             && st.since_high <= libm::ceilf(self.entry_window_s / dt) as u32;
++        // Steering against the slide (past a few degrees of it) catches it: grip comes back twice as fast and a power
++        // slide no longer holds.
++        let catching = c.steer * st.angle_deg < 0.0 && st.angle_deg.abs() > 3.0;
++        // A catch is a catch (br-654o.3): the brake or lift that started the slide, still held with the stick thrown the
++        // other way, doesn't start the next one, now or for `entry_rearm_s` after. Before, a braking thumb that
++        // countersteered past 60 % of the stick swapped ends on every reversal (a tank-slapper).
++        if catching && st.slide > 0.0 {
++            st.since_catch = 0;
++        } else {
++            st.since_catch = st.since_catch.saturating_add(1);
++        }
+         let entering = self.entry_slide > 0.0
+             && (lifted || c.brake >= self.entry_brake)
+             && c.steer.abs() >= self.entry_steer
+-            && speed >= self.entry_min_mps;
++            && speed >= self.entry_min_mps
++            && !catching
++            && st.since_catch > libm::ceilf(self.entry_rearm_s / dt) as u32;
+         if punch {
+             st.entry = false;
+             st.slide = st.slide.max(self.punch_slide);
+@@ -251,9 +295,6 @@ impl Arcade {
+             st.entry = true;
+             st.slide = st.slide.max(self.entry_slide);
+         }
+-        // Steering against the slide (past a few degrees of it) catches it: grip comes back twice as fast and a power
+-        // slide no longer holds.
+-        let catching = c.steer * st.angle_deg < 0.0 && st.angle_deg.abs() > 3.0;
+         let held = self.punch_slide > 0.0
+             && c.throttle >= self.slide_hold_throttle
+             && c.steer.abs() >= 0.2
+@@ -482,11 +523,14 @@ mod tests {
+         assert!((crawl - 2.0 * libm::tanf(lock) / 2.6).abs() < 1e-5);
+         // Full stick at speed is the arcade turn (turn_g with its downforce), whatever the eased lock would say.
+         let fast = a.grip_yaw(1.0, 30.0, 30.0, 0.55, 25.0, 2.6, 1.0);
+-        assert!((fast - a.turn_accel(30.0) / 30.0).abs() < 1e-5, "{fast}");
+-        // A small stick at speed is a small, progressive turn: the eased lock's kinematic curvature.
++        assert!((fast - a.turn_accel(30.0) / 30.0).abs() < 1e-4, "{fast}");
++        // The stick is a share of the turn at any speed: a tenth of it a tenth, half of it half (at 50 m/s half the stick
++        // used to be the whole turn).
+         let small = a.grip_yaw(0.1, 30.0, 30.0, 0.55, 25.0, 2.6, 1.0);
+-        let lock30 = 0.55 / (1.0 + 30.0 / 25.0);
+-        assert!((small - 30.0 * libm::tanf(0.1 * lock30) / 2.6).abs() < 1e-5 && small < fast / 2.0);
++        assert!((0.09..0.11).contains(&(small / fast)), "{small} of {fast}");
++        let half = a.grip_yaw(0.5, 50.0, 50.0, 0.55, 25.0, 2.6, 1.0);
++        let full = a.grip_yaw(1.0, 50.0, 50.0, 0.55, 25.0, 2.6, 1.0);
++        assert!((0.45..0.55).contains(&(half / full)), "{half} of {full}");
+         // Reverse flips it.
+         assert!(a.grip_yaw(1.0, -3.0, 3.0, 0.55, 25.0, 2.6, 1.0) < 0.0);
+     }
+@@ -497,11 +541,11 @@ mod tests {
+         a.yaw_max_deg_s = 1000.0;
+         a.downforce_mps = 0.0;
+         let flat = a.grip_yaw(1.0, 60.0, 60.0, 0.55, 24.0, 2.6, 1.0);
+-        assert!((flat - a.turn_g * G / 60.0).abs() < 1e-5);
++        assert!((flat - a.turn_g * G / 60.0).abs() < 1e-4);
+         // At the downforce speed the turn has doubled; at a crawl it hardly changes.
+         a.downforce_mps = 60.0;
+         let fast = a.grip_yaw(1.0, 60.0, 60.0, 0.55, 24.0, 2.6, 1.0);
+-        assert!((fast - 2.0 * flat).abs() < 1e-5, "{fast} vs {flat}");
++        assert!((fast - 2.0 * flat).abs() < 1e-4, "{fast} vs {flat}");
+         assert!((a.aero(6.0) - 1.01).abs() < 1e-5);
+         // The radius at speed: v² / (turn_g g (1 + (v/vd)²)), so it grows far slower than v².
+         let r = |v: f32| v * v / a.turn_accel(v);

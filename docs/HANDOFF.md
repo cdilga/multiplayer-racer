@@ -1,59 +1,60 @@
-# Handoff: weapon spin-outs are not takedowns (br-654o.1.3), OliveHarbor, 2026-12-15
+# Handoff: steering and feel, first session (br-654o.3), GreenPine, 2026-12-15
 
-Branch `main`. One task, one worker session. Tables, the live room and stills: `docs/evidence/br-654o.1.3/README.md`.
-CI causes: `docs/learnings/ci.md`, last section. The trap: `docs/learnings/sim.md`, last section.
+Branch `main`. One task, one worker session. Everything measured is in `docs/evidence/br-654o.3/README.md`.
+**No handling changed: the game steers as it did at 073db8f5.** The session ran out of context budget before the
+handling change could be examined, so it is a patch, not a commit.
 
-## What was wrong and what changed
+## What landed
 
-- A weapon's hit is in the damage log as an episode from its thrower's car, so the takedown ledger read the spin after
-  it as a ram's: 26 takedowns a race in an 8-car bot pack before the balance change (15 of them weapon spins), 51 with
-  it. A car running into a spun-out car was paid for the rest of the scripted turn as well.
-- `EpisodeRecord.weapon` (`crates/jj-sim/src/damage/mod.rs`, set by `Sim::weapon_hit`): the ledger
-  (`crates/jj-sim/src/takedown.rs`) opens no spin for it. `Sim::step_takedowns` passes no heading for a spun-out car.
-  A weapon hit that wrecks the car (a wheel, or a flip or off-course within 10 s) is still its thrower's takedown.
-- `assets/profiles/takedown.json` `what` says so. `jj balance` reports takedowns a race by how and after what, and
-  the boost they paid.
+- `jj feel [--vehicles a,b] [--out dir] [--print] [--check]` (`crates/jj-tools/src/feel.rs`): the feel table for every
+  roster vehicle in about 2 s. Turn-in, yaw and radius at 10, 20, 30 m/s, top and boost, how much of the turn each
+  part of the stick gives, the lift-off slide, a weapon's spin (the one-hit fixtures' set-up), sideways, rail and wall
+  brushes, nose-on, roof, a 1.5 s jump, and a scripted noisy first-time thumb through the phone's curve and the
+  host's steer profile. It reads `assets/profiles/feel.json` from the checkout, so a tuning edit needs no rebuild.
+- `assets/profiles/feel.json`: the thumb's numbers and 26 targets with their references. All hold today.
+- `crates/jj-tools/tests/feel_cli.rs`: `jj feel --check` in CI, a row per roster vehicle.
+- `docs/evidence/br-654o.3/before/`: the table at 073db8f5's handling (AC1's "before").
 
 ## How it was checked
 
-- Takedowns a race, same 20 tracks and seeds, 8 cars: 25.7 (04b53540), 50.9 (b4b5039e), **10.5** now; 12 cars: 48.1,
-  95.3, **24.6**. The older two were built in scratch clones on eris with only this bead's `balance.rs` copied in.
-- `crates/jj-sim/tests/takedown.rs`: a magpie's spin-out pays nothing, a magpie that takes a wheel pays, a ram pays
-  (existing). Both new tests fail against b4b5039e's sim.
-- `cargo test --release` through RCH, green: jj-sim, jj-fixture, jj-session, jj-contracts, jj-tools, jj-wasm-host with
-  and without `testing`; clippy on jj-sim, jj-tools, jj-wasm-host. Nothing re-blessed.
-- `jj balance --bank` exits 0. `--check` exits 1 on the same three rows as before (br-654o.1.1.1): the pack rows are
-  the same numbers as BeigeEagle's after table, because bots never spend boost.
-- A live room on eris at cfee7a3a (fresh WASM, SwiftShader): 19 and 24 takedowns a race (80 and 79 before), 0 page
-  errors; a weapon hit calls "SWOOPED #3!" and no takedown.
+- eris, release, through RCH: `cargo clippy -p jj-tools --all-targets -- -D warnings` clean; `cargo test -p jj-tools
+  --test feel_cli --test sim_cli` green at this tree. The workspace matrix, WASM and the browser lanes were not run.
 
-## What is left
+## The patch (`docs/evidence/br-654o.3/linear-stick-and-slide-rearm.patch`, applies to 3face2f7)
 
-- **Boost from takedowns was not measured**: bots never spend boost, so the report's "boost paid" is 0 at all three
-  commits. It needs a person or a bot that boosts.
-- **br-654o.1.3.1 (P2, owner's call)**: a landed weapon hit gives its thrower feedback only (toast, buzz, TV call,
-  "Most hits"); a part-meter of boost per hit is proposed, not built.
-- **br-42ht (P1)**: G07's `performance-stall` at a round's start (CI 30554). Read from the code: the worker's clock is
-  not restarted after `reset_world`, so a world build over 0.5 s reads as a stall. Not reproduced, not fixed.
-- **br-jzwi (P1)**: gpu.yml red since 2026-12-14 on r11-overview (camera acceleration 619 m/s2) and lap-lines'
-  missed-gate text; br-fahy is the third (no fork on seed 2). None from the balance commits.
-- **br-o8wh (P2)**: bank seed 27 needs one put-back in the release bot playtest; fails at fac942d5 already, so older
-  than the put-back change and the balance change. First failing commit not found.
-- br-654o.1.1.1 (the three pack rows) is untouched.
-- The TV tile showed a place call over a takedown call (`live-takedown-tile.jpg`): two calls at once, no bead filed.
-- 18 ram spins in one live race is more than the 12-car bot packs show (7 a race); not traced hit by hit.
-- Not run: the workspace matrix, WASM parity, WebKit, a GPU host, a person.
+- The stick is a share of the lock the car can use at that speed (`Arcade::usable_lock`; `VehicleProfile::steer_lock`
+  returns it, so bots and assists invert it). Today 35 to 50 % of the stick gives 90 % of the turn at top speed.
+- A caught slide does not restart under a held brake or lift, nor for `entry_rearm_s` (1.0 s) after.
+- Measured: half stick = 0.49-0.50 of the turn at every speed; full-stick numbers unchanged; the thumb's straight-line
+  wander halves. The thumb's 90-degree bend is still not fixed (5-8 swings; Postie 0 of 6 through).
+- **Four fixtures moved under it, none examined** (jj-sim, jj-tools, jj-fixture, jj-session; 56 results ok): assist.rs
+  over-driven corner (raw Cruz no longer spins off), bikes_laps.rs (Postie 1.052 of the median on canyon-leap), feel
+  bank `surface-corner` and `boost-line`. Not run: procgen bank laps, jj-wasm-host, `jj finish`, `jj balance --bank`.
+- Caution: with a linear stick a half-thumb at top speed turns about half as hard as today.
+
+## What is left (all of br-654o.3 but AC1's command)
+
+- **br-654o.3.2 (P0)**: land the patch after examining the four fixtures, tune to targets, the thumb's bend, the
+  phone's throw and presets read from `feel.json` (sticks.ts and prefs-data.ts still hold their own copies), input
+  age on the real WebRTC path (the thumb assumes 50 ms), drive it on eris, captures, self-review, preview.
+- **br-654o.3.3 (P1)**: Postie into a rail at 20 degrees stops dead; bikes land 40-59 degrees off line on the
+  throttle; a sideways car with no hands scrubs to a stop; cars take 4-5 s from roof to driving.
+- **br-654o.3.4 (P1)**: camera, sound and haptics for boost, slide, landing and being hit. Not started.
+- br-pz5a.1 and br-pz5a.2 are still open; br-654o.3.1 (cliff camera) untouched.
+
+## Traps met
+
+- The shell guard refuses a Python heredoc that carries Rust text, and any redirect to a `$VAR` path: use Edit/Write
+  and literal paths. `ssh eris` was refused on the LAN part-way through; `ssh eris-remote` worked.
+- A sweep without rebuilding: run the built `jj feel` from a scratch root holding jq-edited copies of
+  `web/shared/src/roster.json` and `assets/profiles/`.
 
 ## State
 
-- Commits: cfee7a3a (the fix, pushed), then the evidence and handoff commit pushed by `close.sh`. br-654o.1.3 handed
-  off `batch_pending`. **CI run 30593 on cfee7a3a is green** (18 of 18; preview v02-cfee7a3a published, smoke ok);
-  gpu.yml 30595 on it is red on the three older failures (br-fahy, br-jzwi). The evidence commit's run had no verdict.
-- CI before this work: 30569 (b4b5039e) and 30579 (ef16e46b) green, so br-654o.1.1's handoff can be finalised by the
-  manager. `pickup.py --claim` gave no repair bead.
-- eris, mine, not removed (the shell guard refuses a recursive delete over ssh): `~/Work/runs/oliveharbor` (3.6 GB:
-  `target` 3.5 GB, scratch clones `src-before` and `src-at`, six `out-*` report folders, logs, five small scripts) and
-  `~/Work/runs/oliveharbor-live` (24 MB: 411 stills, `captures.jsonl`, `events.jsonl`, logs). All deletable.
-- RCH's synced tree on eris holds this session's build; nothing of mine is running anywhere.
+- Commits: 3face2f7 (the tool and the before table), then this one (targets, CI test, evidence, patch, handoff, beads).
+- br-654o.3 is open and unassigned again, with a comment; nothing was closed, so `close.sh` was not run.
+- CI: run 30604 (073db8f5) finished green before this push; no repair bead. Identity GreenPine, no reservations.
+- eris, mine, not removed (the shell guard refuses a recursive delete over ssh): `~/Work/runs/greenpine` (small:
+  the `before` and `s1` tables, scratch roots `root-e1..e4` and `root-f1..f4`, `sweep.sh`). All deletable. RCH's synced
+  tree holds this session's build. Nothing of mine is running anywhere.
 - Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
-- Identity OliveHarbor; no file reservations taken.

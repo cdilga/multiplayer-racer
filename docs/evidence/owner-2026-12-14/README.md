@@ -71,3 +71,20 @@ Known gaps: a car can still lose 20 to 30 s at a gap jump before it is carried, 
 on such a track can be cut off by the clock (br-654o.2.9.1). The race length is
 about 3 minutes to the first finish on every track length (150 to 227 s measured); the laps per track length are
 unchanged.
+
+## Steering and feel (br-654o.3)
+
+**Nothing to try yet: the game steers as it did.** What exists is the measurement (`jj feel`, one command, every
+vehicle) and what it found, in `docs/evidence/br-654o.3/README.md`:
+
+- At top speed the first 35 to 50 % of the steer stick already gives the whole turn and the rest of its travel does
+  nothing (30 to 45 % under boost). That is why the car feels twitchy near the middle and has nothing more when you push.
+- A scripted first-time thumb that lifts into a 90-degree bend with a lot of stick tank-slaps: the lift-off slide
+  starts, the thumb reverses late, and it starts again the other way. Three of the seven vehicles never get through.
+- Bikes land a jump 40 to 59 degrees off their line if the throttle is held, and the Postie into a guard rail at
+  20 degrees spins round and stops.
+
+A change that makes the whole stick live at every speed is written and measured (half the stick gives half the turn,
+straight-line wander halves) but is not in any build: four tests moved under it and were not examined. It, the bend,
+the phone's stick as data and the input-age measurement are br-654o.3.2; the wall, rail, landing and roof gaps are
+br-654o.3.3; camera, sound and haptics are br-654o.3.4. Measured in the native sim only: no browser, phone or person.
