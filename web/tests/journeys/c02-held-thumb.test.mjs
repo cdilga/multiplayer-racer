@@ -97,41 +97,111 @@ const look = (phone) => phone.evaluate(() => {
     const base = z.querySelector('.base');
     return { x: r.x, y: r.y, w: r.width, h: r.height, base: base.offsetWidth, art: { base: mid(base), knob: mid(z.querySelector('.knob')) } };
   };
-  return { sticks: s.sticks, item: s.inventory.front, actions: s.stats.actions, roomPhase: s.roomPhase, drive: zone('.zone.drive'), action: zone('.zone.action') };
+  const chip = !!document.querySelector('[data-hud=item]:not([hidden])');
+  return { sticks: s.sticks, item: s.inventory.front, chip, actions: s.stats.actions, roomPhase: s.roomPhase, drive: zone('.zone.drive'), action: zone('.zone.action') };
 });
 
-/** What the sim applied to the phone's car on its newest tick. */
+/** What the sim applied to the phone's car on its newest tick, with what the host says of the room (paused, or in the
+ *  3 s countdown out of a pause: every source reads neutral then, whatever the thumbs do) and of the seat (taken by the
+ *  autopilot because it went quiet, and how long since it last moved a stick). */
 const applied = (host) => host.evaluate(async () => {
   const o = await window.__jjTest.observe();
   const seat = o.host.seats.find((s) => s.car !== null);
   const c = o.cars.find((x) => x.car === seat.car);
-  return { car: c.car, throttle: c.input.throttle, brake: c.input.brake, steer: c.input.steer, autopilot: !!c.autopilot, speed: c.speed };
+  return {
+    car: c.car, throttle: c.input.throttle, brake: c.input.brake, steer: c.input.steer, autopilot: !!c.autopilot, speed: c.speed,
+    tick: o.tick, paused: o.host.pauseMask !== 0 || o.host.countdownMs > 0, pauseMask: o.host.pauseMask,
+    seat: { taken: seat.inputDropped, idleForMs: seat.idleForMs, inputAgeMs: seat.inputAgeMs, menuOpen: seat.menuOpen },
+  };
 });
 
 const pilot = (host, car, on) => host.evaluate(([car, on]) => window.__jjTest.command({ cmd: 'autopilot', car, on }), [car, on]);
 
-/** Waits for the sim to apply input from the phone that `ok` accepts, then for it still to hold a moment later. With
- *  `car`, the host's autopilot has that car and lets go for the length of this check: it keeps the car on the road
- *  between checks. (Left to itself for the half minute this journey takes on SwiftShader, the car ended up at rest
- *  with no throttle applied to it while the thumb was at the rim, in 2 runs of 3.) */
-async function sim(host, ok, what, car = null) {
+/** The pauses this journey met, for its output: a slow host pauses its own room ("performance-stall", when the sim's
+ *  worker goes half a second without a turn) and counts 3 s back in. Nothing is read from the sim meanwhile. */
+const PAUSE_NAMES = { 1: 'manual', 2: 'host-hidden', 4: 'renderer-unavailable', 8: 'performance-stall', 16: 'fault' };
+const pauseNames = (mask) => Object.entries(PAUSE_NAMES).filter(([bit]) => mask & Number(bit)).map(([, n]) => n).join('+') || 'counting back in';
+const TICK_HZ = 120;
+
+/** The host still drives the car with the phone's last sample this long (`HOLD_MS`); after it the car gets nothing
+ *  whatever the thumbs do, and 2 s without a sample hands the car to the autopilot (`DROPOUT_MS`). */
+const HOLD_MS = 1000;
+
+/** Waits for the sim to apply input from the phone that `ok` accepts, then for it still to hold a moment later. Only what
+ *  the sim applies from the phone while the room runs is read:
+ *  - a paused room (and its count back in) is waited out and said in the test's output, and the check starts again once
+ *    it runs: a pause neutralises every source, so what was applied across one says nothing of the stick;
+ *  - a sample older than the host holds one (a phone page that got no turn for a second on a loaded machine) is not the
+ *    stick's word either: the next one is waited for;
+ *  - a car the host's own rules gave to the autopilot (nothing heard from the phone for 2 s, or no stick moved for
+ *    18 s) comes back when a stick is pushed. A check with a thumb at the rim is that push. A check with the thumbs at
+ *    rest cannot be: it passes `takeBack`, which pushes the left stick as the phone's banner asks and puts it home.
+ *  The 10 s allowed is time the room ran. With `car`, the journey's own autopilot has that car and lets go for the
+ *  length of this check: it keeps the car on the road between checks. */
+async function sim(host, t, ok, what, { car = null, takeBack = null } = {}) {
   if (car !== null) await pilot(host, car, false);
   try {
-    const mine = (a) => !a.autopilot && ok(a);
-    const t0 = Date.now();
-    let a = await applied(host);
-    while (!mine(a) && Date.now() - t0 < 10_000) {
-      await sleep(50);
+    const fresh = (a) => a.seat.inputAgeMs !== null && a.seat.inputAgeMs <= HOLD_MS;
+    const mine = (a) => !a.paused && !a.autopilot && fresh(a) && ok(a);
+    const say = (a) => JSON.stringify(a);
+    let a;
+    let ran = 0;
+    let at = Date.now();
+    let pausedFor = null;
+    let taken = 0;
+    /** One reading; `ran` counts the time the room ran between readings. Returns whether a pause was met since the last. */
+    const read = async () => {
+      const before = a;
       a = await applied(host);
+      const now = Date.now();
+      // Fewer than a third of the ticks the wall clock asked for: the room stood still in between (a pause that came
+      // and went between two readings, or a worker that got no turn, which the next reading will call a stall).
+      const stood = !!before && !before.paused && !a.paused && now - at >= 250 && (a.tick - before.tick) / TICK_HZ < (now - at) / 3000;
+      if (a.paused) pausedFor ??= { since: now, why: pauseNames(a.pauseMask) };
+      else {
+        if (pausedFor) t.diagnostic(`${what}: the room was paused (${pausedFor.why}) for ${((now - pausedFor.since) / 1000).toFixed(1)} s or more; waited it out`);
+        else if (stood) t.diagnostic(`${what}: the room stood still between two readings (${a.tick - before.tick} ticks in ${now - at} ms); read again`);
+        pausedFor = null;
+        if (!stood) ran += now - at;
+      }
+      at = now;
+      return a.paused || stood;
+    };
+    for (let again = 0; ; again++) {
+      const wall = Date.now();
+      await read();
+      while (!mine(a) && ran < 10_000 && Date.now() - wall < 90_000) {
+        if (!a.paused && a.autopilot && a.seat.taken && takeBack && taken < 4) {
+          taken++;
+          t.diagnostic(`${what}: the host had given the car to its autopilot (it last heard from the phone ${a.seat.inputAgeMs} ms before, no stick had moved for ${a.seat.idleForMs} ms); pushed the left stick to take it back`);
+          await takeBack();
+          at = Date.now();
+        } else await sleep(50);
+        await read();
+      }
+      assert.ok(mine(a), `${what}: the sim applied ${say(a)}`);
+      await sleep(300);
+      const met = await read();
+      if ((met || !fresh(a) || (a.autopilot && a.seat.taken && takeBack)) && again < 8) continue;
+      assert.ok(mine(a), `${what}, 0.3 s later: the sim applied ${say(a)}`);
+      return a;
     }
-    assert.ok(mine(a), `${what}: the sim applied ${JSON.stringify(a)}`);
-    await sleep(300);
-    a = await applied(host);
-    assert.ok(mine(a), `${what}, 0.3 s later: the sim applied ${JSON.stringify(a)}`);
-    return a;
   } finally {
     if (car !== null) await pilot(host, car, true);
   }
+}
+
+/** The host's rules gave the car to the autopilot: the left thumb goes to the rim until the host hands the car back,
+ *  then home again. The thumb never leaves the glass, so the stick still measures from where it landed. */
+async function takeBack(host, thumbs) {
+  await thumbs.slide(thumbs.full, 0);
+  for (const t0 = Date.now(); Date.now() - t0 < 30_000; ) {
+    const a = await applied(host);
+    if (!a.paused && !a.seat.taken) break;
+    await sleep(100);
+  }
+  await thumbs.slide(0, 0);
+  await thumbs.rest();
 }
 const nothing = (a) => a.throttle === 0 && a.brake === 0 && a.steer === 0;
 
@@ -139,7 +209,7 @@ const nothing = (a) => a.throttle === 0 && a.brake === 0 && a.steer === 0;
  *  drawn at rest under its thumb, base and knob (within 4 px: the zone's 2 px border sits between the touch and the art,
  *  2.8 px on the diagonal; before the fix the base was drawn 47 px below the thumb once the item chip was up, with its
  *  knob pushed most of the way to the rim). */
-async function atRest(host, phone, thumbs, what, car = null) {
+async function atRest(host, t, phone, thumbs, what, car = null) {
   const v = await look(phone);
   for (const [name, i] of [['drive', 0], ['action', 1]]) {
     const s = v.sticks[name];
@@ -149,13 +219,18 @@ async function atRest(host, phone, thumbs, what, car = null) {
       assert.ok(d <= 4, `${what}: the ${name} stick's ${part} is drawn ${d.toFixed(1)} px from its thumb (${JSON.stringify(v[name].art[part])}, thumb ${JSON.stringify(thumbs.home[i])})`);
     }
   }
-  await sim(host, nothing, what, car);
+  await sim(host, t, nothing, what, { car, takeBack: () => takeBack(host, thumbs) });
   return v;
 }
 
 async function heldThumb(t, w, h) {
   const tag = `${w}x${h}`;
-  const host = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  // The TV page is small and, once the race runs, stops drawing: this journey reads the sticks, not the picture. The
+  // phone's page and the host's share one browser here, and a software-drawn 1280x720 TV on a busy CI slot took a
+  // second and more a frame: the phone's samples then reached the sim over a second apart, so the car got nothing with
+  // the thumb at the rim (CI run 30860), and after two seconds the host gave the car to its autopilot (the same run,
+  // upright). A real phone is its own device (docs/learnings/ci.md, "Stale controller input on a loaded journey").
+  const host = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   await host.goto(`${server.origin}${BASE}host?room&test=live&seed=2&laps=9`);
   await wait(host, () => window.__jjNet?.code() && window.__jjRoom?.view()?.phase === 'Lobby', undefined, 90_000);
   const ctx = await browser.newContext({ hasTouch: true, isMobile: true, deviceScaleFactor: 2, viewport: { width: w, height: h } });
@@ -179,58 +254,87 @@ async function heldThumb(t, w, h) {
   const landedIn = await look(phone);
   const mid = (z) => ({ x: Math.round(z.x + z.w / 2), y: Math.round(z.y + z.h * 0.58) });
   await thumbs.land(mid(landedIn.drive), mid(landedIn.action));
+  // A throw past the rim, in px: what a thumb slides to give the whole stick.
+  const full = (thumbs.full = Math.ceil(landedIn.drive.base / 2) + 6);
   await wait(phone, () => window.__jjController.inspect().sticks.drive.touch && window.__jjController.inspect().sticks.action.touch);
   assert.notEqual((await look(phone)).roomPhase, 'Racing', 'the thumbs went down before GO');
+  // A slow host can pause its own room as the round starts (br-42ht: "performance-stall", then a 3 s count back in);
+  // the journey waits for a room that runs and says in its output what it saw on the way.
+  const startPauses = new Set();
   for (const t0 = Date.now(); ; ) {
-    if (await host.evaluate(() => window.__jjRoom.view().phase === 'Running')) break;
+    const now = await host.evaluate(async () => ({ running: window.__jjRoom.view().phase === 'Running', mask: (await window.__jjTest.status()).pauseMask }));
+    if (now.mask) startPauses.add(pauseNames(now.mask));
+    if (now.running) break;
     assert.ok(Date.now() - t0 < 120_000, 'the race never started');
     const skip = phone.locator('[data-act=skip-flyover]').first();
     if ((await skip.count()) && (await skip.isVisible())) await skip.click().catch(() => {});
     await sleep(50);
   }
-  await host.evaluate(async () => {
-    const deadline = performance.now() + 60_000;
+  const waited = await host.evaluate(async () => {
+    const t0 = performance.now();
+    const deadline = t0 + 60_000;
     let first = null;
+    let mask = 0;
     while (performance.now() < deadline) {
       const s = await window.__jjTest.status();
       first ??= s.tick;
-      if (s.pauseMask === 0 && s.countdownMs === 0 && s.tick > first && window.__jjRoom.view().phase === 'Running') return;
+      mask |= s.pauseMask;
+      if (s.pauseMask === 0 && s.countdownMs === 0 && s.tick > first && window.__jjRoom.view().phase === 'Running') return { mask, ms: performance.now() - t0 };
       await new Promise((r) => setTimeout(r, 50));
     }
     throw new Error(`the race never ran: ${JSON.stringify(await window.__jjTest.status())}`);
   });
+  await host.evaluate(() => window.__jjRender.hold());
+  if (waited.mask) startPauses.add(pauseNames(waited.mask));
+  if (startPauses.size) t.diagnostic(`${tag}: the room paused itself as the round started (${[...startPauses].join(', ')}); waited ${(waited.ms / 1000).toFixed(1)} s after GO for it to run`);
   await thumbs.rest();
-  const afterGo = await atRest(host, phone, thumbs, `${tag}: thumbs held through GO`);
+  const afterGo = await atRest(host, t, phone, thumbs, `${tag}: thumbs held through GO`);
   t.diagnostic(`${tag}: from Ready to GO the drive zone moved ${afterGo.drive.y - landedIn.drive.y} px down the glass under the held thumb`);
 
-  // (2) On the grid: the left thumb past the rim drives and the right one steers; back where they landed, nothing.
-  const full = Math.ceil(landedIn.drive.base / 2) + 6;
-  await thumbs.slide(full, 0);
-  await sim(host, (a) => a.throttle === 1 && a.brake === 0, `${tag}: the left thumb past the rim`);
-  await thumbs.slide(0, 0);
-  await atRest(host, phone, thumbs, `${tag}: the left thumb back where it landed`);
-  await thumbs.slide(0, full);
-  await sim(host, (a) => a.throttle === 0 && a.brake === 0 && Math.abs(a.steer) === 1, `${tag}: the right thumb past the rim`);
-  await thumbs.slide(0, 0);
-  await atRest(host, phone, thumbs, `${tag}: the right thumb back where it landed`);
-
-  // (3) The car picks up an item with both thumbs still down (the host's autopilot steers it to a box; the left thumb
-  // holds the throttle, as a player's does). The chip joins the strip above the sticks, and the zones give it room.
-  await thumbs.slide(full, 0);
+  // (2) The car gets an item with both thumbs still down and at rest, before it has left the grid. The chip joins the
+  // strip above the sticks, and the zones give it room: 47 px under the thumbs on a 915x412 phone, which read as 0.86
+  // of the throttle before the fix, and 30 px on a 412x915 one. The journey hands the item over itself, the call a box
+  // makes (`pickupItem`), while the car's queue is still empty. (It used to drive first and then have the host's
+  // autopilot find a box with the left thumb on the throttle. The grid's own boxes had filled the queue on the launch,
+  // so the chip was already up and nothing moved under the thumbs here; the autopilot then used the item when it
+  // liked, sometimes before the thumbs were read: CI run 30862's "the item is still held: null".)
   const car = (await applied(host)).car;
-  await pilot(host, car, true);
-  await wait(phone, () => window.__jjController.inspect().inventory.front, undefined, 120_000);
-  await pilot(host, car, false);
-  await wait(phone, () => document.querySelector('[data-hud=item]:not([hidden])'));
+  // On a loaded machine the host can have given the car to its autopilot before the journey took it back (above), and
+  // the autopilot will have driven it through the grid's boxes. Then the queue is used up first, as a flick of the
+  // right stick uses it (the test surface's `utility`), so the chip's row goes and comes back under the held thumbs.
+  for (const t0 = Date.now(); (await look(phone)).item || (await look(phone)).chip; ) {
+    assert.ok(Date.now() - t0 < 30_000, `${tag}: the car's item queue was used up: ${JSON.stringify((await look(phone)).item)}`);
+    if (Date.now() - t0 < 100) t.diagnostic(`${tag}: the car already held an item (the host's autopilot had driven it through a box); used up before the pickup`);
+    await host.evaluate((car) => window.__jjTest.command({ cmd: 'utility', car, forward: true }), car);
+    await sleep(400);
+  }
+  const before = await look(phone);
+  const got = await host.evaluate((car) => window.__jjTest.command({ cmd: 'pickupItem', car, item: 'tinnie' }), car);
+  assert.ok(got.accepted, `${tag}: the car took the item: ${JSON.stringify(got)}`);
+  await wait(phone, () => window.__jjController.inspect().inventory.front && document.querySelector('[data-hud=item]:not([hidden])'));
   const held = await look(phone);
-  await thumbs.slide(0, 0);
   await thumbs.rest();
-  const withChip = await atRest(host, phone, thumbs, `${tag}: thumbs back where they landed with the item chip up`);
-  t.diagnostic(`${tag}: the item chip moved the drive zone ${withChip.drive.y - afterGo.drive.y} px down the glass under the held thumb`);
-  // The right thumb did not move, so nothing was flicked: the item is still held and no action went to the host.
+  const withChip = await atRest(host, t, phone, thumbs, `${tag}: thumbs where they landed with the item chip up`);
+  assert.ok(withChip.chip, `${tag}: the item chip is up while the thumbs are read`);
+  const chipMoved = withChip.drive.y - before.drive.y;
+  assert.ok(chipMoved >= 20, `${tag}: the item chip moved the drive zone under the held thumb (${chipMoved} px)`);
+  t.diagnostic(`${tag}: the item chip moved the drive zone ${chipMoved} px down the glass under the held thumb`);
+  // Neither thumb moved, so nothing was flicked: the item is still held and no action went to the host. (Nothing else
+  // can use it: the journey's autopilot does not have the car.)
   assert.equal(withChip.item, held.item, `${tag}: the item is still held`);
   assert.equal(withChip.actions, held.actions, `${tag}: no action was sent`);
   await shot(phone, thumbs, `${tag}-thumbs-at-rest-item-chip-up`);
+
+  // (3) With the chip up: the left thumb past the rim drives and the right one steers; back where they landed, nothing.
+  await thumbs.slide(full, 0);
+  await sim(host, t, (a) => a.throttle === 1 && a.brake === 0, `${tag}: the left thumb past the rim`);
+  await thumbs.slide(0, 0);
+  await atRest(host, t, phone, thumbs, `${tag}: the left thumb back where it landed`);
+  await thumbs.slide(0, full);
+  await sim(host, t, (a) => a.throttle === 0 && a.brake === 0 && Math.abs(a.steer) === 1, `${tag}: the right thumb past the rim`);
+  await thumbs.slide(0, 0);
+  await atRest(host, t, phone, thumbs, `${tag}: the right thumb back where it landed`);
+
   // From here the autopilot keeps the car on the road and lets go only while the sim is asked what the phone sent. It
   // uses the item when it likes, which takes the chip's row away under the thumbs again: one more move of the zones.
   await pilot(host, car, true);
@@ -247,15 +351,15 @@ async function heldThumb(t, w, h) {
     // 40 px sideways; 28 px upright, where the strip's own padding was part of its height.
     assert.ok(Math.abs(moved) >= 20, `${tag}: the strip made ${what} moved the drive zone (${moved} px)`);
     await thumbs.rest();
-    await atRest(host, phone, thumbs, `${tag}: the strip made ${what} under the held thumbs`, car);
+    await atRest(host, t, phone, thumbs, `${tag}: the strip made ${what} under the held thumbs`, car);
     await thumbs.slide(full, 0);
-    await sim(host, (a) => a.throttle === 1 && a.brake === 0, `${tag}: the left thumb past the rim, strip ${what}`, car);
+    await sim(host, t, (a) => a.throttle === 1 && a.brake === 0, `${tag}: the left thumb past the rim, strip ${what}`, { car });
     assert.equal((await look(phone)).sticks.drive.y, -1, `${tag}: the left stick at its rim, strip ${what}`);
     await thumbs.slide(0, full);
     const right = (await look(phone)).sticks;
     assert.ok(right.action.x === 1 && right.action.y === 0 && right.drive.x === 0 && right.drive.y === 0, `${tag}: the right thumb past the rim, strip ${what}: ${JSON.stringify(right)}`);
     await thumbs.slide(0, 0);
-    await atRest(host, phone, thumbs, `${tag}: both thumbs back, strip ${what}`, car);
+    await atRest(host, t, phone, thumbs, `${tag}: both thumbs back, strip ${what}`, car);
   }
 
   // (5) Off the glass and down again mid-race, in the middle of the zones as they are now: centre again.
@@ -264,11 +368,11 @@ async function heldThumb(t, w, h) {
   const again = await look(phone);
   await thumbs.land(mid(again.drive), mid(again.action));
   await thumbs.rest();
-  await atRest(host, phone, thumbs, `${tag}: thumbs lifted and put down again`, car);
+  await atRest(host, t, phone, thumbs, `${tag}: thumbs lifted and put down again`, car);
   await thumbs.slide(full, 0);
-  await sim(host, (a) => a.throttle === 1 && a.brake === 0, `${tag}: the left thumb past the rim after landing again`, car);
+  await sim(host, t, (a) => a.throttle === 1 && a.brake === 0, `${tag}: the left thumb past the rim after landing again`, { car });
   await thumbs.slide(0, 0);
-  await atRest(host, phone, thumbs, `${tag}: the left thumb back where it landed again`, car);
+  await atRest(host, t, phone, thumbs, `${tag}: the left thumb back where it landed again`, car);
   await thumbs.lift();
 }
 
