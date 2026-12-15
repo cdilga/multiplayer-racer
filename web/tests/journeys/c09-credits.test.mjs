@@ -48,7 +48,7 @@ async function watched(base, viewport = { width: 390, height: 844 }) {
 
 async function checkPage(page, base) {
   assert.equal(new URL(page.url()).pathname, `${base}credits`);
-  await page.waitForFunction(() => document.documentElement.dataset.jjCredits === 'ready');
+  await page.waitForFunction(() => document.documentElement?.dataset.jjCredits === 'ready');
   const text = await page.locator('main').innerText();
   for (const h of ['The team', 'Inspirations', 'Fonts', 'Music', 'The announcer', 'Reference photos and signs', 'Shader kit', 'Third-party licences']) {
     assert.ok(new RegExp(h, 'i').test(text), `has the "${h}" section`);
@@ -101,7 +101,7 @@ test('captures: the page at phone, TV and full-screen sizes, and after a resize'
   const base = '/';
   const { page, problems } = await watched(base);
   await page.goto(`${sites[base].origin}${base}credits`, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.documentElement.dataset.jjCredits === 'ready');
+  await page.waitForFunction(() => document.documentElement?.dataset.jjCredits === 'ready');
   const shot = (name, full = false) => CAPTURE && page.screenshot({ path: `${CAPTURE}/${name}.png`, fullPage: full });
   for (const [label, [w, h]] of Object.entries(SIZES)) {
     await page.setViewportSize({ width: w, height: h });
