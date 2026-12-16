@@ -844,3 +844,25 @@ it on truenas-ci again in 94 s, 3.2 times its learned time: the same code a litt
   run (`slot-timing` lines by job) before reading the diff; a test may also not have run at all (30862 selected none).
 - **Trap: a run started over `ssh eris-remote` dies with the tunnel.** Start it with `setsid nohup` and wait on its
   pid (`tail --pid`). Host tests under `web/host/tests` that open `web/dist` need `vite build` in a scratch copy first.
+
+## A batch needs somewhere to run: eris and triton both saturated (CloudyMarsh, 2026-12-16)
+
+Run 30940 (df082090) could not finish. Read from the job logs and `uptime` on the boxes at 02:32Z and 02:48Z:
+
+- **Triton** was at load 74 to 83 on 20 hardware threads from another project (`simpleFoam`, `python3`). Its eight
+  browser slots did what the gate says, took nothing ("0.0 hardware threads idle here (4 needed); 274 targets
+  untaken"), and held their runner seats for the hour.
+- **Eris** was at load 50 to 60 on 12 threads from one of our own worker sessions: two `jj` measurement runs at about
+  560% CPU each. Its two browser slots waited 30 minutes at a time between tests.
+- **So the batch rode on the two TrueNAS slots**, about one target every 30 s each for 275 targets, and the jobs on
+  eris-browser and truenas-ci ended as failures 60 minutes after they started with no failing test in their logs. The
+  workflow's own limit is 120 minutes (`ci.yml`), so the 60 is the runners' (their configuration is the owner's).
+- **Rule for sessions: keep eris at 6 threads or fewer.** One heavy `jj` run at a time, capped (`RAYON_NUM_THREADS=6`
+  if the tool honours it, else `taskset -c 0-5`), `cargo -j 6`, and check `uptime` settles under about 8 before the
+  next. A measurement that takes the whole box makes CI red for everyone and its own timings are not clean either.
+- **Not fixed here:** a waiting slot still holds its job open until the runner's limit. A batch that can only run on
+  two slots needs more than 60 minutes; either the runners' limit rises, triton's solver and CI are kept apart, or
+  eris-browser gets more seats (all three are the owner's).
+- The one real failure in that run was `c02-held-thumb` sideways on truenas-ci at 01:45Z ("the left thumb past the
+  rim, strip taller, 0.3 s later: the sim applied throttle 0"), a fourth shape of the same journey reading the sim
+  before a sample arrived.
