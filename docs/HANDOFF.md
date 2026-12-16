@@ -1,53 +1,58 @@
-# Handoff: the race waits for players, a seat nobody drove scores nothing, and the held-stick journey's CI repair (br-654o.2.14, br-654o.2.13), SageGorge, 2026-12-16
+# Handoff: the churn journey's 900 s hang was the host page falling behind for good on a slow host (br-n4ib), MaroonShore, 2026-12-16
 
-Branch `main`. One task, one worker session. Record: `docs/evidence/br-654o.2.14/README.md` (the rules, the hard
-limit, the measurement against each bot level, the contracts) and `self-review.md` beside it (before and after
-stills). The owner's page `docs/evidence/owner-2026-12-14/README.md` opens with both rules and how to try them.
-Traps: `docs/learnings/ci.md` (the last section), `sim.md` ("Who drove"), `ui.md` (the last two bullets).
+Branch `main`. One task, one worker session. The cause, the measurements and the traps are in `docs/learnings/ci.md`
+(the last section). Follow-up bead: br-jod4 (the tile HUD's repaint cost).
 
-## What was done
+## What was found
 
-- **CI repair, pushed first (c1c924f8).** `c02-held-thumb` failed on software slots because the phone's page and a
-  software-drawn 1280x720 TV share a browser: samples reached the sim over a second apart (nothing applied at the
-  rim) and after 2 s the host's dropout rule took the car (not the idle rule). The journey's TV is 640x360 and stops
-  drawing once racing; the item is handed over on the grid; the reader waits out pauses and takes a car back.
-- **The clock** (`jj-sim` race rules): the finish window (60 s + 10 s a lap) opens on the first finish by a car a
-  player drove. A bot's or an untouched phone's finish opens nothing; screens say "No clock yet" (TV tile) and "No
-  clock until a player finishes" (phone). The hard limit is unchanged and shows for its last minute.
-- **Who drove**: the host tells the sim when its own autopilot has a seat's car (`Setup::Absent`). Away for more
-  than half the live ticks: placed, marked Autopilot, no points, no place among players, no award, race and derby.
-- **br-42ht fixed**: the worker's clock restarts when a round's world is built (`reset_world`), with a host test.
-- `jj finish --thumbs`: `jj feel`'s scripted thumbs as seats, reported against each bot level.
+- `g02-churn-32` ran 900 s with no state dump in CI 30892, 30894 and 30912, each time on a truenas-ci slot. It is the
+  game, and it is older than 02fbdc2a: the last green commit (c6b08c13) does the same on a starved host. The journey
+  had gone to eris-browser (GPU) or triton-ci since 30554 (14 Dec); 30892 was its first run on a slow software slot.
+- The host draws in `requestAnimationFrame`, which the browser runs ahead of the page's other work. When frames take
+  longer than the display's interval the page goes from frame to frame, and what the sim worker and the phones sent is
+  handled only in the gaps. With 32 cars on a software-drawn TV (about a frame a second and slower) it never catches
+  up: frames keep coming, room views, events, controller input and a test's calls wait longer and longer.
+- CI 30920 (64ad25de, the head this work started from) finished green: the journey passed on truenas-ci in 94 s,
+  3.2 times its learned time. Nothing else was red in it.
 
-## How it was checked
+## What was changed
 
-- rch, on the formatted tree: `cargo test` jj-sim, jj-session, jj-protocol, jj-fixture (320), jj-wasm-host (99),
-  jj-wasm-host `--features testing` (106), jj-tools (23): all pass. Workspace `cargo check --all-targets` and clippy
-  `-D warnings` on the six crates: clean. `tsc --noEmit` in `web/`: clean.
-- eris, a scratch copy with the WASM and server built from this tree: SwiftShader `c03-states` (whole),
-  `round-screens` (the two new tests and two old board tests), `finish-feedback`, `g01-results-stable`,
-  `c02-held-thumb`; RTX `jn3-round-loop` (it skips on SwiftShader), `g01-results-stable`, `finish-feedback`,
-  `c02-held-thumb`: all pass.
-- `c02-held-thumb`: 10 of 10 in a row on SwiftShader held to three hardware threads (1 of 4 before); fails on the
-  stick as it was before ea3b1cf7 (reads 0.86 of the throttle with the chip up, both orientations).
-- 30 tracks each: three phones put down (`idle.md`, inside the envelope), three seats at full pace, four scripted thumbs.
+- `web/host/src/render/world.ts` `start`: a frame is drawn only after everything queued when the last one was drawn
+  has run (two message hops per draw; an animation frame that comes first leaves the draw to the second hop). A host
+  that keeps up draws at every animation frame as before. `__jjRender.queueWaits()` counts frames that waited.
+- `web/tests/journeys/g02-churn-32.test.mjs`: every call into the page has a deadline (60 s; 30 s for a trivial call
+  asked four times with the room full), and a failure says which call and what the page last said of the room. No
+  assertion, deadline or controller count was lowered.
+
+## How it was checked (eris, SwiftShader unless said, the browser held with `taskset`)
+
+- Head and the fix side by side, three cores each, same load: head answered in 35 s, 124 s, then not in 150 s; the fix
+  ran the whole churn in 50 s, each call in 2 to 6 s, at the same frame rate.
+- The journey with the fix: 6 of 6 on three cores (15 s), 5 of 5 on two cores (23 to 28 s), 5 of 5 on three cores with
+  the final text. Without the fix on two cores it fails in 111 to 117 s (3 of 3) with "no answer from the page in
+  60000 ms" and the last state heard (Running, 33 seats, 33 cars), where it used to say nothing for 900 s.
+- Once each with the fix: `drop-in-numbers`, `c03-states` (21 tests), `pt1-pause-idle`, `c02-held-thumb`,
+  `jn1-join-and-drive`, host `resolution`, `camera`, `render`, `grid`, `interp-clock`: pass. `jn5-churn` and
+  `g-between-rounds` skip themselves on SwiftShader; both pass on the RTX (`JJ_CHROMIUM_GPU=1`).
+- `tsc --noEmit` in `web/`: clean. No Rust changed.
 
 ## What is left
 
-- br-654o.2.14.1 (new): a first-time thumb is last behind every bot at every level; proposal, bots not retuned.
-- The owner's calls: both rules; the hard limit (7.5 to 11 minutes on the bank, never reached in 90 rounds).
-- Not played by a person, on a phone or on a TV. No derby with an untouched phone in a browser.
-- `owner-lobby-settings::webkit` (run 30845): looked at once, not classed. After Leave the row should show Add
-  (`drawer.ts`: a key cluster that has left); it never did in 30 s. One failure on a slot 21 % CPU-starved; not
-  reproduced, nothing changed.
-- No `jj sim` scenario fixture for these rules (the fixture format has no bots or away players).
+- Not run: the fix in the CI image, on truenas-ci itself, or the whole browser lane (CI does that on this push).
+- Not measured on a real GPU host or a phone as host; the fast path is unchanged by reading, not by a timing receipt.
+  A host a little slower than its display (say 40 to 50 frames a second) now draws some frames one display interval
+  late when its queue has not emptied by the next animation frame. Nobody has looked at that on a TV.
+- No test makes a frame slow on purpose: the journey shows the fault only on a slot slow enough to have it.
+- br-jod4: a room view repaints every tile's HUD with a forced layout per tile (7 % of the main thread at 33 tiles).
+- `__jjTest` commands have no deadline (a faulted worker never answers `observe()`): recorded as a trap, not changed.
+- br-cjko.2 (`c13-one-join` carrier drop): not looked at. It did not fail in 30894, 30912 or 30920.
 
 ## State
 
-- br-654o.2.14 and br-654o.2.13: handed off with `scripts/beads/close.sh` (batch pending). CI not waited on.
-  br-42ht: its fix and host test are in; its other two boxes (the build time measured in a browser, G07 green over
-  repeated runs on truenas-ci) are not, so it is left open with a comment.
+- br-n4ib: handed off with `scripts/beads/close.sh` (batch pending). CI not waited on.
 - Uncommitted and not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`,
-  `P1-M-presets/workspace-matrix.txt`. The tracker export after the handoff is uncommitted (it goes with the next commit).
-- eris: `~/Work/runs/sagegorge` (two copies of the clone, a cargo target dir, logs, stills; several GiB; the shell
-  guard refuses a recursive delete from here). Nothing of mine is left running. eris's clone was not touched.
+  `P1-M-presets/workspace-matrix.txt`.
+- eris: `~/Work/runs/maroonshore` is still there (two code copies of the clone without `target`, their web builds,
+  logs, one CPU profile; 1.4 GiB; the shell guard refuses a recursive delete from here). Nothing of mine is running:
+  the two `jj-server` processes on 127.0.0.1:47311 and :47312 were stopped. eris's clone is at 64ad25de with its WASM
+  and `jj-server` built there.

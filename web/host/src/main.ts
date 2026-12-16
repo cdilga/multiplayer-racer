@@ -112,6 +112,8 @@ async function boot(): Promise<void> {
     stats: () => ({ ...world.stats }),
     /** Paused drawing (owner playtest 1): whether the world is held and how many frames it has skipped. */
     idle: () => ({ held: world.isHeld, skips: world.heldSkips }),
+    /** Frames that waited for the page's queue before they were drawn (a host slower than its display; world.ts `start`). */
+    queueWaits: () => world.queueWaits,
     frame: () => world.frame(),
     /** Compiled shader programs so far (WebGL backend; null elsewhere): a rise during a frame is a shader compile (P1-Q01's
      *  hitch attribution). Read by the perf helper once per frame; never logged. */

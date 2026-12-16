@@ -806,3 +806,41 @@ account beside the car's input (`__jjTest.observe()`: `host.pauseMask`, `host.co
   eris the words of a test file's name also match CI's own slot runners. Kill by pid.
 - **Trap: eris's LAN sshd refuses connections at load 25 and over.** `eris-remote` kept working.
 
+
+## The churn journey's 900 s was the host page drawing ahead of everything queued for it (CI 30892, 30894, 30912; MaroonShore, br-n4ib, 2026-12-16)
+
+`g02-churn-32` was killed at 900 s with no state dump three batches running, each time on a truenas-ci slot. The game,
+not the journey, and not 02fbdc2a: the journey ran on a software slot that slow for the first time since 30554 (14 Dec).
+Before that it went to eris-browser (6 s, drawn by a GPU) or triton-ci (18 to 31 s). 30920 (64ad25de) was green with
+it on truenas-ci again in 94 s, 3.2 times its learned time: the same code a little to the good side of the edge.
+
+- **Cause.** The host draws in `requestAnimationFrame` and the browser puts the next animation frame ahead of the page's
+  other work. A host whose frames take longer than its display's interval goes from one frame straight into the next,
+  and what the sim worker and the phones sent (room views, events, controller input, replies) is handled only in the
+  gaps. Past about a second a frame with 32 cars (33 tiles, software-drawn) more arrives per frame than a gap handles,
+  and the page falls behind for good: frames still come, nothing else does.
+- **Reproduced** on eris, SwiftShader, the browser held with `taskset`, a copy of the journey's steps with a clock on
+  each (previews of c6b08c13 and 02fbdc2a, a local build of head). Four cores, load 10: all pass in 40 to 59 s, frames
+  0.5 to 1.1 s apart. 02fbdc2a on two cores: the ten "leave" frames (one `evaluate`, no trip to the worker) took 119 s,
+  then no answer in 150 s. Three builds at once on three cores each (load 40): c6b08c13, the last green commit, took
+  166 s for one `observe()`; 02fbdc2a and head gave none in 180 s. At each stall the room was Countdown or Running,
+  32 seats, 32 cars; both workers answered at once; the main thread did not, and every time the debugger stopped it the
+  first script to run was the sim worker's `onmessage`.
+- **Where the time goes** (head, four cores, 54 s profile of the main thread, 32 racing): 90 % outside script (the
+  frame being drawn and shown), 8.7 % handling the worker's messages, 0.9 % the frame loop's own script. Of the 8.7 %,
+  7.2 % is a room view repainting every tile's HUD with a forced layout per tile (`hud.ts` paint: br-jod4).
+- **Fix** (`world.ts` `start`): a frame is drawn only after what was queued when the last one was drawn has run. Each
+  draw posts itself a message whose reply posts another; an animation frame that comes before the second leaves the
+  draw to it. A host that keeps up answers both between frames and draws at every animation frame as before.
+  `__jjRender.queueWaits()` counts the frames that waited. Head and the fix side by side, three cores each: head 35 s,
+  124 s, then no answer; the fix ran the whole churn in 50 s, every call answered in 2 to 6 s, at the same frame rate.
+- **The journey** now holds every call into the page to a deadline (60 s; 30 s for a trivial call with the room full,
+  asked four times through the race) and its state dump no longer waits on the worker. Against the game without the
+  fix it fails in about 115 s saying which call got no answer and what the page last said of the room.
+- **Trap: `__jjTest.observe()` and every other test command has no deadline** (`testing.ts` `ask`). A page that is
+  behind, or a worker that has faulted (`guard` answers nothing after a fault), leaves the promise pending for good,
+  and so does a failure handler that calls it to describe the room. Race it against a timer inside the page.
+- **Trap: the first red commit is not the cause when the test moved runner.** Read which runner ran the test in each
+  run (`slot-timing` lines by job) before reading the diff; a test may also not have run at all (30862 selected none).
+- **Trap: a run started over `ssh eris-remote` dies with the tunnel.** Start it with `setsid nohup` and wait on its
+  pid (`tail --pid`). Host tests under `web/host/tests` that open `web/dist` need `vite build` in a scratch copy first.

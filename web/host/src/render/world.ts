@@ -209,6 +209,14 @@ export class World {
   private heldUntil = 0;
   /** Frames skipped while held (introspection for the pause probe, R90). */
   heldSkips = 0;
+  /** Frames drawn from the page's queue, after what was waiting had run, instead of at their animation frame: a host
+   *  that draws slower than its display (introspection, R90; see `start`). */
+  queueWaits = 0;
+  /** What was queued for the page when the last frame was drawn has run (`start`). */
+  private caughtUp = true;
+  /** An animation frame came before that: the draw is owed as soon as it has. */
+  private drawDue = false;
+  private running = false;
   /** Called when the set of off-screen arrows changes: per tile, the rect (device px) and the arrow's angle. */
   onArrows: (arrows: { x: number; y: number; w: number; h: number; angle: number }[], dpr: number) => void = () => {};
   private arrowKey = '';
@@ -594,14 +602,41 @@ export class World {
   }
 
   start(): void {
+    this.running = true;
+    // A frame is drawn only once the page has heard everything that was waiting when the last one was drawn (CI 30892,
+    // 30894, 30912: g02-churn-32). The browser puts the next animation frame ahead of the page's other work, so a host
+    // whose frames take longer than its display's interval went from one frame straight into the next, and what the sim
+    // worker and the phones had sent (room views, events, controller input, a click's handler) waited behind every frame
+    // to come: with 32 cars on a software-drawn TV a call into the page waited 119 s and the wait kept growing. Each draw
+    // now posts itself a message and the reply posts another; the second is behind all that arrived while the frame was
+    // drawn and shown. An animation frame that comes before it leaves the draw to it. A host that keeps up answers both
+    // between two frames and draws at every animation frame as before.
+    const turn = new MessageChannel();
+    let hops = 0;
+    turn.port1.onmessage = () => {
+      if (++hops < 2) return turn.port2.postMessage(0);
+      this.caughtUp = true;
+      if (!this.drawDue || !this.running) return;
+      this.drawDue = false;
+      this.queueWaits++;
+      loop(performance.now());
+    };
     const loop = (now: number) => {
-      this.raf = requestAnimationFrame(loop);
       if ((this.held || this.covered) && now > this.heldUntil && this.identifyMarks.active().length === 0) {
         // Idle: no draw, and the gap isn't fed to the frame budget when drawing resumes.
+        this.raf = requestAnimationFrame(loop);
         this.heldSkips++;
         this.lastRaf = 0;
         return;
       }
+      if (!this.caughtUp) {
+        this.drawDue = true;
+        return;
+      }
+      this.raf = requestAnimationFrame(loop);
+      this.caughtUp = false;
+      hops = 0;
+      turn.port2.postMessage(0);
       if (this.lastRaf && this.realFrameTimes) this.noteFrameTime(now - this.lastRaf);
       this.lastRaf = now;
       this.frame(now);
@@ -610,6 +645,8 @@ export class World {
   }
 
   stop(): void {
+    this.running = false;
+    this.drawDue = false;
     cancelAnimationFrame(this.raf);
     this.observer.disconnect();
   }
