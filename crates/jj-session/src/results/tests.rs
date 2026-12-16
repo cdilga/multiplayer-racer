@@ -18,6 +18,7 @@ fn finisher(n: u32, tick: u64, fraction: u16) -> Entrant {
         progress_tick: tick,
         withdrawn: false,
         late: false,
+        autopilot: false,
     }
 }
 
@@ -30,6 +31,7 @@ fn behind(n: u32, progress_mm: u64, progress_tick: u64) -> Entrant {
         progress_tick,
         withdrawn: false,
         late: false,
+        autopilot: false,
     }
 }
 
@@ -182,7 +184,8 @@ fn late_joiners_and_leave_return_produce_the_specified_records() {
             placement_points: 0,
             finish_bonus: 0,
             points: 0,
-            late: false
+            late: false,
+            autopilot: false,
         }
     );
     // Exactly one bonus per finisher and none for anyone else.
@@ -354,6 +357,7 @@ fn arb_entrant() -> impl Strategy<Value = Entrant> {
                 progress_tick: tick,
                 withdrawn,
                 late,
+                autopilot: false,
             },
         )
 }
@@ -392,6 +396,7 @@ fn scorer(n: u32, units: u64) -> DerbyEntrant {
         units,
         withdrawn: false,
         late: false,
+        autopilot: false,
     }
 }
 
@@ -460,6 +465,7 @@ fn a_late_joiner_ranks_on_raw_points_alone_and_a_seat_that_left_keeps_what_it_sc
         units: 0,
         withdrawn: true,
         late: false,
+        autopilot: false,
     };
     let r = classify_derby(&derby_round(1, vec![scorer(1, 30_000), gone, late, never])).unwrap();
     // The late joiner scored more in less time and wins: no normalisation for time on the clock.
@@ -510,4 +516,81 @@ fn a_derby_commit_is_idempotent_conflicts_with_other_facts_and_never_counts_as_a
         Err(CommitError::DuplicateSeat { .. })
     ));
     assert_eq!(s.total(seat(1)).points, 25);
+}
+
+// br-654o.2.13: a seat the autopilot drove is in the result where it came, with no place and no points; the places and
+// the points are among the seats that were driven.
+#[test]
+fn a_seat_the_autopilot_drove_scores_nothing_and_the_driven_seats_rank_among_themselves() {
+    // The untouched phone's car is first over the line; two players finish behind it and one runs out of time.
+    let mut idle = finisher(1, 20_000, 0);
+    idle.autopilot = true;
+    let facts = round(
+        1,
+        vec![
+            idle,
+            finisher(2, 21_000, 0),
+            finisher(3, 22_000, 0),
+            behind(4, 900_000, 23_000),
+        ],
+    );
+    let r = classify(&facts).unwrap();
+    assert_eq!(
+        row(&r, 1),
+        Classified {
+            seat: seat(1),
+            status: Status::Finished,
+            place: None,
+            placement_points: 0,
+            finish_bonus: 0,
+            points: 0,
+            late: false,
+            autopilot: true,
+        }
+    );
+    // The first player home is first: 25 + 5, as if the idle car were a bot.
+    assert_eq!((row(&r, 2).place, row(&r, 2).points), (Some(1), 30));
+    assert_eq!((row(&r, 3).place, row(&r, 3).points), (Some(2), 23));
+    assert_eq!((row(&r, 4).place, row(&r, 4).points), (Some(3), 15));
+    assert!(!row(&r, 2).autopilot);
+    // Driven seats by place, then the idle one.
+    let order: Vec<u32> = r.rows.iter().map(|c| c.seat.0).collect();
+    assert_eq!(order, [2, 3, 4, 1]);
+
+    let mut st = Standings::default();
+    st.commit(&facts).unwrap();
+    let idle_total = st.total(seat(1));
+    assert_eq!(
+        (
+            idle_total.points,
+            idle_total.rounds,
+            idle_total.finishes,
+            idle_total.wins
+        ),
+        (0, 1, 0, 0),
+        "it played the round and won nothing"
+    );
+    assert_eq!((st.total(seat(2)).wins, st.total(seat(2)).finishes), (1, 1));
+    // The same seat driven is ranked as any other: nothing of the rule sticks to the seat.
+    let driven = round(2, vec![finisher(1, 20_000, 0), finisher(2, 21_000, 0)]);
+    let r2 = classify(&driven).unwrap();
+    assert_eq!((row(&r2, 1).place, row(&r2, 1).points), (Some(1), 30));
+}
+
+#[test]
+fn a_derby_seat_the_autopilot_drove_scores_nothing_whatever_its_raw_points() {
+    let mut idle = scorer(1, 90_000);
+    idle.autopilot = true;
+    let facts = derby_round(1, vec![idle, scorer(2, 40_000), scorer(3, 10_000)]);
+    let r = classify_derby(&facts).unwrap();
+    assert_eq!(
+        (row(&r, 1).place, row(&r, 1).points, row(&r, 1).autopilot),
+        (None, 0, true)
+    );
+    assert_eq!((row(&r, 2).place, row(&r, 2).points), (Some(1), 25));
+    assert_eq!((row(&r, 3).place, row(&r, 3).points), (Some(2), 18));
+    let mut st = Standings::default();
+    st.commit_derby(&facts).unwrap();
+    assert_eq!((st.total(seat(1)).points, st.total(seat(1)).wins), (0, 0));
+    assert_eq!(st.total(seat(2)).wins, 1);
 }

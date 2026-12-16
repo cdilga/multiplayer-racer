@@ -2038,6 +2038,21 @@ impl Sim {
         self.race.set_bot(car.0);
     }
 
+    /// A seat's player is away from `car` (`absent`) or back at it: the host says so when its own autopilot takes a
+    /// seat's car (the phone went quiet, sat still or opened a menu) and when the player takes it back. The race counts
+    /// the ticks ([`crate::race::Race::is_driven`]): a car its player was away from for most of a round opens no finish
+    /// window, and the session scores it like a bot. A journaled setup command; nothing else about the car changes.
+    pub fn set_absent(&mut self, car: CarId, absent: bool) {
+        self.journal.setup.push((
+            self.tick,
+            Setup::Absent {
+                car: car.0,
+                on: absent,
+            },
+        ));
+        self.race.set_absent(car.0, absent);
+    }
+
     /// A car's pace, per mille of the autopilot's speed plan (1000 unless [`Sim::set_bot_pace`] set it).
     pub fn bot_pace(&self, car: CarId) -> Option<u16> {
         self.cars.get(car.0 as usize).map(|c| c.bot_pace_milli)
@@ -3083,6 +3098,8 @@ impl Sim {
             self.race
                 .set_driving(i as u32, throttle > 0.0 || down > 0.0);
         }
+        let derby_live = self.derby.as_ref().is_some_and(|l| !l.over(self.tick));
+        self.race.count_presence(self.tick, derby_live);
         for effect in self.race.update(self.tick, &views) {
             self.apply(effect);
         }
@@ -4555,6 +4572,7 @@ impl Sim {
                     }
                     Setup::BotPace { car, milli } => sim.set_bot_pace(CarId(*car), *milli),
                     Setup::Bot { car } => sim.set_bot(CarId(*car)),
+                    Setup::Absent { car, on } => sim.set_absent(CarId(*car), *on),
                     Setup::Utility { car, kind } => {
                         sim.utility(CarId(*car), *kind);
                     }

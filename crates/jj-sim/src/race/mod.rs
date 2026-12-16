@@ -35,13 +35,15 @@
 //!   between) puts the car on the next gate's anchor with that gate counted (br-654o.2.9: cars fell into the same gap for
 //!   the rest of the race). Never across the last finish line.
 //! - **Out of bounds.** Below the kill height or outside the map bounds is a wreck, then a respawn. It always recovers.
-//! - **Race end.** `laps` (default 3). The first seated finisher opens the finish window, 30 s plus 10 s a lap
-//!   (`race.json` `finishWindow`); a bot's finish opens nothing while a seat is racing ([`Race::set_bot`]: the humans
-//!   get to finish, council review round 3), and in a room of only bots the first finish opens it. Whoever finishes first,
-//!   the round ends no later than the window plus `finishWindow.afterFirstCarExtraS` after that finish (br-654o.2.9:
-//!   [`Race::window_closes_at`]), so a round one car has finished always ends on a clock. The absolute deadline
-//!   is `max(180 s, 2 × laps × refLap)` after the start (countdown completion). Finished cars are ghosted against
-//!   racers and debris, and unfinished cars rank by legal progress.
+//! - **Race end.** `laps` (default 3). The first car a player drove over the line opens the finish window, 60 s plus
+//!   10 s a lap (`race.json` `finishWindow`: 80 s for 2 laps, 90 s for 3), and the round ends when it closes
+//!   ([`Race::window_closes_at`]). A bot's finish opens nothing while a seat is racing ([`Race::set_bot`]), and neither
+//!   does the finish of a seat its player did not drive ([`Race::set_absent`], [`Race::is_driven`]: the host's autopilot
+//!   held it for more than half its race), br-654o.2.14: with the clock running from the first bot, most first-evening
+//!   players read OUT OF TIME. In a room of only bots the first finish opens it. Until a player is home the race runs
+//!   on, to every car's finish or the absolute deadline, `max(180 s, 2 × laps × refLap)` after the start (countdown
+//!   completion); [`Race::clock`] says which of these a screen should show. Finished cars are ghosted against racers
+//!   and debris, and unfinished cars rank by legal progress.
 //!
 //! Maths goes through `libm` (not the platform's), so native and WASM decide every crossing identically.
 
@@ -83,6 +85,8 @@ pub const RESPAWN_ROLL_PLAN: crate::autopilot::SpeedPlan = crate::autopilot::Spe
 /// An anchor has at least this much recovery span ahead of it, m (R125: never on, or just before, a hazard).
 pub const ANCHOR_CLEAR_M: f32 = 15.0;
 pub const DEADLINE_MIN_TICKS: u64 = 180 * SECOND;
+/// The absolute deadline shows on the screens' clock for this long before it ends a round no finish window has opened in.
+pub const DEADLINE_SHOWN_TICKS: u64 = 60 * SECOND;
 /// Lateral slack beyond the road's half-width for a gate crossing: the least a gate's window reaches. Past that, each
 /// gate reaches out to half way to the nearest other part of the course (route points more than [`GATE_OTHER_ROAD_M`]
 /// round the lap), with no cap (owner 2026-10-31: wide lines, cut merges and corner cuts at arcade speed lost gates and
@@ -111,7 +115,6 @@ const RACE_CONTRACT: &str = "jj-race/1";
 struct FinishWindowFile {
     base_s: f32,
     per_lap_s: f32,
-    after_first_car_extra_s: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
@@ -163,10 +166,6 @@ pub struct RaceRules {
     pub stuck_ticks: u64,
     /// Slow this long while racing and the race recovers it itself.
     pub auto_recover_ticks: u64,
-    /// The round ends at most this long after the finish window's own length from the first car's finish, bot or seat
-    /// (br-654o.2.9: with seats racing a bot's finish opened nothing, so a room whose seats never finished ran to the
-    /// absolute deadline, ten minutes on a long track).
-    pub window_after_first_car_ticks: u64,
     /// No legal progress for this long while racing, its driver pressing to go, and the race puts the car back on its
     /// anchor (br-654o.2.9): moving is not progress (a car circling, going the wrong way or failing the same place).
     pub no_progress_ticks: u64,
@@ -215,10 +214,6 @@ impl RaceRules {
         for (name, v) in [
             ("finishWindow.baseS", w.base_s),
             ("finishWindow.perLapS", w.per_lap_s),
-            (
-                "finishWindow.afterFirstCarExtraS",
-                w.after_first_car_extra_s,
-            ),
             ("recover.speedBelowMps", r.speed_below_mps),
             ("recover.manualAfterS", r.manual_after_s),
         ] {
@@ -258,7 +253,6 @@ impl RaceRules {
             recover_slow_ticks: ticks(r.manual_after_s),
             stuck_ticks: ticks(r.stuck_after_s),
             auto_recover_ticks: ticks(r.auto_after_s),
-            window_after_first_car_ticks: ticks(w.after_first_car_extra_s),
             no_progress_ticks: ticks(r.no_progress_after_s),
             carry_after_respawns: r.carry_after_respawns,
         })
@@ -679,6 +673,18 @@ pub enum StartLaunch {
     Launch,
 }
 
+/// What the screens say of a running race's end ([`Race::clock`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RaceClock {
+    /// Nothing to say: nobody is home (or the race has not started, or is over).
+    None,
+    /// A car is home, but none a player drove (bots, or a seat on the host's autopilot): the first player over the line
+    /// starts the clock.
+    WaitsForPlayer,
+    /// The round ends at this tick: the finish window closing, or the absolute deadline.
+    EndsAt(u64),
+}
+
 /// One car's race state.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CarRace {
@@ -702,6 +708,14 @@ pub struct CarRace {
     pub late: bool,
     /// A host's bot (no seat): its finish doesn't open the finish window while a seat races ([`Race::set_bot`]).
     pub bot: bool,
+    /// Its player is not driving it now: the host's autopilot holds it because its phone went quiet, sat still or has a
+    /// menu open ([`Race::set_absent`]). Not a bot, and not every autopilot: a fixture's or a test's autopilot car is
+    /// its player's driving unless the host says otherwise.
+    pub absent: bool,
+    /// The ticks of the round this car was live for (from GO, or from dropping in, to its finish or the round's end),
+    /// and how many of them it was `absent` for ([`Race::count_presence`]).
+    pub live_ticks: u64,
+    pub absent_ticks: u64,
     /// Its driver is pressing to go this tick (throttle or reverse), set by the sim from the applied controls before each
     /// update ([`Race::set_driving`]); derived from journaled input, so it isn't hashed.
     driving: bool,
@@ -733,7 +747,8 @@ pub struct Race {
     pub laps: u32,
     pub started_at: Option<u64>,
     pub first_finish: Option<u64>,
-    /// The tick the finish window opened: the first seated car's finish (any car's in a room of only bots).
+    /// The tick the finish window opened: the finish of the first car its player drove (any car's in a room of only
+    /// bots).
     pub window_from: Option<u64>,
     pub over: Option<(u64, RaceEnd)>,
     pub rules: RaceRules,
@@ -772,6 +787,9 @@ impl Race {
             best_progress_tick: 0,
             late: false,
             bot: false,
+            absent: false,
+            live_ticks: 0,
+            absent_ticks: 0,
             driving: false,
             history: Vec::new(),
             rest_inverted: 0,
@@ -810,23 +828,65 @@ impl Race {
         self.cars.get(car as usize).is_some_and(|c| c.bot)
     }
 
+    /// Whether `car`'s player is away from it (the host's autopilot holds a seat's car: idle, dropped out, in a menu),
+    /// from now until told otherwise. Counted tick by tick while a round is live ([`Race::count_presence`]).
+    pub fn set_absent(&mut self, car: u32, absent: bool) {
+        if let Some(c) = self.cars.get_mut(car as usize) {
+            c.absent = absent;
+        }
+    }
+
+    /// One tick of a live round: every car still in it has been live a tick longer, and absent a tick longer if its
+    /// player is away. The sim calls it once a tick while a race runs (after GO, until the round is over; a finished car
+    /// stops counting) or, with `derby`, while a derby round runs.
+    pub fn count_presence(&mut self, tick: u64, derby: bool) {
+        let racing = self.started_at.is_some_and(|s| tick >= s) && self.over.is_none();
+        if !(racing || derby) {
+            return;
+        }
+        for c in &mut self.cars {
+            if c.finished_at.is_some() {
+                continue;
+            }
+            c.live_ticks += 1;
+            c.absent_ticks += u64::from(c.absent);
+        }
+    }
+
+    /// Whether a player drove `car` this round: a seat's car (not a bot) whose player was away for no more than half
+    /// the ticks it was live. A car the host's autopilot drove for most of its race is placed like any other, opens no
+    /// finish window, and the session gives it no points and no awards (br-654o.2.13); a player who drove most of the
+    /// way and then put the phone down keeps what they earned.
+    pub fn is_driven(&self, car: u32) -> bool {
+        self.cars
+            .get(car as usize)
+            .is_some_and(|c| !c.bot && c.absent_ticks * 2 <= c.live_ticks)
+    }
+
     /// How long the finish window runs: `finishWindow.baseS + perLapS × laps`.
     pub fn finish_window_ticks(&self) -> u64 {
         self.rules.window_base_ticks + self.rules.window_per_lap_ticks * u64::from(self.laps)
     }
 
-    /// The tick the round ends on the clock, once a car has finished: the finish window after the first seat's finish
-    /// (any car's in a room of only bots), and never later than `finishWindow.afterFirstCarExtraS` more than that after
-    /// the first car's finish, whoever it was. It only ever moves earlier, so a countdown of it never goes back up.
+    /// The tick the round ends on the clock: the finish window after the first finish by a car its player drove (any
+    /// car's in a room of only bots). `None` until then: a bot's finish, or an untouched phone's car coming home on the
+    /// autopilot, starts no clock (br-654o.2.14).
     pub fn window_closes_at(&self) -> Option<u64> {
-        let window = self.finish_window_ticks();
-        let seat = self.window_from.map(|f| f + window);
-        let any = self
-            .first_finish
-            .map(|f| f + window + self.rules.window_after_first_car_ticks);
-        match (seat, any) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
+        self.window_from.map(|f| f + self.finish_window_ticks())
+    }
+
+    /// What a screen should say of the round's end at `tick` (the TV tiles and the phones): nothing yet, that the clock
+    /// waits for the first player, or the tick the round ends at. The absolute deadline is on the clock too: it shows
+    /// for its last [`DEADLINE_SHOWN_TICKS`] when no finish window has opened, so no round ends unannounced.
+    pub fn clock(&self, tick: u64) -> RaceClock {
+        let (Some(deadline), None) = (self.deadline(), self.over) else {
+            return RaceClock::None;
+        };
+        match self.window_closes_at() {
+            Some(t) => RaceClock::EndsAt(t.min(deadline)),
+            None if tick + DEADLINE_SHOWN_TICKS >= deadline => RaceClock::EndsAt(deadline),
+            None if self.first_finish.is_some() => RaceClock::WaitsForPlayer,
+            None => RaceClock::None,
         }
     }
 
@@ -1306,8 +1366,9 @@ impl Race {
                 c.finished_at = Some(tick);
                 c.finish_fraction = fraction;
                 self.first_finish.get_or_insert(tick);
-                // A seat's finish opens the window; a bot's only when no seat is in the race.
-                if !self.cars[car as usize].bot || self.cars.iter().all(|c| c.bot) {
+                // A car its player drove opens the window; a bot's finish only when no seat is in the race, and a
+                // seat the host's autopilot drove for most of its race never.
+                if self.is_driven(car) || self.cars.iter().all(|c| c.bot) {
                     self.window_from.get_or_insert(tick);
                 }
                 self.events.push((tick, Event::Finished { car }));
@@ -1413,8 +1474,9 @@ impl Race {
         for v in [self.started_at, self.first_finish] {
             out.extend(v.unwrap_or(u64::MAX).to_le_bytes());
         }
-        // Without bots the window opens at the first finish (already hashed); only a race with bots adds bytes.
-        if self.cars.iter().any(|c| c.bot) {
+        // Without bots or absent players the window opens at the first finish (already hashed); only a race with one
+        // of them adds bytes.
+        if self.cars.iter().any(|c| c.bot || c.absent_ticks > 0) {
             out.extend(self.window_from.unwrap_or(u64::MAX).to_le_bytes());
         }
         out.extend(self.laps.to_le_bytes());
@@ -1435,6 +1497,12 @@ impl Race {
             // Only a bot adds bytes, so sims without bots keep their hashes.
             if c.bot {
                 out.push(0xb0);
+            }
+            // Likewise only a car whose player has been away.
+            if c.absent || c.absent_ticks > 0 {
+                out.push(0xab);
+                out.push(u8::from(c.absent));
+                out.extend(c.absent_ticks.to_le_bytes());
             }
             for s in &c.history {
                 out.extend(s.tick.to_le_bytes());

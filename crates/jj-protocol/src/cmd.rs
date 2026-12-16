@@ -17,7 +17,8 @@ use crate::DecodeError;
 /// 5: `HostCmd::Takedown` (R134, P1-FL19). 6: `ControllerCmd::Vote`, `HostCmd::Between` (br-qw28). 7: `Practice` both ways
 /// (P1-C10). 8: `HostCmd::RaceCall` (br-654o.2: the final lap, a place won or lost). 9: `ResultRow` gained `rank`, `total`
 /// and `award`, `Between` gained `results_left_ms`, and `HostCmd::Finished` (br-654o.2.2: the phone's finish and results).
-pub const CMD_VERSION: u8 = 9;
+/// 10: `ResultRow` and `HostCmd::Finished` say when the host's autopilot drove the seat's car (br-654o.2.13).
+pub const CMD_VERSION: u8 = 10;
 
 /// First- or third-person camera for the seat's tile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -257,8 +258,12 @@ pub struct ResultRow {
     pub rank: u32,
     /// The seat's points in the room once this round is counted.
     pub total: u32,
-    /// What the seat is cheered for this round (br-654o.2.7), from what its car did. `None`: it had no car.
+    /// What the seat is cheered for this round (br-654o.2.7), from what its car did. `None`: it had no car, or the
+    /// autopilot drove it.
     pub award: Option<Award>,
+    /// The host's autopilot drove this seat's car for most of the round (its phone sat untouched or went quiet): it is
+    /// placed where its car came, with no points, no `rank` and no award, like a bot (br-654o.2.13).
+    pub autopilot: bool,
 }
 
 /// A named award from the round (br-654o.2.7): one a seat, judged from the round's own records (the race's event log, the
@@ -374,9 +379,12 @@ pub enum HostCmd {
     RaceCall(RaceCall),
     /// br-654o.2.2: this seat's car crossed the line: its place among every car and its race time, as its TV tile says
     /// them ("FINISHED! 1st 2:28.0"). The phone shows them large until the results.
+    /// `autopilot`: the host's autopilot drove the car for most of the race, so it scores nothing (br-654o.2.13) and
+    /// the phone says so in place of a cheer.
     Finished {
         place: u16,
         time_ms: u32,
+        autopilot: bool,
     },
 }
 

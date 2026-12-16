@@ -1,8 +1,32 @@
 # Owner direction 2026-12-14 ("incredibly fun"): what changed and how to try it
 
 **Play the newest build at the top of https://jammers-index.dilger.dev/ .** Everything below is in `v02-ea3b1cf7`
-(16 Dec) and later, except the five fixes of the whole-evening playthrough (first table), which are in the first
-preview at or after the commit that carries this page.
+(16 Dec) and later, except the first section (the clock and the untouched phone) and the five fixes of the
+whole-evening playthrough, which are in the first preview at or after the commit that carries each.
+
+## The race waits for players, and a phone nobody touched scores nothing (16 Dec, br-654o.2.14, br-654o.2.13)
+
+In the first preview at or after the commit that carries this section. Both rules are the manager's decision of
+16 Dec on the two worst finds of the evening below; either is yours to overrule. Record, numbers and stills:
+`docs/evidence/br-654o.2.14/README.md`.
+
+| What you see now | What it was | Try it |
+|---|---|---|
+| With bots home and you still racing, your tile says "No clock yet" and your phone "No clock until a player finishes". The clock (80 s for two laps, 90 s for three) starts when the first **player** crosses the line | The clock ran from the first car, a bot included: in four first races 2, 0, 1 and 1 of 4 scripted players finished and the rest read OUT OF TIME, one of them 0.8 s late | Host menu, Bots, add six. Race and let the bots win. Read your tile when the first bot finishes, then again when the first of you does |
+| A phone left alone drives itself as before, and the TV marks it **Autopilot** on its tile, in the placings and on the players' board, with no points, no award and no place among the players. Its own phone says "Autopilot drove this one · No points this round · Push a stick to take over" | Its car finished 8th, took 23 points and MOST HITS ahead of a player who drove, and was TOP PLAYER in another race | Put one phone down before the countdown and leave it for the whole race. Read the results on the TV and on that phone. Pick it up in the next race: it drives at once and scores as anyone |
+| The same in a derby: an untouched phone's car hunts on the autopilot and is placed by its points, marked Autopilot, with no round points | It took the round points of its rank | Next round, Derby, with one phone left on the couch |
+
+How the line is drawn: a seat counts as driven unless the autopilot had its car for more than half the round. Put
+the phone down for the last straight and you keep your race; pick it up for the last straight and you do not.
+
+What the numbers say (30 tracks, scripted thumbs on the help a new phone starts with, not people): a first-time
+thumb finishes 11th of 12 at the median, behind every Easy bot in 55 of 60 races and about 50 s behind the first
+Normal bot. It is no longer counted out for that. Being last behind the whole grid on a first evening is still
+there: br-654o.2.14.1 proposes that a bot added from the Host menu starts on Easy and that Easy slows down.
+
+For you to decide: (1) the two rules above; (2) the race's hard limit, which only a room where no player ever
+finishes can reach: 7.5 to 11 minutes on the bank tracks, shown on the clock for its last minute, left as it was;
+(3) br-654o.2.14.1.
 
 ## One evening at the couch (16 Dec, br-654o.5)
 
@@ -33,10 +57,8 @@ Try it in this order (about 15 minutes, three or four phones):
 
 **Known to be wrong (each a bead with acceptance):**
 
-- A phone nobody touches drives itself, finishes and scores: it out-scored a driving player in one race and was TOP
-  PLAYER in another (br-654o.2.13, your ruling on what an idle seat scores).
-- Most players read OUT OF TIME after the first race: Normal bots finish in 2:41 to 3:30 and the clock runs 80 s from
-  the first bot; one regular crossed the line 0.8 s late (br-654o.2.14; scripted thumbs, so try it with people first).
+- A first-evening player finishes last behind every bot, at every level (br-654o.2.14.1; the two finds that stood
+  here, an untouched phone scoring and OUT OF TIME behind the bots, are fixed: the section above).
 - One pie at the first boxes hits five cars in the first five seconds; in a derby of 11 cars an item takes your
   sticks for a second or two about every nine seconds (br-654o.1.4).
 - Derby: the header's score strip is cut at both ends with six players, the fifth and sixth have no score on the TV

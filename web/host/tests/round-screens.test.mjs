@@ -802,3 +802,116 @@ test('Round complete after a derby: arena words on the vote, a Race/Derby switch
     }
   }
 });
+
+// br-654o.2.13 (the evening of 16 Dec 2026: an untouched phone's car came 8th on the host's autopilot, took 23 points and
+// MOST HITS, ahead of a player who drove): a seat the autopilot drove is on the board where its car came, marked
+// Autopilot, with no place among the players, no points and no award, and the board's head says the rule.
+test('results: a seat the autopilot drove is placed and marked, with no points and no award, and the head says why', { timeout: 180_000 }, async () => {
+  const make = (n, bots) => {
+    const r = window.__jjRoundFixture.make('results', n);
+    // The untouched phone's car is first of the seats over the line; the driven seats rank among themselves behind it.
+    const [idle, ...driven] = [...r.results].sort((a, b) => a.place - b.place);
+    r.results = [
+      { ...idle, points: 0, rank: 0, award: null, autopilot: true },
+      ...driven.map((row, i) => ({ ...row, rank: i + 1, points: [30, 23, 20, 17, 15][i] ?? 6, autopilot: false })),
+    ];
+    if (bots) {
+      // Three bots home first, as in a first race against Normal bots.
+      r.results = r.results.map((row) => ({ ...row, place: row.place + bots }));
+      r.botList = Array.from({ length: bots }, (_, i) => ({ id: i, skill: 1, assist: 0, position: null, slot: i }));
+      r.botCars = r.botList.map((b) => ({ id: b.id, position: null }));
+      r.botResults = r.botList.map((b, i) => ({ index: i, place: i + 1, timeMs: 160_000 + i * 4_000 }));
+    }
+    return { room: r, idle: idle.number };
+  };
+  const out = process.env.JJ_BOARD_CAPTURES;
+  if (out) await mkdir(out, { recursive: true });
+  for (const [name, n, bots, vp] of [['4-players-3-bots', 4, 3, [1920, 1080]], ['3-players', 3, 0, [1920, 1080]], ['6-players-3-bots-laptop', 6, 3, [1366, 768]]]) {
+    const page = await open(`results-${n}`, vp);
+    try {
+      await page.evaluate(() => document.fonts.ready);
+      const idle = await page.evaluate(`(() => { const m = (${make})(${n}, ${bots}); window.__jjRoundFixture.set(m.room); return m.idle; })()`);
+      await page.waitForTimeout(250);
+      if (out) await page.screenshot({ path: join(out, `tv-board-autopilot-${name}-${vp.join('x')}.jpg`), type: 'jpeg', quality: 70 });
+      const board = await page.evaluate((idle) => {
+        const panel = document.querySelector('.rs-reel').getBoundingClientRect();
+        const card = document.querySelector(`[data-award-row][data-number="${idle}"]`);
+        const row = document.querySelector(`[data-results] [data-row][data-number="${idle}"]`);
+        const whole = (e) => { const r = e.getBoundingClientRect(); return e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 && r.left >= panel.left - 1 && r.right <= panel.right + 1 && r.bottom <= panel.bottom + 1; };
+        const cards = [...document.querySelectorAll('[data-award-row]')];
+        return {
+          tier: document.querySelector('[data-award-rows]').dataset.tier,
+          rule: document.querySelector('[data-rule]').textContent,
+          card: { rank: card.querySelector('.ar-rank')?.textContent ?? null, pts: card.querySelector('.pts')?.textContent ?? null, award: card.querySelector('.ar-award b')?.textContent ?? '', detail: card.querySelector('.ar-award i')?.textContent ?? '', marked: card.querySelector('.ar-award')?.hasAttribute('data-autopilot') ?? false, how: card.querySelector('.ar-how')?.textContent ?? '', whole: whole(card), last: cards[cards.length - 1] === card },
+          row: { tag: row.querySelector('.bot-tag[data-autopilot]')?.textContent ?? '', pts: row.querySelector('.pts')?.textContent ?? '', place: row.dataset.place, player: row.classList.contains('player') },
+          others: cards.filter((c) => c !== card).map((c) => ({ rank: c.dataset.rank, award: c.querySelector('.ar-award')?.hasAttribute('data-autopilot'), whole: whole(c) })),
+          firsts: cards.filter((c) => c.classList.contains('first')).map((c) => c.dataset.number),
+        };
+      }, idle);
+      assert.match(board.rule, /autopilot/i, `${name}: the head says the rule: ${board.rule}`);
+      assert.equal(/bots/.test(board.rule), bots > 0, `${name}: and names bots when there are any: ${board.rule}`);
+      assert.equal(board.row.tag, 'Autopilot', `${name}: its row in the placings is marked`);
+      assert.equal(board.row.place, String(1 + bots), `${name}: it is placed where its car came`);
+      assert.ok(board.card.last, `${name}: on the players' board it follows the players who drove`);
+      if (board.tier !== 'num') assert.deepEqual([board.card.award, board.card.marked], ['Autopilot', true], `${name}: its card says Autopilot where an award would be (${board.tier})`);
+      if (board.tier === 'two' || board.tier === 'one') {
+        assert.equal(board.card.rank, '–', `${name}: no place among the players`);
+        assert.match(board.card.pts, /^\+0/, `${name}: no points: ${board.card.pts}`);
+        assert.match(board.card.detail, /no points/, `${name}: and says why: ${board.card.detail}`);
+      }
+      assert.ok(board.card.whole, `${name}: its card is whole (${board.tier}): ${JSON.stringify(board.card)}`);
+      assert.deepEqual(board.others.map((o) => o.rank), board.others.map((_, i) => String(i + 1)), `${name}: the driven seats are ranked 1.. among themselves`);
+      assert.ok(board.others.every((o) => !o.award && o.whole), `${name}: their cards are whole and carry no autopilot mark`);
+      assert.equal(board.firsts.length, 1, `${name}: one first player`);
+      assert.notEqual(board.firsts[0], String(idle), `${name}: and it is not the untouched phone`);
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); }
+  }
+});
+
+// br-654o.2.14: with bots home and no player, the tiles of the cars still racing say that no clock is running; once a
+// player is home they count the round down as before; a finished car's tile says neither.
+test('race tiles: no clock yet while only bots are home, then the countdown', { timeout: 180_000 }, async () => {
+  const page = await open('race-4', VP['1080p'], true);
+  try {
+    await untilHud(page, 4);
+    const tiles = (waits, endsIn) => page.evaluate(async ([waits, endsIn]) => {
+      const r = window.__jjRoundFixture.make('race', 4);
+      r.raceWaitsForPlayer = waits;
+      r.raceEndsInMs = endsIn;
+      r.seats = r.seats.map((s, i) => (i === 0 ? { ...s, finished: true, finishMs: 171_300, position: 1 } : s));
+      window.__jjRoundFixture.set(r);
+      await new Promise((done) => setTimeout(done, 300));
+      return [...document.querySelectorAll('.hud-tile[data-seat]')].filter((b) => !b.hidden).map((b) => {
+        const chip = b.querySelector('[data-race-waits], [data-race-ends]');
+        const t = b.getBoundingClientRect();
+        // Its words, not its box: the first wording was cut at both ends by the chip's own shape with its box in place.
+        let inside = true;
+        if (chip) {
+          const range = document.createRange();
+          range.selectNodeContents(chip);
+          const w = range.getBoundingClientRect();
+          const c = chip.getBoundingClientRect();
+          const pad = parseFloat(getComputedStyle(chip).fontSize) * 0.3;
+          inside = w.left >= c.left + pad && w.right <= c.right - pad && c.left >= t.left - 1 && c.right <= t.right + 1 && c.top >= t.top - 1 && c.bottom <= t.bottom + 1 && chip.scrollWidth <= chip.clientWidth + 1;
+        }
+        return { waits: b.querySelector('[data-race-waits]')?.textContent ?? null, ends: b.querySelector('[data-race-ends]')?.textContent ?? null, finished: !!b.querySelector('[data-finished]:not([hidden])'), inside };
+      });
+    }, [waits, endsIn]);
+    const waiting = await tiles(true, null);
+    assert.equal(waiting.length, 4);
+    for (const t of waiting) {
+      assert.equal(t.waits, t.finished ? null : 'No clock yet', JSON.stringify(t));
+      assert.equal(t.ends, null, 'no countdown while the clock waits');
+      assert.ok(t.inside, `the chip is whole inside its tile: ${JSON.stringify(t)}`);
+    }
+    assert.equal(waiting.filter((t) => t.finished).length, 1);
+    if (process.env.JJ_BOARD_CAPTURES) await page.screenshot({ path: join(process.env.JJ_BOARD_CAPTURES, 'tv-tiles-no-clock-yet-1920x1080.jpg'), type: 'jpeg', quality: 70 });
+    const counting = await tiles(false, 62_000);
+    for (const t of counting) {
+      assert.equal(t.waits, null);
+      assert.equal(t.ends, t.finished ? null : 'Race ends in 62 s', JSON.stringify(t));
+    }
+    assert.deepEqual(page.errors, []);
+  } finally { await page.close(); }
+});

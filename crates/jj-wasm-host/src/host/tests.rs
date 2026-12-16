@@ -81,7 +81,9 @@ fn race_classification_preserves_crossing_fraction_progress_and_exact_ties() {
     let entrants = states
         .iter()
         .enumerate()
-        .map(|(i, state)| super::round::entrant_from_race(SeatId(i as u32 + 1), Some(state), false))
+        .map(|(i, state)| {
+            super::round::entrant_from_race(SeatId(i as u32 + 1), Some(state), false, false)
+        })
         .collect::<Vec<_>>();
     assert_eq!(entrants[0].finish.unwrap().fraction, 10_000);
     assert_eq!(entrants[3].progress_mm, 123_456);
@@ -104,7 +106,7 @@ fn race_classification_preserves_crossing_fraction_progress_and_exact_ties() {
         result.rows[0].points, result.rows[1].points,
         "exact finish ties share points"
     );
-    let missing = super::round::entrant_from_race(SeatId(6), None, true);
+    let missing = super::round::entrant_from_race(SeatId(6), None, true, false);
     assert!(!missing.entered && missing.withdrawn && missing.late);
 }
 
@@ -734,6 +736,61 @@ fn a_long_stall_pauses_at_the_last_tick_instead_of_catching_up() {
         h.advance(now);
     }
     assert!(h.tick() > at, "running again after the stall");
+}
+
+/// br-42ht: as a round starts the worker builds the round's world inside one `advance` (a new sim on the map, the grid
+/// spawned). On a slow or loaded host that takes over half a second, and the next `advance` read the build's time as
+/// the sim falling behind: the room paused itself for a "performance stall" and counted 3 s back in before the round's
+/// own countdown. Time spent building a world is not simulation time owed: the worker's clock starts again after it.
+/// A worker starved for the same 0.6 s while the round runs still stalls.
+#[test]
+fn building_the_rounds_world_is_not_a_performance_stall_and_a_starved_round_still_is() {
+    use jj_session::director::Phase;
+    let mut h = clock_room(1, 0, &["Ava"]);
+    let mut now = 0;
+    h.advance(now);
+    // Frame by frame until the advance that starts the Countdown: it builds the world.
+    let mut built = false;
+    for _ in 0..600 {
+        now += 8_334;
+        let before = h.phase();
+        h.advance(now);
+        if before != Phase::Countdown && h.phase() == Phase::Countdown {
+            built = true;
+            break;
+        }
+    }
+    assert!(built, "the round's Countdown started: {:?}", h.phase());
+    let at = h.tick();
+    // The build took 0.6 s of the worker's time: the next advance comes that much later.
+    now += 600 * MS;
+    assert_eq!(h.advance(now), 0, "nothing is owed for the build");
+    assert_eq!(h.pause_mask(), 0, "the build is not a stall");
+    assert_eq!(h.countdown_us(), 0, "and no resume countdown follows it");
+    for _ in 0..60 {
+        now += 8_334;
+        h.advance(now);
+    }
+    assert_eq!(h.pause_mask(), 0);
+    assert!(
+        h.tick() >= at + 55,
+        "the room ran on at once: {} ticks",
+        h.tick() - at
+    );
+    // Into the race; then the worker gets no turn for 0.6 s: that is a stall, as before.
+    while h.phase() != Phase::Running {
+        now += 8_334;
+        h.advance(now);
+        assert!(now < 30_000 * MS, "the race starts");
+    }
+    let racing_at = h.tick();
+    now += 600 * MS;
+    assert_eq!(h.advance(now), 0);
+    assert_eq!(
+        (h.tick(), h.pause_mask()),
+        (racing_at, Pause::PerformanceStall as u32),
+        "a starved round still pauses at its last tick"
+    );
 }
 
 #[test]
@@ -6486,15 +6543,8 @@ fn a_race_tells_the_tile_and_the_phone_its_laps_the_final_lap_each_place_held_an
     );
 }
 
-/// br-654o.2.9 (owner 2026-12-14: two live rooms did not end): once the first car finishes, bot or seat, the round
-/// ends on a clock (the finish window plus `finishWindow.afterFirstCarExtraS`), the room view and the seat's phone count
-/// it down from that finish without ever going back up, and the seat that did not finish is placed by progress behind
-/// the bots but scores as the first player (br-epyj: bots take no placement points from a player).
-#[test]
-fn a_round_ends_on_a_clock_after_the_first_car_and_the_tile_and_phone_count_it_down() {
-    use jj_protocol::state::HudUpdate;
-    use jj_session::director::Phase;
-    use jj_sim::race::RaceEnd;
+/// A room for the clock tests: `laps`, `bots` Hard bots and a phone for each of `names`, claimed, and the round started.
+fn clock_room(laps: u32, bots: u32, names: &[&str]) -> Host {
     let mut h = Host::new(&init()).unwrap();
     let ui = |ui: UiCommand| {
         MainToSim::Ui {
@@ -6503,42 +6553,60 @@ fn a_round_ends_on_a_clock_after_the_first_car_and_the_tile_and_phone_count_it_d
         }
         .encode()
     };
-    h.handle(&ui(UiCommand::SetLaps { laps: 1 })).unwrap();
-    h.handle(&ui(UiCommand::SetBots { n: 3 })).unwrap();
-    for id in 0..3 {
+    h.handle(&ui(UiCommand::SetLaps { laps })).unwrap();
+    h.handle(&ui(UiCommand::SetBots { n: bots })).unwrap();
+    for id in 0..bots {
         h.handle(&ui(UiCommand::SetBotSkill { id, skill: 2 }))
             .unwrap();
     }
-    for c in [
-        ControllerCmd::Hello {
-            protocol: PROTOCOL_VERSION,
-            build: BuildId("t".into()),
-            endpoint: EndpointId("p1".into()),
-            resume: Some("s".into()),
-        },
-        ControllerCmd::Claim {
-            request: RequestId(1),
-            name: "Ava".into(),
-        },
-    ] {
-        h.handle(&net("p1", Channel::Cmd, c.encode())).unwrap();
+    for (i, name) in names.iter().enumerate() {
+        let endpoint = format!("p{}", i + 1);
+        for c in [
+            ControllerCmd::Hello {
+                protocol: PROTOCOL_VERSION,
+                build: BuildId("t".into()),
+                endpoint: EndpointId(endpoint.clone()),
+                resume: Some(format!("s{i}")),
+            },
+            ControllerCmd::Claim {
+                request: RequestId(1),
+                name: (*name).into(),
+            },
+        ] {
+            h.handle(&net(&endpoint, Channel::Cmd, c.encode())).unwrap();
+        }
     }
     for _ in 0..4 {
         h.step_one();
     }
     h.handle(&ui(UiCommand::StartRound)).unwrap();
-    // (tick, the phone's seconds left) and (tick, the room view's ms left), while the race runs.
+    h
+}
+
+/// br-654o.2.14 (owner 2026-12-14: "a clear way to have fun in races"; the evening of 16 Dec: most players read OUT OF
+/// TIME behind Normal bots): a bot's finish starts no clock. With every bot home and the seat not, the room view and the
+/// seat's phone say the clock waits for a player; the race runs to its hard limit, which both count down for its last
+/// minute. br-654o.2.13: the seat's phone was never touched, so the host's autopilot had its car for most of the race
+/// (taken off again here so the car never finishes): it is placed behind the bots and marked autopilot, with no points,
+/// no place among the players and no award.
+#[test]
+fn bots_home_start_no_clock_the_screens_say_so_and_an_untouched_seat_scores_nothing() {
+    use jj_protocol::state::HudUpdate;
+    use jj_session::director::Phase;
+    use jj_sim::race::{DEADLINE_SHOWN_TICKS, RaceEnd};
+    let mut h = clock_room(1, 3, &["Ava"]);
+    // (tick, waits, seconds left) from the phone's HUD and (tick, waits, ms left) from the room view, bots home.
     let (mut phone, mut room_clock) = (Vec::new(), Vec::new());
     let mut early = 0;
     let mut guard = 0u64;
     while h.phase() != Phase::Intermission {
         h.step_one();
         guard += 1;
-        assert!(guard < 600 * 120, "the round ends");
+        assert!(guard < 900 * 120, "the round ends");
         let (phase, tick) = (h.phase(), h.sim.tick());
         let first = h.sim.race().first_finish;
         // The seat's car never leaves the grid: nobody drives it, and the autopilot the host hands an idle seat's car to
-        // is taken off again.
+        // is taken off again (the seat stays marked as the autopilot's: its player is away).
         if phase == Phase::Running
             && let Some(mine) = h.inputs.values().find_map(|i| i.car)
             && h.sim.has_autopilot(mine)
@@ -6554,73 +6622,333 @@ fn a_round_ends_on_a_clock_after_the_first_car_and_the_tile_and_phone_count_it_d
                 && phase == Phase::Running
             {
                 let hud = HudUpdate::decode(&bytes).unwrap().hud;
-                match (first, hud.ends_in_s) {
-                    (None, s) => {
-                        assert_eq!(s, None, "no clock before a car has finished");
+                assert!(
+                    !(hud.waits_for_player && hud.ends_in_s.is_some()),
+                    "waiting or counting, never both: {hud:?}"
+                );
+                match first {
+                    None if hud.ends_in_s.is_none() => {
+                        assert!(!hud.waits_for_player, "nobody is home yet");
                         early += 1;
                     }
-                    (Some(_), Some(s)) => phone.push((hud.tick.0, s)),
-                    (Some(f), None) => assert!(
-                        hud.tick.0 <= f,
-                        "the clock is on every HUD after the finish"
-                    ),
+                    Some(f) if hud.tick.0 > f => {
+                        phone.push((hud.tick.0, hud.waits_for_player, hud.ends_in_s))
+                    }
+                    _ => {}
                 }
             }
         }
         if phase == Phase::Running && first.is_some() && tick.is_multiple_of(60) {
             let room: serde_json::Value = serde_json::from_str(&h.room_json()).unwrap();
-            if let Some(ms) = room["raceEndsInMs"].as_u64() {
-                room_clock.push((tick, ms));
-            }
+            room_clock.push((
+                tick,
+                room["raceWaitsForPlayer"].as_bool().unwrap(),
+                room["raceEndsInMs"].as_u64(),
+            ));
         }
     }
     let race = h.sim.race();
     let first = race.first_finish.expect("a bot finished");
-    let rules = race.rules;
-    let closes = first + race.finish_window_ticks() + rules.window_after_first_car_ticks;
-    assert_eq!(race.finish_window_ticks(), 40 * 120, "1 lap: 30 s + 10 s");
-    assert_eq!(race.window_from, None, "no seat finished");
+    let deadline = race.deadline().unwrap();
+    assert_eq!(race.window_from, None, "no player finished: no window");
     assert_eq!(
         race.over,
-        Some((closes, RaceEnd::Window)),
-        "70 s after the first car"
+        Some((deadline, RaceEnd::Deadline)),
+        "the hard limit ended it, {} s after the first bot",
+        (deadline - first) / 120
     );
+    // The old clock (the window and 30 s after the first car) would have ended it long before.
+    assert!(deadline > first + race.finish_window_ticks() + 30 * 120);
     assert!(early > 50, "the race ran before the finish: {early} HUDs");
+    let shown = deadline - DEADLINE_SHOWN_TICKS;
+    type Shown = (u64, bool, Option<u16>);
+    let (waiting, counting): (Vec<Shown>, Vec<Shown>) =
+        phone.iter().copied().partition(|p| p.0 < shown);
     assert!(
-        phone.len() > 500,
-        "the phone counted down: {} HUDs",
-        phone.len()
+        waiting.len() > 500 && waiting.iter().all(|p| p.1 && p.2.is_none()),
+        "bots home, no player: every HUD says the clock waits ({} of them)",
+        waiting.len()
     );
-    for &(tick, s) in &phone {
+    assert!(counting.len() > 50, "the last minute counts down");
+    for &(tick, waits, s) in &counting {
+        assert!(!waits);
         assert_eq!(
-            u64::from(s),
-            (closes - tick).div_ceil(120),
+            s.map(u64::from),
+            Some((deadline - tick).div_ceil(120)),
             "seconds left at tick {tick}"
         );
     }
-    assert_eq!(phone.first().map(|p| p.1), Some(70));
-    assert!(phone.last().is_some_and(|p| p.1 <= 1));
-    assert!(phone.windows(2).all(|w| w[1].1 <= w[0].1), "never back up");
-    assert!(room_clock.len() > 100 && room_clock.windows(2).all(|w| w[1].1 < w[0].1));
-    assert!(
-        room_clock
-            .iter()
-            .all(|&(tick, ms)| ms == super::tick_ms(closes - tick))
-    );
-    // Placed by progress behind the bots that finished; scored as the first (and only) player, with no finish bonus.
+    assert_eq!(counting.first().and_then(|p| p.2), Some(60));
+    for &(tick, waits, ms) in &room_clock {
+        if tick < shown {
+            assert!(waits && ms.is_none(), "the room view waits at tick {tick}");
+        } else if tick < deadline {
+            assert!(!waits, "the room view counts at tick {tick}");
+            assert_eq!(ms, Some(super::tick_ms(deadline - tick)));
+        }
+    }
+    assert!(room_clock.iter().filter(|c| c.1).count() > 100);
+    // Placed by progress behind the bots that finished; nobody drove it, so it scores as a bot does.
     let room: serde_json::Value = serde_json::from_str(&h.room_json()).unwrap();
     let bots = room["botResults"].as_array().unwrap();
     let finished = bots.iter().filter(|b| !b["timeMs"].is_null()).count() as u64;
-    assert!(finished >= 1, "bots finished: {bots:?}");
+    assert_eq!(finished, 3, "every bot finished: {bots:?}");
     let me = &room["results"][0];
     assert!(me["time_ms"].is_null(), "the seat did not finish: {me}");
     assert!(
         me["place"].as_u64().unwrap() > finished,
         "placed behind every finisher: {me} {bots:?}"
     );
-    assert_eq!(me["points"], 25, "first among the players: {me}");
-    assert!(
-        bots.iter().all(|b| b.get("points").is_none()),
-        "bots score nothing"
+    assert_eq!(
+        (&me["autopilot"], &me["points"], &me["rank"], &me["award"]),
+        (
+            &serde_json::json!(true),
+            &serde_json::json!(0),
+            &serde_json::json!(0),
+            &serde_json::Value::Null
+        ),
+        "an untouched phone's seat: {me}"
     );
+    assert_eq!(room["standings"][0]["points"], 0);
+}
+
+/// br-654o.2.14, br-654o.2.13: two phones and three Hard bots. One phone is driven (the hands-off autopilot these tests
+/// race with stands for its player), the other is never touched and the host's own autopilot takes its car at 18 s. The
+/// bots come home first and the untouched phone's car second: neither starts the clock. The driven seat's finish does
+/// (here it is the last car, so the round ends with it), and it is the round's first player with the points and an
+/// award; the untouched seat is placed ahead of it over the line, marked autopilot, with nothing. Each phone is told
+/// which it was as it crosses the line.
+#[test]
+fn the_first_driven_seat_starts_the_clock_and_scores_though_an_untouched_phone_finished_ahead() {
+    use jj_protocol::state::HudUpdate;
+    use jj_session::director::Phase;
+    use jj_sim::race::RaceEnd;
+    let mut h = clock_room(1, 3, &["Ava", "Bo"]);
+    let mut driven: Option<CarId> = None;
+    let mut idle: Option<CarId> = None;
+    let mut slowed = false;
+    // Each phone's `Finished` (autopilot or not), and whether a HUD ever counted the round down.
+    let mut told: std::collections::BTreeMap<String, bool> = Default::default();
+    let (mut waited, mut counted) = (0u32, 0u32);
+    let mut guard = 0u64;
+    while h.phase() != Phase::Intermission {
+        h.step_one();
+        guard += 1;
+        assert!(guard < 900 * 120, "the round ends");
+        if h.phase() == Phase::Running && driven.is_none() {
+            let cars: Vec<CarId> = h.inputs.values().filter_map(|i| i.car).collect();
+            assert_eq!(cars.len(), 2);
+            (driven, idle) = (Some(cars[0]), Some(cars[1]));
+            // Ava drives from GO.
+            h.sim.set_autopilot(cars[0], true);
+        }
+        // Once the host has taken both idle seats (Bo's for real, Ava's on top of her own driving), Ava is slowed so
+        // Bo's untouched car comes home ahead of her.
+        if !slowed && h.inputs.values().filter(|i| i.dropped).count() == 2 {
+            h.sim.set_bot_pace(driven.unwrap(), 450);
+            slowed = true;
+        }
+        let phase = h.phase();
+        while let Some(m) = h.next_message() {
+            match m {
+                SimToMain::Outbound {
+                    endpoint,
+                    channel: Channel::Cmd,
+                    bytes,
+                } => {
+                    if let Ok(HostCmd::Finished { autopilot, .. }) = HostCmd::decode(&bytes) {
+                        told.insert(endpoint.0, autopilot);
+                    }
+                }
+                SimToMain::Outbound {
+                    channel: Channel::State,
+                    bytes,
+                    ..
+                } if phase == Phase::Running => {
+                    let hud = HudUpdate::decode(&bytes).unwrap().hud;
+                    waited += u32::from(hud.waits_for_player);
+                    counted += u32::from(hud.ends_in_s.is_some());
+                }
+                _ => {}
+            }
+        }
+    }
+    let (driven, idle) = (driven.unwrap(), idle.unwrap());
+    let race = h.sim.race();
+    let done = |c: CarId| race.car(c.0).unwrap().finished_at.expect("finished");
+    assert!(slowed, "the host took both idle seats");
+    assert!(
+        done(idle) < done(driven),
+        "the untouched phone's car was home first"
+    );
+    assert!(race.first_finish.unwrap() < done(idle), "behind a bot");
+    assert!(race.is_driven(driven.0) && !race.is_driven(idle.0));
+    assert_eq!(
+        race.window_from,
+        Some(done(driven)),
+        "the clock starts with the first car a player drove"
+    );
+    assert_eq!(race.over, Some((done(driven), RaceEnd::AllFinished)));
+    assert!(
+        waited > 100,
+        "the phones were told the clock waits: {waited} HUDs"
+    );
+    assert_eq!(
+        counted, 0,
+        "no clock ran: the last car home was the first player"
+    );
+    assert_eq!(
+        (told.get("p1"), told.get("p2")),
+        (Some(&false), Some(&true)),
+        "each phone is told whether the autopilot drove it"
+    );
+    let room: serde_json::Value = serde_json::from_str(&h.room_json()).unwrap();
+    let rows = room["results"].as_array().unwrap();
+    let row = |name: &str| rows.iter().find(|r| r["name"] == name).unwrap();
+    let (ava, bo) = (row("Ava"), row("Bo"));
+    assert_eq!(
+        (&ava["place"], &bo["place"]),
+        (&serde_json::json!(5), &serde_json::json!(4))
+    );
+    assert_eq!(
+        (&ava["rank"], &ava["points"], &ava["autopilot"]),
+        (
+            &serde_json::json!(1),
+            &serde_json::json!(30),
+            &serde_json::json!(false)
+        ),
+        "first among the players who drove: 25 and the finish bonus"
+    );
+    assert!(
+        !ava["award"].is_null(),
+        "the driven seat has its award: {ava}"
+    );
+    assert_eq!(
+        (&bo["rank"], &bo["points"], &bo["autopilot"], &bo["award"]),
+        (
+            &serde_json::json!(0),
+            &serde_json::json!(0),
+            &serde_json::json!(true),
+            &serde_json::Value::Null
+        ),
+        "the untouched phone: placed, nothing scored: {bo}"
+    );
+    assert!(!bo["time_ms"].is_null(), "it did finish: {bo}");
+    let points = |name: &str| {
+        let seat = room["seats"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["name"] == name)
+            .unwrap()["seat"]
+            .clone();
+        room["standings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["seat"] == seat)
+            .unwrap()["points"]
+            .clone()
+    };
+    assert_eq!(
+        (points("Ava"), points("Bo")),
+        (serde_json::json!(30), serde_json::json!(0))
+    );
+}
+
+/// br-654o.2.13 in a derby: a minute's round with two phones. One is driven from GO (the hands-off autopilot these
+/// tests race with stands for its player); the other is never touched, so the host's own autopilot hunts with its car
+/// from 18 s to the end, most of the round. The untouched seat is in the results by its raw points, marked autopilot,
+/// with no round points, no place among the players and no award; the driven seat is the round's first player.
+#[test]
+fn a_derby_seat_nobody_touched_is_placed_by_its_points_and_scores_nothing() {
+    use jj_session::director::Phase;
+    let mut h = Host::new(&init()).unwrap();
+    let ui = |ui: UiCommand| {
+        MainToSim::Ui {
+            command: CommandId(1),
+            ui,
+        }
+        .encode()
+    };
+    h.handle(&ui(UiCommand::SetMode { derby: true })).unwrap();
+    h.handle(&ui(UiCommand::SetDerbyLength { ms: 60_000 }))
+        .unwrap();
+    for (k, (p, name)) in [("p1", "Ava"), ("p2", "Bo")].iter().enumerate() {
+        for c in [
+            ControllerCmd::Hello {
+                protocol: PROTOCOL_VERSION,
+                build: BuildId("t".into()),
+                endpoint: EndpointId((*p).into()),
+                resume: Some(format!("s{k}")),
+            },
+            ControllerCmd::Claim {
+                request: RequestId(1),
+                name: (*name).into(),
+            },
+            ControllerCmd::Ready { on: true },
+        ] {
+            h.handle(&net(p, Channel::Cmd, c.encode())).unwrap();
+        }
+    }
+    let mut driven = None;
+    let mut guard = 0u64;
+    while h.phase() != Phase::Intermission {
+        h.step_one();
+        while h.next_message().is_some() {}
+        guard += 1;
+        assert!(guard < 400 * 120, "the derby ends");
+        if h.phase() == Phase::Running && driven.is_none() {
+            let car = h.inputs.values().find_map(|i| i.car).unwrap();
+            h.sim.set_autopilot(car, true);
+            driven = Some(car);
+        }
+    }
+    let driven = driven.unwrap();
+    let idle = h
+        .inputs
+        .values()
+        .filter_map(|i| i.car)
+        .find(|&c| c != driven)
+        .unwrap();
+    let race = h.sim.race();
+    let share = |c: CarId| {
+        let r = race.car(c.0).unwrap();
+        (r.absent_ticks, r.live_ticks)
+    };
+    assert_eq!(share(driven).0, 0, "the driven seat was never away");
+    let (away, live) = share(idle);
+    assert!(
+        live >= 59 * 120 && away * 2 > live,
+        "the untouched seat was away for most of the minute: {away} of {live} ticks"
+    );
+    assert!(race.is_driven(driven.0) && !race.is_driven(idle.0));
+    let room: serde_json::Value = serde_json::from_str(&h.room_json()).unwrap();
+    let rows = room["results"].as_array().unwrap();
+    let row = |name: &str| rows.iter().find(|r| r["name"] == name).unwrap();
+    let (ava, bo) = (row("Ava"), row("Bo"));
+    assert_eq!(
+        (&ava["rank"], &ava["points"], &ava["autopilot"]),
+        (
+            &serde_json::json!(1),
+            &serde_json::json!(25),
+            &serde_json::json!(false)
+        ),
+        "the driven seat is the first player: {ava}"
+    );
+    assert_eq!(
+        (&bo["rank"], &bo["points"], &bo["autopilot"], &bo["award"]),
+        (
+            &serde_json::json!(0),
+            &serde_json::json!(0),
+            &serde_json::json!(true),
+            &serde_json::Value::Null
+        ),
+        "the untouched seat scores nothing: {bo}"
+    );
+    // Both are placed by raw points among the seats, whoever scored more.
+    let ledger = h.sim.derby().unwrap();
+    let ahead = |a: CarId, b: CarId| 1 + u64::from(ledger.units(b.0) > ledger.units(a.0));
+    assert_eq!(ava["place"], ahead(driven, idle));
+    assert_eq!(bo["place"], ahead(idle, driven));
 }

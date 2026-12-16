@@ -666,3 +666,22 @@ figures ("car 2 stayed stuck: moved 4.5, speed 0.5"), and passed in 30401 and 30
 - **A quicker middle doubles what a thumb's noise does in the middle of the stick at speed** (2.0 of turn per unit of
   stick from 0.08 to 0.39 above 46 m/s, where it was 1.0). The first 10 px are as they were, so the straight-line
   wander did not move (0.34 to 0.56 m, every vehicle). It is the price of half a thumb meaning 50 deg/s flat out.
+
+## Who drove: the clock and the points (SageGorge, br-654o.2.14 and br-654o.2.13, 2026-12-16)
+
+- **Three kinds of car can be on the autopilot, and only the host knows which is which.** A bot (`set_bot`), a seat
+  whose player is away (`set_absent`: the host's idle, dropout, menu and practice takeovers), and a car a fixture or
+  the test surface drives hands-off, which stands for a player. `has_autopilot` is true for all three. Rules about
+  players read `Race::is_driven` (not a bot, and away for no more than half its live ticks), never `has_autopilot`.
+- **Trap: the idle rule fires on a hands-off car too.** 37 journeys race untouched phones on the test surface's
+  autopilot; 18 s in, the host's idle rule takes each of those seats (`dropped`) and re-paces the car to 0.7. A rule
+  keyed on `dropped` alone would have called every one of those rooms empty. The host notes when the car was already
+  on an autopilot it had not set (`hands_off`) and does not count that seat away.
+- **A scripted first-time thumb is slower than a phone left on the couch**: 1.23 times the median Normal bot's time
+  against 1.16 for the idle autopilot at pace 0.7 (30 tracks, `jj finish --thumbs`). Easy, Normal and Hard bots finish
+  within 7 % of each other with catch-up on.
+- **`jj finish` seats mean three things now**: default (idle pace, marked away: phones put down, no clock),
+  `--seat-pace` (the autopilot standing for a player), `--thumbs` (`jj feel`'s scripted hands on Driving help Some).
+- **A round's end "after the first finish" is no longer a clock's length** when bots are home first: it is how long
+  the players took. `race.json` `envelope.afterFirstFinishMaxS` is a measurement (115 s idle rooms, 142 s thumbs).
+

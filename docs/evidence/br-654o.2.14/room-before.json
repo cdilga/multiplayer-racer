@@ -1,0 +1,188 @@
+{
+  "stills": [
+    {
+      "name": "1-bots-home",
+      "atS": 36,
+      "phase": "Running",
+      "raceEndsInMs": 66833,
+      "raceWaitsForPlayer": null,
+      "tiles": [
+        "Autopilot · Race ends in 67 s",
+        "Autopilot · Race ends in 67 s"
+      ],
+      "phones": {
+        "Davo": {
+          "gap": "Race ends in 67 s",
+          "lap": "Lap 1/1",
+          "banner": "MISSED GATE! GO BACKTurn round, or hold Recover",
+          "card": ""
+        },
+        "Shazza": {
+          "gap": "Race ends in 67 s",
+          "lap": "Lap 1/1",
+          "banner": "",
+          "card": ""
+        }
+      }
+    },
+    {
+      "name": "2-untouched-car-home",
+      "atS": 40,
+      "phase": "Running",
+      "raceEndsInMs": 37116,
+      "raceWaitsForPlayer": null,
+      "tiles": [
+        "Autopilot · Race ends in 38 s",
+        "Autopilot · Finished!4th0:37.5"
+      ],
+      "phones": {
+        "Davo": {
+          "gap": "Race ends in 38 s",
+          "lap": "Lap 1/1",
+          "banner": "MISSED GATE! GO BACKTurn round, or hold Recover",
+          "card": ""
+        },
+        "Shazza": {
+          "gap": "Results in 38 s",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Finished! | 4th | 0:37.5 | Results in 38 s · watch the TV"
+        }
+      }
+    },
+    {
+      "name": "3-player-home",
+      "atS": 58.5,
+      "phase": "Intermission",
+      "raceEndsInMs": null,
+      "raceWaitsForPlayer": null,
+      "tiles": [
+        "",
+        ""
+      ],
+      "phones": {
+        "Davo": {
+          "gap": "",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Round over | 5th | 0:57.8 | +23 | 2nd of 2 players | Led the most | 0:12 in front | Vote for the next track here in 9 s"
+        },
+        "Shazza": {
+          "gap": "",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Top player! | 4th | 0:37.5 | +30 | 1st of 2 players | Fastest lap | 0:37.57 | Vote for the next track here in 9 s"
+        }
+      }
+    },
+    {
+      "name": "4-results",
+      "atS": 59.5,
+      "phase": "Intermission",
+      "raceEndsInMs": null,
+      "raceWaitsForPlayer": null,
+      "tiles": [
+        "",
+        ""
+      ],
+      "phones": {
+        "Davo": {
+          "gap": "",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Round over | 5th | 0:57.8 | +23 | 2nd of 2 players | Led the most | 0:12 in front | Vote for the next track here in 7 s"
+        },
+        "Shazza": {
+          "gap": "",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Top player! | 4th | 0:37.5 | +30 | 1st of 2 players | Fastest lap | 0:37.57 | Vote for the next track here in 7 s"
+        }
+      }
+    }
+  ],
+  "bots": [
+    {
+      "id": 0,
+      "skill": 1
+    },
+    {
+      "id": 1,
+      "skill": 1
+    },
+    {
+      "id": 2,
+      "skill": 1
+    }
+  ],
+  "davoPutBackAtS": [
+    10,
+    22,
+    34
+  ],
+  "results": [
+    {
+      "award": {
+        "best": true,
+        "kind": "FastestLap",
+        "value": 37566
+      },
+      "name": "Shazza",
+      "number": 2,
+      "place": 4,
+      "points": 30,
+      "rank": 1,
+      "time_ms": 37566,
+      "total": 30
+    },
+    {
+      "award": {
+        "best": true,
+        "kind": "LedMost",
+        "value": 12700
+      },
+      "name": "Davo",
+      "number": 1,
+      "place": 5,
+      "points": 23,
+      "rank": 2,
+      "time_ms": 57833,
+      "total": 23
+    }
+  ],
+  "botResults": [
+    {
+      "index": 0,
+      "number": 3,
+      "place": 3,
+      "timeMs": 35000
+    },
+    {
+      "index": 1,
+      "number": 4,
+      "place": 1,
+      "timeMs": 33283
+    },
+    {
+      "index": 2,
+      "number": 5,
+      "place": 2,
+      "timeMs": 34175
+    }
+  ],
+  "standings": [
+    {
+      "place": 1,
+      "points": 30,
+      "seat": 2,
+      "wins": 1
+    },
+    {
+      "place": 2,
+      "points": 23,
+      "seat": 1,
+      "wins": 0
+    }
+  ],
+  "build": null
+}

@@ -279,7 +279,9 @@ impl Host {
             .cars()
             .map(|CarId(c)| {
                 let f = CarFacts {
-                    player: seat_cars.contains(&c),
+                    // br-654o.2.13: a seat's car the host's autopilot drove for most of the round is judged as a bot is:
+                    // it takes no title from a player and gets no award.
+                    player: seat_cars.contains(&c) && race.is_driven(c),
                     ..CarFacts::default()
                 };
                 (c, f)
@@ -384,8 +386,10 @@ impl Host {
     /// Each seat's award for the round being committed.
     pub(super) fn round_awards(&self) -> BTreeMap<SeatId, Award> {
         let by_car = judge(&self.car_facts());
+        let race = self.sim.race();
         self.inputs
             .iter()
+            .filter(|(_, i)| i.car.is_some_and(|c| race.is_driven(c.0)))
             .filter_map(|(&seat, i)| Some((seat, *by_car.get(&i.car?.0)?)))
             .collect()
     }

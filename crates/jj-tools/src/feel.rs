@@ -25,7 +25,7 @@ use jj_sim::{CarId, CarState, DriveInput, Sim, SpawnPose, TICK_HZ, UtilityKind, 
 use jj_types::axis::quantise_axis;
 use serde_json::{Value, json};
 
-mod road;
+pub(crate) mod road;
 
 const S: u64 = TICK_HZ as u64;
 const DT: f32 = 1.0 / TICK_HZ as f32;
@@ -36,6 +36,16 @@ const GREYBOX: &str = include_str!("../../../maps/greybox-loop.json");
 pub const FEEL_JSON: &str = include_str!("../../../assets/profiles/feel.json");
 /// The phone stick's throw and response presets: the file the controller imports (one copy, br-654o.3.2).
 pub const STICK_JSON: &str = include_str!("../../../web/shared/src/stick.json");
+
+/// The scripted thumb's data as `jj feel` drives with it: `thumb` of the built-in feel data, with the controller's own
+/// stick throw and presets.
+pub(crate) fn thumb_data() -> Option<Value> {
+    let mut data: Value = serde_json::from_str(FEEL_JSON).ok()?;
+    let stick: Value = serde_json::from_str(STICK_JSON).ok()?;
+    data["thumb"]["throwShare"] = stick["throwShare"].clone();
+    data["thumb"]["presets"] = stick["presets"].clone();
+    Some(data["thumb"].take())
+}
 
 fn inp(steer: f32, throttle: f32, brake: f32, boost: bool) -> DriveInput {
     DriveInput {

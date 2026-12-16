@@ -780,3 +780,29 @@ pinned to four cores.
   first and copy the four `pkg` directories across. `taskset -c 0-3 node --test ...` stands in for a busy slot.
   `scripts/ci-status.sh --wait` returns at the first failed lane, not when the run ends: read the jobs again.
 
+## A journey that reads the sim past a software-drawn TV (c02-held-thumb, CI 30860 and 30862; SageGorge, 2026-12-16)
+
+The held-stick journey failed three ways on software slots. Reproduced on eris with the run held to three hardware
+threads (`taskset -c 0-2`, load 20 to 28): 1 of 4 runs passed before the repair. The journey now reads the host's own
+account beside the car's input (`__jjTest.observe()`: `host.pauseMask`, `host.countdownMs`, and per seat
+`inputAgeMs`, `inputDropped`, `idleForMs`), and that named each cause:
+
+- **"The car is on the autopilot at 28 m/s" was the dropout rule, not the 15 s idle rule.** `idleForMs` read 7 to 17 s
+  (the idle rule takes a car at 18) with `inputAgeMs` 0.6 to 1.3 s: the host had heard nothing from the phone for 2 s
+  (`DROPOUT_MS`). Thumbs at rest never take a car back: only a pushed stick does.
+- **"The thumb is at the rim and the sim applied nothing for 10 s" was samples over a second apart.** The host holds a
+  sample for 1 s (`HOLD_MS`), then the car gets nothing. Seen four times with CI's exact shape (autopilot false,
+  speed near 0, `inputAgeMs` 1025 to 1400). No pause was on: it is not br-42ht.
+- **Both have one cause, br-bcuy's above:** the phone page and a software-drawn 1280x720 TV share one browser, and
+  the TV took a second and more a frame. The journey's TV is now 640x360 and stops drawing once the race runs
+  (`__jjRender.hold()`): 50 s a run in place of 180, and no dropout since.
+- **"The item is still held: null" was the grid's own boxes.** The launch drives through them and fills both slots of
+  the queue, so the phone's chip was up before the journey looked for it and nothing moved under the thumbs; the
+  journey's autopilot then used the item when it liked. A `pickupItem` on a full queue answers `accepted: false,
+  reason: "full"`. Hand the item over before the car leaves the grid.
+- **br-42ht was seen once in the browser** on the starved host, before its fix: "the room paused itself as the round
+  started (performance-stall); waited 3.7 s after GO".
+- **Trap: `pkill -f <words>` over ssh kills its own shell** when the words are in the command line it was sent, and on
+  eris the words of a test file's name also match CI's own slot runners. Kill by pid.
+- **Trap: eris's LAN sshd refuses connections at load 25 and over.** `eris-remote` kept working.
+

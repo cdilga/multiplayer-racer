@@ -10,7 +10,9 @@
 //! - Finished cars are ghosts to racers; Recover's rules and 2 s hold; races replay from the journal.
 
 use jj_map::{LoadedMap, Registry, load_json};
-use jj_sim::race::{Event, FLIP_REST_TICKS, RESPAWN_HOLD_TICKS, RaceEnd, Respawned};
+use jj_sim::race::{
+    DEADLINE_SHOWN_TICKS, Event, FLIP_REST_TICKS, RESPAWN_HOLD_TICKS, RaceClock, RaceEnd, Respawned,
+};
 use jj_sim::{CarId, DriveInput, Journal, Sim, SpawnPose, TICK_HZ, VehicleProfile, route_spawn};
 
 const GREYBOX: &str = include_str!("../../../maps/greybox-loop.json");
@@ -476,11 +478,12 @@ fn a_bot_finishing_first_doesnt_start_the_window_while_a_seat_races() {
     assert_eq!(replay.race().events(), s.race().events());
 }
 
-/// br-654o.2.9: two live rooms ran on for minutes after the bots had finished, because no seat finished and a bot's
-/// finish opened nothing. Whoever finishes first, the round ends on a clock: the finish window plus
-/// `finishWindow.afterFirstCarExtraS` after the first car's finish, and the seat that never finished is placed by progress.
+/// br-654o.2.14: the round's clock runs from the first car a player drove over the line, never from a bot (with the
+/// clock running from the first bot, most first-evening players read OUT OF TIME behind Normal bots). With a bot home and
+/// no player, no clock runs and the screens are told the race waits for a player; a seat that never finishes leaves the
+/// race to its hard limit, which shows on the clock for its last minute.
 #[test]
-fn a_round_a_bot_has_finished_ends_on_the_clock_when_no_seat_finishes() {
+fn a_bots_finish_starts_no_clock_and_the_race_runs_to_its_hard_limit_when_no_player_finishes() {
     let map = greybox();
     let mut s = sim(&map, 4);
     let human = s.spawn_car(route_spawn(&map, 30, -3.0, 0.6));
@@ -488,34 +491,35 @@ fn a_round_a_bot_has_finished_ends_on_the_clock_when_no_seat_finishes() {
     s.set_bot(bot);
     s.start_race(1);
     steps(&mut s, S);
-    assert_eq!(
-        s.race().window_closes_at(),
-        None,
-        "no clock before a finish"
-    );
+    assert_eq!(s.race().clock(s.tick()), RaceClock::None, "nobody is home");
     let bot_done = finish(&map, &mut s, bot);
-    let rules = s.race().rules;
-    assert_eq!(rules.window_after_first_car_ticks, 30 * S);
-    let closes = bot_done + s.race().finish_window_ticks() + rules.window_after_first_car_ticks;
-    assert_eq!(
-        s.race().window_from,
-        None,
-        "a bot's finish opens no seat window"
-    );
+    assert_eq!(s.race().first_finish, Some(bot_done));
+    assert_eq!(s.race().window_from, None);
     assert_eq!(
         s.race().window_closes_at(),
-        Some(closes),
-        "the round's clock runs from the first car's finish"
+        None,
+        "a bot's finish starts no clock"
     );
-    // The seat never moves: the round ends on the clock, not at the absolute deadline.
-    while s.race().over.is_none() && s.tick() < closes + 5 * S {
+    assert_eq!(s.race().clock(s.tick()), RaceClock::WaitsForPlayer);
+    // The seat never moves. Long after the old clock (the window and 30 s more after the bot) the race is still on.
+    let deadline = s.race().deadline().unwrap();
+    let old_clock = bot_done + s.race().finish_window_ticks() + 30 * S;
+    assert!(old_clock + 10 * S < deadline - DEADLINE_SHOWN_TICKS);
+    while s.tick() < old_clock + 10 * S {
         s.step();
     }
-    assert_eq!(s.race().over, Some((closes, RaceEnd::Window)));
-    assert!(
-        closes < s.race().deadline().unwrap(),
-        "well before the deadline"
-    );
+    assert_eq!(s.race().over, None, "nobody is counted out behind a bot");
+    assert_eq!(s.race().clock(s.tick()), RaceClock::WaitsForPlayer);
+    // The hard limit is on the clock for its last minute, and ends the race.
+    while s.tick() + DEADLINE_SHOWN_TICKS < deadline {
+        s.step();
+    }
+    assert_eq!(s.race().clock(s.tick()), RaceClock::EndsAt(deadline));
+    while s.race().over.is_none() && s.tick() < deadline + 5 * S {
+        s.step();
+    }
+    assert_eq!(s.race().over, Some((deadline, RaceEnd::Deadline)));
+    assert_eq!(s.race().clock(s.tick()), RaceClock::None, "over");
     let order: Vec<(u32, bool)> = s
         .race()
         .standings()
@@ -525,28 +529,128 @@ fn a_round_a_bot_has_finished_ends_on_the_clock_when_no_seat_finishes() {
     assert_eq!(order, vec![(bot.0, true), (human.0, false)]);
 }
 
-/// A seat that finishes soon after the bot brings the clock forward to its own window; the clock never moves later.
+/// The first player home starts the clock, however long the bot has been home: the others get the whole finish window
+/// from that finish (`race.json` `finishWindow`: 60 s and 10 s a lap, so 80 s for two laps and 90 s for three).
 #[test]
-fn a_seats_finish_brings_the_round_clock_forward_never_back() {
+fn the_first_players_finish_starts_the_clock_however_long_a_bot_has_been_home() {
     let map = greybox();
     let mut s = sim(&map, 4);
     let first = s.spawn_car(route_spawn(&map, 30, -3.0, 0.6));
-    let _second = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    let second = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
     let bot = s.spawn_car(route_spawn(&map, 30, 3.0, 0.6));
     s.set_bot(bot);
     s.start_race(1);
     steps(&mut s, S);
     let bot_done = finish(&map, &mut s, bot);
-    let before = s.race().window_closes_at().unwrap();
+    // A minute and a half behind the bot: the old clock (70 s after it for one lap) would have closed already.
+    steps(&mut s, 90 * S);
+    assert_eq!(s.race().over, None);
     let seat_done = finish(&map, &mut s, first);
+    assert!(seat_done > bot_done + 90 * S);
     let window = s.race().finish_window_ticks();
-    assert!(seat_done < bot_done + s.race().rules.window_after_first_car_ticks);
+    assert_eq!(window, 70 * S, "one lap: 60 s and 10 s a lap");
+    assert_eq!(s.race().window_from, Some(seat_done));
     assert_eq!(s.race().window_closes_at(), Some(seat_done + window));
-    assert!(seat_done + window <= before, "never later than it was");
+    assert_eq!(
+        s.race().clock(s.tick()),
+        RaceClock::EndsAt(seat_done + window)
+    );
+    assert!(s.race().is_driven(first.0) && s.race().is_driven(second.0));
+    assert!(!s.race().is_driven(bot.0), "a bot is nobody's driving");
     while s.race().over.is_none() {
         s.step();
     }
     assert_eq!(s.race().over, Some((seat_done + window, RaceEnd::Window)));
+}
+
+/// br-654o.2.13, br-654o.2.14: a seat whose player is away (the host's autopilot holds its car: `set_absent`) is not a
+/// player's driving. Its finish starts no clock, like a bot's; the first driven seat's does. A replay with the
+/// journaled marks decides the same.
+#[test]
+fn an_untouched_seats_finish_starts_no_clock_and_the_first_driven_seats_does() {
+    let map = greybox();
+    let mut s = sim(&map, 4);
+    let idle = s.spawn_car(route_spawn(&map, 30, -3.0, 0.6));
+    let driven = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    let bot = s.spawn_car(route_spawn(&map, 30, 3.0, 0.6));
+    s.set_bot(bot);
+    s.set_absent(idle, true);
+    s.start_race(1);
+    steps(&mut s, S);
+    let idle_done = finish(&map, &mut s, idle);
+    let c = s.race().car(idle.0).unwrap().clone();
+    assert!(
+        c.live_ticks > 0 && c.absent_ticks == c.live_ticks,
+        "away all race"
+    );
+    assert!(!s.race().is_driven(idle.0));
+    assert_eq!(s.race().first_finish, Some(idle_done));
+    assert_eq!(s.race().window_from, None, "nobody drove it over the line");
+    assert_eq!(s.race().clock(s.tick()), RaceClock::WaitsForPlayer);
+    finish(&map, &mut s, bot);
+    assert_eq!(s.race().window_from, None);
+    steps(&mut s, 100 * S);
+    assert_eq!(s.race().over, None, "the driven seat is not counted out");
+    let driven_done = finish(&map, &mut s, driven);
+    assert_eq!(s.race().window_from, Some(driven_done));
+    assert_eq!(s.race().over, Some((driven_done, RaceEnd::AllFinished)));
+    // A finished car stops counting: the idle car's share is what it was at its line.
+    assert_eq!(s.race().car(idle.0).unwrap().live_ticks, c.live_ticks);
+    let journal = Journal::from_bytes(&s.journal().to_bytes()).unwrap();
+    let replay = Sim::replay(
+        &map,
+        &Registry::generic(),
+        VehicleProfile::cruz(),
+        &journal,
+        s.tick(),
+    );
+    assert_eq!(replay.state_hash(), s.state_hash());
+    assert_eq!(replay.race().events(), s.race().events());
+    assert_eq!(replay.race().window_from, Some(driven_done));
+}
+
+/// "Most of the round" is more than half the ticks a car was live for, from GO to its finish or the round's end. Away
+/// for 40 % of them the seat is its player's (it opens the clock, and the session scores it); away for 60 % it is the
+/// autopilot's. A player who drives most of the race and puts the phone down for the last stretch keeps the race.
+#[test]
+fn a_seat_away_for_two_fifths_of_its_race_is_driven_and_for_three_fifths_is_not() {
+    let map = greybox();
+    let mut s = sim(&map, 4);
+    let two_fifths = s.spawn_car(route_spawn(&map, 30, -3.0, 0.6));
+    let three_fifths = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    let put_down_late = s.spawn_car(route_spawn(&map, 30, 3.0, 0.6));
+    s.start_race(1);
+    // 100 s of racing: the first is away for the first 40 s, the second for the first 60 s.
+    s.set_absent(two_fifths, true);
+    s.set_absent(three_fifths, true);
+    steps(&mut s, 40 * S);
+    s.set_absent(two_fifths, false);
+    steps(&mut s, 20 * S);
+    s.set_absent(three_fifths, false);
+    steps(&mut s, 40 * S);
+    let share = |s: &Sim, car: CarId| {
+        let c = s.race().car(car.0).unwrap();
+        (c.absent_ticks, c.live_ticks)
+    };
+    assert_eq!(share(&s, two_fifths), (40 * S, 100 * S));
+    assert_eq!(share(&s, three_fifths), (60 * S, 100 * S));
+    assert!(s.race().is_driven(two_fifths.0));
+    assert!(!s.race().is_driven(three_fifths.0));
+    // The third drove all 100 s and is put down now: the autopilot's few seconds to the line change nothing.
+    s.set_absent(put_down_late, true);
+    // The 60 % car comes home first and starts no clock; the 40 % car's finish does.
+    s.set_absent(three_fifths, true);
+    finish(&map, &mut s, three_fifths);
+    assert_eq!(s.race().window_from, None);
+    let late_done = finish(&map, &mut s, put_down_late);
+    assert!(
+        s.race().is_driven(put_down_late.0),
+        "it keeps the race it drove"
+    );
+    assert_eq!(s.race().window_from, Some(late_done));
+    finish(&map, &mut s, two_fifths);
+    assert!(s.race().is_driven(two_fifths.0));
+    assert!(!s.race().is_driven(three_fifths.0));
 }
 
 /// br-654o.2.9: moving is not progress. A car driving the wrong way, throttle held, is never slow enough to count as
@@ -728,7 +832,8 @@ fn a_room_of_only_bots_opens_the_window_on_the_first_finish() {
     );
 }
 
-/// The window grows with the race: `race.json` `finishWindow` is 30 s plus 10 s a lap.
+/// The window grows with the race: `race.json` `finishWindow` is 60 s plus 10 s a lap (80 s for two laps, 90 s for
+/// three: br-654o.2.14).
 #[test]
 fn the_finish_window_grows_with_laps() {
     let map = greybox();
@@ -741,7 +846,7 @@ fn the_finish_window_grows_with_laps() {
             s.race().finish_window_ticks()
         })
         .collect();
-    assert_eq!(lengths, vec![40 * S, 60 * S, 80 * S]);
+    assert_eq!(lengths, vec![70 * S, 90 * S, 110 * S]);
 }
 
 /// Council review round 3: a car wedged against the scenery sat at 0 m/s until the race ended. Throttle held into the
@@ -876,8 +981,8 @@ fn the_first_finisher_opens_the_finish_window() {
     while s.race().over.is_none() {
         s.step();
     }
-    // One lap: 30 s + 10 s.
-    assert_eq!(s.race().over, Some((finished + 40 * S, RaceEnd::Window)));
+    // One lap: 60 s + 10 s.
+    assert_eq!(s.race().over, Some((finished + 70 * S, RaceEnd::Window)));
     let standings = s.race().standings();
     assert_eq!(
         standings.iter().map(|r| r.car).collect::<Vec<_>>(),

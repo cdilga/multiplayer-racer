@@ -57,6 +57,7 @@ fn result_rows() -> Vec<ResultRow> {
                 value: 1_840,
                 best: true,
             }),
+            autopilot: false,
         },
         ResultRow {
             number: SeatNumber(7),
@@ -67,6 +68,19 @@ fn result_rows() -> Vec<ResultRow> {
             rank: 2,
             total: 23,
             award: None,
+            autopilot: false,
+        },
+        // A phone nobody touched: placed where its car came, nothing scored.
+        ResultRow {
+            number: SeatNumber(3),
+            name: "Bluey".into(),
+            place: 3,
+            time_ms: Some(204_600),
+            points: 0,
+            rank: 0,
+            total: 12,
+            award: None,
+            autopilot: true,
         },
     ]
 }
@@ -127,6 +141,7 @@ fn state_samples() -> Vec<(&'static str, StateMessage)> {
                     missed: None,
                     gap: None,
                     ends_in_s: None,
+                    waits_for_player: false,
                 },
             }),
         ),
@@ -145,6 +160,7 @@ fn state_samples() -> Vec<(&'static str, StateMessage)> {
                     missed: None,
                     gap: None,
                     ends_in_s: None,
+                    waits_for_player: false,
                 },
             }),
         ),
@@ -171,6 +187,7 @@ fn state_samples() -> Vec<(&'static str, StateMessage)> {
                     missed: None,
                     gap: None,
                     ends_in_s: None,
+                    waits_for_player: false,
                 },
             }),
         ),
@@ -193,6 +210,7 @@ fn state_samples() -> Vec<(&'static str, StateMessage)> {
                         ahead: true,
                     }),
                     ends_in_s: None,
+                    waits_for_player: false,
                 },
             }),
         ),
@@ -211,6 +229,26 @@ fn state_samples() -> Vec<(&'static str, StateMessage)> {
                     missed: None,
                     gap: None,
                     ends_in_s: Some(17),
+                    waits_for_player: false,
+                },
+            }),
+        ),
+        (
+            "hud-race-waiting",
+            StateMessage::Hud(HudUpdate {
+                minor: STATE_MINOR,
+                hud: Hud {
+                    position: Some(4),
+                    lap: Some((2, 2)),
+                    boost: 200,
+                    connection: Some(Connection::Direct),
+                    pause: None,
+                    tick: Tick(20_400),
+                    derby: None,
+                    missed: None,
+                    gap: None,
+                    ends_in_s: None,
+                    waits_for_player: true,
                 },
             }),
         ),
@@ -405,6 +443,7 @@ fn host_samples() -> Vec<HostCmd> {
         HostCmd::Finished {
             place: 1,
             time_ms: 148_050,
+            autopilot: false,
         },
     ]
 }
@@ -1031,12 +1070,14 @@ fn the_documented_layout_holds() {
 #[test]
 fn decoders_reject_wrong_versions_and_trailing_bytes() {
     let mut hello = controller_samples()[0].encode();
-    hello[0] = 10;
+    // Another build's version, whatever this one is.
+    let other = CMD_VERSION + 1;
+    hello[0] = other;
     assert_eq!(
         ControllerCmd::decode(&hello),
         Err(DecodeError::Version {
             expected: CMD_VERSION.into(),
-            got: 10
+            got: other.into()
         })
     );
     let mut ping = ControllerCmd::Ping { t: 1 }.encode();

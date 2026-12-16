@@ -4,8 +4,11 @@
 // when bots raced), the seat's award from the round and what happens next, in words. It takes no touches: the sticks,
 // Ready and the tools stay live under and around it. While the vote is open the vote panel carries the same facts in a
 // line (`resultLine`), since the two share the middle of the screen.
+//
+// br-654o.2.13: a phone nobody touched. The host's autopilot drove its car, so the round scored nothing: the card says
+// that it was the autopilot's round and what to do about it, in place of a cheer or OUT OF TIME.
 import { placeWord } from '../../../shared/src/race';
-import { awardWords, finishTime, playersLine, type ResultRow } from '../../../shared/src/results';
+import { AUTOPILOT_WORDS, awardWords, finishTime, playersLine, type ResultRow } from '../../../shared/src/results';
 import type { Session } from './session';
 
 const NEXT = { rematch: 'Rematch', new: 'New track', surprise: 'Surprise me' } as const;
@@ -22,6 +25,7 @@ const finishedRacing = (session: Session): boolean =>
 export function resultLine(session: Session): string {
   const me = myRow(session);
   if (!me) return '';
+  if (me.autopilot) return [me.place ? placeWord(me.place) : '', `${AUTOPILOT_WORDS.head}: no points`].filter(Boolean).join(' · ');
   return [me.place ? placeWord(me.place) : '', `+${me.points} pts`, me.award ? awardWords(me.award).name : ''].filter(Boolean).join(' · ');
 }
 
@@ -77,13 +81,15 @@ export function endCard(app: HTMLElement, session: Session, colours: { seat: str
   const place = state === 'finished' ? (fin?.place ?? session.hud?.position ?? 0) : (me?.place ?? 0);
   const ms = state === 'finished' ? (fin?.timeMs ?? null) : (me?.time_ms ?? null);
   const derby = state === 'results' && !!session.hud?.derby;
-  const head = state === 'finished' ? 'Finished!' : !me ? (newcomer(session) ? 'You’re in!' : 'Round complete') : me.place === 1 ? 'You won!' : me.rank === 1 ? 'Top player!' : derby || ms !== null ? 'Round over' : 'Out of time';
+  // The autopilot's round: said as the car crosses the line and again on the results.
+  const auto = state === 'finished' ? !!fin?.autopilot : !!me?.autopilot;
+  const head = auto ? AUTOPILOT_WORDS.head : state === 'finished' ? 'Finished!' : !me ? (newcomer(session) ? 'You’re in!' : 'Round complete') : me.place === 1 ? 'You won!' : me.rank === 1 ? 'Top player!' : derby || ms !== null ? 'Round over' : 'Out of time';
   const time = ms !== null ? finishTime(ms) : '';
   const players = session.results?.filter((r) => r.rank > 0).length ?? 0;
   const whose = state === 'results' && me ? playersLine(me, players) : '';
-  const points = state === 'results' && me ? `+${me.points}` : '';
+  const points = state === 'results' && me && !auto ? `+${me.points}` : '';
   const total = state === 'results' && me && me.total !== me.points ? `${me.total} total` : '';
-  const award = state === 'results' && me?.award ? awardWords(me.award) : null;
+  const award = auto ? { name: 'No points this round', detail: AUTOPILOT_WORDS.todo } : state === 'results' && me?.award ? awardWords(me.award) : null;
   const ends = session.hud?.endsInS ?? null;
   const next = state === 'finished' ? (ends !== null ? `Results in ${Math.max(0, Math.ceil(ends))} s · watch the TV` : 'Waiting for the others · watch the TV') : nextWords(session);
   // Built once per state; after that only the words change, so nothing flickers while the seconds count down.
@@ -113,13 +119,15 @@ export function endCard(app: HTMLElement, session: Session, colours: { seat: str
   card.querySelector<HTMLElement>('[data-ec-row=pts]')!.hidden = points === '';
   const awardRow = card.querySelector<HTMLElement>('[data-ec-row=award]')!;
   awardRow.hidden = !award;
-  awardRow.toggleAttribute('data-best', !!me?.award?.best);
+  awardRow.toggleAttribute('data-best', !auto && !!me?.award?.best);
+  card.toggleAttribute('data-autopilot', auto);
   card.setAttribute('aria-label', [head, place ? placeWord(place) : '', time, points && `${points} points`, whose, award && `${award.name}: ${award.detail}`, next].filter(Boolean).join('. '));
   // One buzz as the card goes up for the finish, and one for the results.
   const key = `${state}:${session.you?.number}:${me?.points ?? ''}`;
   if (buzzed !== key) {
     buzzed = key;
-    if (vibration) navigator.vibrate?.(state === 'finished' ? [70, 50, 70, 50, 220] : [40, 40, 120]);
+    // The finish's fanfare is for a car its player drove home.
+    if (vibration) navigator.vibrate?.(auto ? [40] : state === 'finished' ? [70, 50, 70, 50, 220] : [40, 40, 120]);
   }
   // The seconds in "Results in N s" and "the vote opens in N s" count down between the host's messages.
   if (!tick) {

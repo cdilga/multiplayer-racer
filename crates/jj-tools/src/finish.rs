@@ -1,9 +1,16 @@
-//! `jj finish [--cars N] [--seats N] [--seeds N] [--from SEED] [--tracks A,B,…] [--out <dir>] [--print] [--check]` (br-654o.2.9): do
-//! races end on time? Full grids race the seed bank's generated tracks the way a room runs them: the first `--seats`
-//! cars are players' cars the autopilot holds (a phone put down: the idle pace, not a bot, so their finish opens the
-//! finish window), the rest are the host's bots at easy, normal and hard in turn, gridded as the host grids them, with
-//! catch-up on and every station box claimed for the car inside it. Laps are the track's own (`laps_for_length`).
-//! `--seat-pace 1000` runs the seats' cars at another pace (the live capture's phones ran at the autopilot's full pace).
+//! `jj finish [--cars N] [--seats N] [--seeds N] [--from SEED] [--tracks A,B,…] [--thumbs] [--out <dir>] [--print] [--check]`
+//! (br-654o.2.9): do races end on time? Full grids race the seed bank's generated tracks the way a room runs them: the
+//! first `--seats` cars are players' cars the autopilot holds (a phone put down: the idle pace, and its player away, so
+//! like a bot's its finish opens no finish window, br-654o.2.14), the rest are the host's bots at easy, normal and hard
+//! in turn, gridded as the host grids them, with catch-up on and every station box claimed for the car inside it. Laps
+//! are the track's own (`laps_for_length`). `--seat-pace 1000` runs the seats' cars at another pace, as a player's
+//! driving (the live capture's phones ran at the autopilot's full pace).
+//!
+//! `--thumbs` (br-654o.2.14): the seats are driven by `jj feel`'s scripted thumbs instead, the first-time thumb and the
+//! comfortable one in turn, on the Driving help a new phone starts with (Some). The report then says where each
+//! finished against the bots of each level, and whether the round's clock counted it in: the clock as it is (from the
+//! first player home) and as it was until 16 Dec 2026 (from the first car, bot or not). A scripted thumb is not a
+//! person: it never brakes, never uses an item and never learns the track.
 //!
 //! Per seed the report says: the track's length, class and laps, when the first car and the first seat finished, when
 //! and why the round ended, each car that did not finish with where it stopped making progress, and every stall (a car
@@ -25,7 +32,7 @@ use jj_sim::{CarId, Sim, TICK_HZ, VehicleProfile};
 use jj_types::SeatId;
 use serde_json::{Value, json};
 
-const USAGE: &str = "usage: jj finish [--cars <n>] [--seats <n>] [--seeds <n>] [--from <seed>] [--tracks <seed>,<seed>…] [--seat-pace <per mille>] [--out <dir>] [--print] [--check]";
+const USAGE: &str = "usage: jj finish [--cars <n>] [--seats <n>] [--seeds <n>] [--from <seed>] [--tracks <seed>,<seed>…] [--seat-pace <per mille>] [--thumbs] [--out <dir>] [--print] [--check]";
 const S: u64 = TICK_HZ as u64;
 /// Cars are sampled this often (ticks): 0.1 s.
 const SAMPLE: u64 = S / 10;
@@ -38,21 +45,27 @@ const STALL_S: f32 = 8.0;
 
 #[derive(Clone, Copy)]
 struct Role {
-    /// A player's car the autopilot holds (not a bot).
+    /// A player's car (not a bot): held by the autopilot, or driven by a scripted thumb (`hand`).
     seat: bool,
     /// 0 easy, 1 normal, 2 hard (bots).
     skill: u8,
     pace: u16,
+    /// `--thumbs`: the scripted hand driving this seat.
+    hand: Option<&'static str>,
 }
+
+const LEVELS: [&str; 3] = ["easy", "normal", "hard"];
 
 impl Role {
     fn name(&self) -> String {
-        if self.seat {
+        if let Some(hand) = self.hand {
+            format!("{hand} thumb, help Some")
+        } else if self.seat {
             format!("seat on autopilot ({})", self.pace)
         } else {
             format!(
                 "{} bot ({})",
-                ["easy", "normal", "hard"][usize::from(self.skill.min(2))],
+                LEVELS[usize::from(self.skill.min(2))],
                 self.pace
             )
         }
@@ -99,7 +112,9 @@ fn race(
     cars: usize,
     seats: usize,
     seat_pace: Option<u16>,
+    thumbs: Option<&Value>,
 ) -> Value {
+    use crate::feel::road::{Driver, Hand, Line};
     let data = jj_procgen::tuning::GeneratorData::shipped();
     let laps = data.laps_for_length(f64::from(length_m));
     let class = format!("{:?}", data.class_of_length(f64::from(length_m))).to_lowercase();
@@ -109,14 +124,41 @@ fn race(
     let bot_skills: Vec<u8> = (0..cars - seats).map(|b| (b % 3) as u8).collect();
     let slots = grid_slots(seats, &bot_skills);
     let mut roles = Vec::with_capacity(cars);
+    let (line, cruz) = (Line::of(map), VehicleProfile::cruz());
+    let mut drivers: Vec<(CarId, Driver)> = Vec::new();
     for (i, &slot) in slots.iter().enumerate() {
         let id = sim.spawn_car(sim.grid_pose(slot));
+        if let Some(t) = thumbs.filter(|_| i < seats) {
+            // A seat a scripted thumb drives, on the help a new phone starts with.
+            let level = jj_sim::assist::AssistLevel::Some;
+            let (hand, name) = if i % 2 == 0 {
+                (Hand::Thumb(level), "first-time")
+            } else {
+                (Hand::Comfortable, "comfortable")
+            };
+            sim.set_assist(id, level);
+            drivers.push((id, Driver::new(t, hand, seed * 31 + i as u64)));
+            roles.push(Role {
+                seat: true,
+                skill: 0,
+                pace: 1000,
+                hand: Some(name),
+            });
+            continue;
+        }
         sim.set_autopilot(id, true);
         let role = if i < seats {
+            let pace = seat_pace.unwrap_or(skills.idle_milli());
+            // A phone put down: the host's autopilot has the car at the idle pace and says its player is away. At any
+            // other pace the autopilot stands for a player driving.
+            if seat_pace.is_none() {
+                sim.set_absent(id, true);
+            }
             Role {
                 seat: true,
                 skill: 0,
-                pace: seat_pace.unwrap_or(skills.idle_milli()),
+                pace,
+                hand: None,
             }
         } else {
             sim.set_bot(id);
@@ -125,6 +167,7 @@ fn race(
                 seat: false,
                 skill,
                 pace: skills.pace_milli(skill),
+                hand: None,
             }
         };
         sim.set_bot_pace(id, role.pace);
@@ -160,6 +203,9 @@ fn race(
         }));
     };
     while sim.race().over.is_none() && sim.tick() < MAX_RACE_S * S {
+        for (car, driver) in &mut drivers {
+            driver.step(&mut sim, *car, &line, &cruz);
+        }
         sim.step();
         // The host's part: each box a car is driving through goes to that car.
         for o in sim.station_offers().to_vec() {
@@ -246,7 +292,55 @@ fn race(
         None => "cut off (not over)",
     };
     let s_from_go = |t: Option<u64>| t.map_or(Value::Null, |t| r1(secs(t.saturating_sub(go))));
+    // `--thumbs`: each scripted seat against the bots. Its place among every car, its time, how many bots of each level
+    // it beat (finishers by time, the rest by progress: the standings' order), and whether the clock as it was until
+    // 16 Dec 2026 (from the first car, the window then being 30 s shorter and 30 s added) would have counted it in.
+    let order: Vec<u32> = race.standings().iter().map(|r| r.car).collect();
+    let place = |c: usize| {
+        order
+            .iter()
+            .position(|&o| o as usize == c)
+            .map_or(0, |p| p + 1)
+    };
+    let old_close = first_any.map(|f| f + race.finish_window_ticks());
+    let roles = &roles;
+    let bots_of = |level: usize| {
+        (0..cars).filter(move |&c| !roles[c].seat && usize::from(roles[c].skill.min(2)) == level)
+    };
+    let seat_rows: Vec<Value> = (0..cars)
+        .filter(|&c| roles[c].hand.is_some())
+        .map(|c| {
+            let done = race.car(c as u32).and_then(|r| r.finished_at);
+            let p = race.car(c as u32).map_or(0.0, |r| r.best_progress_mm as f32 / 1000.0);
+            let mut row = json!({
+                "car": c, "hand": roles[c].hand, "place": place(c), "finishS": s_from_go(done),
+                "shortM": if done.is_some() { Value::Null } else { r1(laps as f32 * length_m - p) },
+                "behindFirstS": done.zip(first_any).map_or(Value::Null, |(t, f)| r1(secs(t.saturating_sub(f)))),
+                "insideOldClock": done.zip(old_close).is_some_and(|(t, close)| t <= close),
+                "respawns": race.car(c as u32).map_or(0, |r| r.wrecks + r.recoveries),
+            });
+            for (level, name) in LEVELS.iter().enumerate() {
+                let n = bots_of(level).count();
+                let beat = bots_of(level).filter(|&b| place(c) < place(b)).count();
+                row[format!("beat{}{}", name[..1].to_uppercase(), &name[1..])] = json!(beat);
+                row[format!("{name}Bots")] = json!(n);
+            }
+            row
+        })
+        .collect();
+    let bot_times: Value = LEVELS
+        .iter()
+        .enumerate()
+        .map(|(level, name)| {
+            let times: Vec<Value> = bots_of(level)
+                .map(|b| s_from_go(race.car(b as u32).and_then(|r| r.finished_at)))
+                .collect();
+            ((*name).to_string(), Value::Array(times))
+        })
+        .collect::<serde_json::Map<String, Value>>()
+        .into();
     json!({
+        "seats": seat_rows, "botFinishS": bot_times,
         "seed": seed, "lengthM": r1(length_m), "class": class, "laps": laps, "raceM": r1(laps as f32 * length_m),
         "firstFinishS": s_from_go(first_any), "firstSeatFinishS": s_from_go(first_seat),
         "windowOpensS": s_from_go(race.window_from),
@@ -256,6 +350,62 @@ fn race(
         "finished": cars - dnf.len(), "dnf": dnf, "finishS": finish_s,
         "stalls": stalls, "longestStallS": r1(longest_stall), "respawns": respawns,
     })
+}
+
+/// `--thumbs`: each scripted hand over every track, against the bots.
+fn thumb_summary(tracks: &Value) -> Vec<Value> {
+    let median = |mut v: Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        if v.is_empty() {
+            Value::Null
+        } else {
+            json!({ "min": v[0], "median": v[v.len() / 2], "max": v[v.len() - 1], "n": v.len() })
+        }
+    };
+    ["first-time", "comfortable"]
+        .iter()
+        .filter_map(|hand| {
+            let rows: Vec<&Value> = tracks
+                .as_array()?
+                .iter()
+                .flat_map(|t| t["seats"].as_array().into_iter().flatten())
+                .filter(|r| r["hand"] == *hand)
+                .collect();
+            if rows.is_empty() {
+                return None;
+            }
+            let count = |f: &dyn Fn(&Value) -> bool| rows.iter().filter(|r| f(r)).count();
+            let nums = |key: &str| {
+                rows.iter()
+                    .filter_map(|r| r[key].as_f64())
+                    .collect::<Vec<_>>()
+            };
+            let mut out = json!({
+                "hand": hand, "races": rows.len(),
+                "finished": count(&|r| !r["finishS"].is_null()),
+                "insideOldClock": count(&|r| r["insideOldClock"] == true),
+                "place": median(nums("place")), "finishS": median(nums("finishS")),
+                "behindFirstS": median(nums("behindFirstS")), "shortM": median(nums("shortM")),
+            });
+            for name in LEVELS {
+                let cap = format!("{}{}", name[..1].to_uppercase(), &name[1..]);
+                let (beat, of): (f64, f64) = rows.iter().fold((0.0, 0.0), |a, r| {
+                    (
+                        a.0 + r[format!("beat{cap}")].as_f64().unwrap_or(0.0),
+                        a.1 + r[format!("{name}Bots")].as_f64().unwrap_or(0.0),
+                    )
+                });
+                out[format!("beat{cap}Share")] =
+                    json!((beat / of.max(1.0) * 1000.0).round() / 1000.0);
+                // Races it was ahead of every bot of the level, and behind every one.
+                out[format!("aheadOfEvery{cap}")] = json!(count(
+                    &|r| r[format!("beat{cap}")] == r[format!("{name}Bots")]
+                ));
+                out[format!("behindEvery{cap}")] = json!(count(&|r| r[format!("beat{cap}")] == 0));
+            }
+            Some(out)
+        })
+        .collect()
 }
 
 fn spread(rows: &[Value], key: &str) -> Value {
@@ -323,7 +473,7 @@ fn markdown(v: &Value) -> String {
         other => other.to_string(),
     };
     let mut md = format!(
-        "# jj finish: {} tracks, {} cars each ({} seats on the autopilot, the rest bots)\n\n",
+        "# jj finish: {} tracks, {} cars each ({} seats, the rest bots)\n\n",
         v["tracks"].as_array().map_or(0, Vec::len),
         v["cars"],
         v["seats"]
@@ -356,6 +506,70 @@ fn markdown(v: &Value) -> String {
         "\n**Summary.** {} of {} rounds ended with every car finished; {} cars of {} did not finish. First finish {} s; round end {} s; end after the first finish {} s; longest stall {} s.\n",
         s["roundsAllFinished"], s["rounds"], s["dnfCars"], s["cars"], s["firstFinishS"], s["endS"], s["afterFirstFinishS"], s["longestStallS"],
     ));
+    if let Some(hands) = s["thumbs"].as_array() {
+        md.push_str("\n## Scripted thumbs against the bots (`--thumbs`, Driving help Some)\n\nOne row a hand over every track. `in the clock` is the rule as it is (from the first player home): a finish is inside it. `in the old clock` is the rule until 16 Dec 2026 (from the first car, bot or not). `beat` is the share of that level's bots the hand finished ahead of; `ahead of all` and `behind all` count races.\n\n| hand | races | in the clock | in the old clock | place of the grid (min / median / max) | finish s (min / median / max) | s behind the first car (median) | easy: beat, ahead of all, behind all | normal | hard |\n|---|---|---|---|---|---|---|---|---|---|\n");
+        let mmm = |x: &Value| {
+            if x.is_null() {
+                "-".to_string()
+            } else {
+                format!("{} / {} / {}", x["min"], x["median"], x["max"])
+            }
+        };
+        for h in hands {
+            let level = |cap: &str| {
+                format!(
+                    "{:.0} %, {}, {}",
+                    h[format!("beat{cap}Share")].as_f64().unwrap_or(0.0) * 100.0,
+                    h[format!("aheadOfEvery{cap}")],
+                    h[format!("behindEvery{cap}")]
+                )
+            };
+            md.push_str(&format!(
+                "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
+                cell(&h["hand"]),
+                h["races"],
+                h["finished"],
+                h["insideOldClock"],
+                mmm(&h["place"]),
+                mmm(&h["finishS"]),
+                cell(&h["behindFirstS"]["median"]),
+                level("Easy"),
+                level("Normal"),
+                level("Hard"),
+            ));
+        }
+        md.push_str("\n| seed | laps | hand | place | finish s | short by m | s behind the first car | in the old clock | bots beaten (easy, normal, hard) | easy bots s | normal bots s | hard bots s |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+        let list = |x: &Value| {
+            x.as_array().map_or(String::new(), |a| {
+                a.iter().map(cell).collect::<Vec<_>>().join(", ")
+            })
+        };
+        for t in v["tracks"].as_array().into_iter().flatten() {
+            for r in t["seats"].as_array().into_iter().flatten() {
+                md.push_str(&format!(
+                    "| {} | {} | {} | {} | {} | {} | {} | {} | {}, {}, {} | {} | {} | {} |\n",
+                    t["seed"],
+                    t["laps"],
+                    cell(&r["hand"]),
+                    r["place"],
+                    cell(&r["finishS"]),
+                    cell(&r["shortM"]),
+                    cell(&r["behindFirstS"]),
+                    if r["insideOldClock"] == true {
+                        "yes"
+                    } else {
+                        "no"
+                    },
+                    r["beatEasy"],
+                    r["beatNormal"],
+                    r["beatHard"],
+                    list(&t["botFinishS"]["easy"]),
+                    list(&t["botFinishS"]["normal"]),
+                    list(&t["botFinishS"]["hard"]),
+                ));
+            }
+        }
+    }
     md.push_str("\n## Cars that did not finish\n\n| seed | car | role | stopped at | place (x, y, z) | last gain at | short by m | respawns | missed gate |\n|---|---|---|---|---|---|---|---|---|\n");
     for t in v["tracks"].as_array().into_iter().flatten() {
         for d in t["dnf"].as_array().into_iter().flatten() {
@@ -420,6 +634,7 @@ pub fn command(args: &[String]) -> ExitCode {
     // `--tracks 4,28`: exactly these track seeds, instead of the first `--seeds` valid ones from `--from`.
     let mut named: Option<Vec<u64>> = None;
     let mut seat_pace: Option<u16> = None;
+    let mut thumbs = false;
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let mut num = || it.next().and_then(|v| v.parse::<u64>().ok());
@@ -458,6 +673,7 @@ pub fn command(args: &[String]) -> ExitCode {
                 Some(v) if (1..=1500).contains(&v) => seat_pace = Some(v as u16),
                 _ => return usage(),
             },
+            "--thumbs" => thumbs = true,
             "--print" => print = true,
             "--check" => checking = true,
             _ => return usage(),
@@ -479,11 +695,21 @@ pub fn command(args: &[String]) -> ExitCode {
             .take(seeds)
             .collect(),
     };
+    let thumb_data = if thumbs {
+        let Some(t) = crate::feel::thumb_data() else {
+            eprintln!("jj finish: the scripted thumb's data does not load");
+            return ExitCode::from(2);
+        };
+        Some(t)
+    } else {
+        None
+    };
+    let thumb = thumb_data.as_ref();
     let rows: Vec<Value> = std::thread::scope(|scope| {
         let handles: Vec<_> = tracks
             .iter()
             .map(|(seed, map, len)| {
-                scope.spawn(move || race(*seed, map, *len, cars, seats, seat_pace))
+                scope.spawn(move || race(*seed, map, *len, cars, seats, seat_pace, thumb))
             })
             .collect();
         handles.into_iter().filter_map(|h| h.join().ok()).collect()
@@ -501,12 +727,16 @@ pub fn command(args: &[String]) -> ExitCode {
     let mut v = json!({
         "command": match &named {
             Some(list) => format!(
-                "jj finish --cars {cars} --seats {seats} --tracks {}",
-                list.iter().map(u64::to_string).collect::<Vec<_>>().join(",")
+                "jj finish --cars {cars} --seats {seats} --tracks {}{}",
+                list.iter().map(u64::to_string).collect::<Vec<_>>().join(","),
+                if thumbs { " --thumbs" } else { "" }
             ),
-            None => format!("jj finish --cars {cars} --seats {seats} --seeds {seeds} --from {from}"),
+            None => format!(
+                "jj finish --cars {cars} --seats {seats} --seeds {seeds} --from {from}{}",
+                if thumbs { " --thumbs" } else { "" }
+            ),
         },
-        "cars": cars, "seats": seats.min(cars), "seatPace": seat_pace,
+        "cars": cars, "seats": seats.min(cars), "seatPace": seat_pace, "thumbs": thumbs,
         "rules": {
             "finishWindowBaseS": secs(rules.window_base_ticks), "finishWindowPerLapS": secs(rules.window_per_lap_ticks),
             "stuckAfterS": secs(rules.stuck_ticks), "autoRecoverAfterS": secs(rules.auto_recover_ticks),
@@ -519,6 +749,9 @@ pub fn command(args: &[String]) -> ExitCode {
         },
         "tracks": rows,
     });
+    if thumbs {
+        v["summary"]["thumbs"] = Value::Array(thumb_summary(&v["tracks"]));
+    }
     let mut broken = false;
     if checking {
         let race_data: Value = serde_json::from_str(jj_sim::race::RACE_JSON).unwrap_or(Value::Null);

@@ -519,6 +519,12 @@ impl Host {
             self.vehicles.iter().map(|(_, p)| p.clone()).collect(),
         );
         self.sim.set_air_profile(self.air_profile.clone());
+        // br-42ht: building a world takes the worker a while (over half a second in WASM on a slow or loaded host), and
+        // none of it is simulation time owed: the worker's clock starts again from the next `advance`, so the build is
+        // never read as the sim falling behind (the room paused itself for a "performance stall" as a round started,
+        // then counted 3 s back in).
+        self.last_us = None;
+        self.acc = 0;
         for input in self.inputs.values_mut() {
             input.car = None;
             input.dropped = false;
@@ -574,6 +580,8 @@ impl Host {
                     seat,
                     car.and_then(|c| race.car(c.0)),
                     self.round.late.contains(&seat),
+                    // br-654o.2.13: the host's autopilot drove it for most of the round.
+                    car.is_some_and(|c| !race.is_driven(c.0)),
                 )
             })
             .collect();
@@ -593,7 +601,9 @@ impl Host {
         // the seats keep their points.
         let race = self.sim.race();
         let ranked: Vec<u32> = race.standings().iter().map(|r| r.car).collect();
-        let with_bots = !self.round.bot_cars.is_empty();
+        // A seat the autopilot drove is placed among the cars like a bot (br-654o.2.13), so with one in the round every
+        // row's place is among all the cars too.
+        let with_bots = !self.round.bot_cars.is_empty() || result.rows.iter().any(|c| c.autopilot);
         let place_of = |car: CarId| {
             ranked
                 .iter()
@@ -632,7 +642,8 @@ impl Host {
                     points: c.points,
                     rank: c.place.unwrap_or(0),
                     total: totals.get(&c.seat).copied().unwrap_or(c.points),
-                    award: awards.get(&c.seat).copied(),
+                    award: awards.get(&c.seat).copied().filter(|_| !c.autopilot),
+                    autopilot: c.autopilot,
                 })
             })
             .collect();
@@ -684,6 +695,8 @@ impl Host {
                     units: car.map_or(0, |c| ledger.units(c.0)),
                     withdrawn: !present,
                     late: self.round.late.contains(&seat),
+                    // br-654o.2.13: as in a race, a seat the host's autopilot drove for most of the round.
+                    autopilot: car.is_some_and(|c| !self.sim.race().is_driven(c.0)),
                 }
             })
             .collect();
@@ -696,23 +709,43 @@ impl Host {
         };
         let awards = self.round_awards();
         let totals = self.room_totals();
+        let any_autopilot = result.rows.iter().any(|c| c.autopilot);
+        let units_of = |seat: SeatId| {
+            facts
+                .entrants
+                .iter()
+                .find(|e| e.seat == seat)
+                .map_or(0, |e| e.units)
+        };
         let rows: Vec<ResultRow> = result
             .rows
             .iter()
             .filter_map(|c| {
                 let seat = self.seats.seat(c.seat)?;
-                if left_unplaced(seat, c.place.unwrap_or(0)) {
+                // br-654o.2.13: with a seat the autopilot drove in the round, every row's place is by raw points among
+                // all the seats (as a race's is among all the cars), and `rank` is the place the points follow.
+                let place = if any_autopilot && c.status != jj_session::results::Status::Dns {
+                    1 + facts
+                        .entrants
+                        .iter()
+                        .filter(|e| e.entered && e.units > units_of(c.seat))
+                        .count() as u32
+                } else {
+                    c.place.unwrap_or(0)
+                };
+                if left_unplaced(seat, place) {
                     return None;
                 }
                 Some(ResultRow {
                     number: seat.number,
                     name: self.seats.display_name(c.seat).unwrap_or_default(),
-                    place: c.place.unwrap_or(0),
+                    place,
                     time_ms: None,
                     points: c.points,
                     rank: c.place.unwrap_or(0),
                     total: totals.get(&c.seat).copied().unwrap_or(c.points),
-                    award: awards.get(&c.seat).copied(),
+                    award: awards.get(&c.seat).copied().filter(|_| !c.autopilot),
+                    autopilot: c.autopilot,
                 })
             })
             .collect();
@@ -942,10 +975,13 @@ impl Host {
             .map(|r| serde_json::json!({ "seat": r.seat.0, "place": r.place, "points": r.total.points, "wins": r.total.wins }))
             .collect();
         let race = self.sim.race();
-        let race_ends_in_ms = race
-            .window_closes_at()
-            .filter(|_| race.over.is_none())
-            .map(|t| super::tick_ms(t.saturating_sub(self.sim.tick())));
+        let clock = race.clock(self.sim.tick());
+        let race_ends_in_ms = match clock {
+            jj_sim::race::RaceClock::EndsAt(t) => {
+                Some(super::tick_ms(t.saturating_sub(self.sim.tick())))
+            }
+            _ => None,
+        };
         let bot_list = {
             let mut spare = self
                 .free_numbers(&self.round.bot_numbers, self.round.bots.len())
@@ -967,9 +1003,12 @@ impl Host {
             "laps": self.laps_now(),
             "lapsAuto": self.round.laps.is_none(),
             "nextLaps": self.next_laps(),
-            // Once the first seat finishes (any car in a room of only bots), the rest have the finish window to finish (null
-            // before, and once it's over).
+            // Once the first car a player drove finishes (any car in a room of only bots), the rest have the finish window
+            // to finish; the race's hard limit shows here too for its last minute (null before, and once it's over).
             "raceEndsInMs": race_ends_in_ms,
+            // br-654o.2.14: a car is home but none a player drove (bots, an untouched phone's car): no clock runs, the
+            // first player over the line starts it.
+            "raceWaitsForPlayer": clock == jj_sim::race::RaceClock::WaitsForPlayer,
             // P1-G06: this round's mode, the next round's (the lobby's choice), and the host's derby/intermission lengths.
             "mode": if self.round.derby_now { "derby" } else { "race" },
             "nextMode": if self.round.derby_next { "derby" } else { "race" },
@@ -1338,6 +1377,7 @@ pub(super) fn entrant_from_race(
     seat: SeatId,
     car: Option<&jj_sim::race::CarRace>,
     late: bool,
+    autopilot: bool,
 ) -> Entrant {
     Entrant {
         seat,
@@ -1352,5 +1392,6 @@ pub(super) fn entrant_from_race(
         progress_tick: car.map_or(0, |c| c.best_progress_tick),
         withdrawn: car.is_none(),
         late,
+        autopilot,
     }
 }

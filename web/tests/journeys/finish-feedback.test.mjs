@@ -86,8 +86,9 @@ test('finishing a race shows on the TV tile and the phone, the others see the ra
   const me = view.seats.find((s) => s.name === 'Davo');
   assert.equal(me.position, 1);
   assert.ok(me.finishMs > 0, `the finishing time is in the room view: ${JSON.stringify(me)}`);
-  // race.json finishWindow: 30 s + 10 s a lap (1 lap here).
-  assert.ok(view.raceEndsInMs > 30_000 && view.raceEndsInMs <= 40_000, `the race-ends countdown runs: ${view.raceEndsInMs}`);
+  // race.json finishWindow: 60 s + 10 s a lap (1 lap here), from the first car a player drove home (br-654o.2.14).
+  assert.ok(view.raceEndsInMs > 60_000 && view.raceEndsInMs <= 70_000, `the race-ends countdown runs: ${view.raceEndsInMs}`);
+  assert.equal(view.raceWaitsForPlayer, false, 'a player is home: the clock runs');
   assert.equal(view.phase, 'Running', 'the other car is still racing');
   // The TV: Davo's tile says Finished! with 1st and its time; Shazza's counts down to the end of the race.
   const tiles = await wait(host, () => {
@@ -123,9 +124,14 @@ test('finishing a race shows on the TV tile and the phone, the others see the ra
   const phoneEnds = await wait(phone, () => { const g = document.querySelector('[data-hud=gap]'); return g && !g.hidden && g.hasAttribute('data-ending') && g.textContent; }, undefined, 20_000).then((h) => h.jsonValue());
   assert.match(phoneEnds, /^Results in \d+ s$/, phoneEnds);
   await shot(phone, 'phone-finished');
-  // The window closes the race: on to the results.
-  await host.evaluate(() => window.__jjTest.step(41 * 120)); // 41 s of sim time at 120 Hz (the 1-lap window is 40 s)
-  await wait(host, () => ['Finalising', 'Intermission'].includes(window.__jjRoom.view().phase), undefined, 30_000);
+  // The race ends, by the window (70 s for one lap) or sooner with the other car home (the host's autopilot takes an
+  // untouched seat's car after 18 s): on to the results. Stepped a second at a time so the results are not stepped past.
+  let over = false;
+  for (let k = 0; k < 75 && !over; k++) {
+    await host.evaluate(() => window.__jjTest.step(120));
+    over = await host.evaluate(() => ['Finalising', 'Intermission'].includes(window.__jjRoom.view().phase));
+  }
+  assert.ok(over, 'the race ended inside the finish window');
   console.log(`# finish feedback: ${JSON.stringify({ tiles, finishMs: me.finishMs, raceEndsInMs: view.raceEndsInMs })}`);
   assert.deepEqual(errors, []);
 });

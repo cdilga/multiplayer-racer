@@ -83,4 +83,13 @@
 - A scripted thumb that lifts whenever the road swings away stops for good facing the wrong way; a first-time thumb in the script lifts only at speed. All four scripted players running out of time was partly this, so say what the script did before blaming the clock.
 - The TV's footer offers Pause mid-race, not the Host menu: the next round's mode is picked on the results screen (`[data-screen=results]`, Race or Derby).
 - On eris use fresh output directories and `>>` to new log files: the guard refuses `rm` with a glob, `>` onto a home path, and `cp` with variable paths (tar the files across instead). eris's LAN sshd refuses under load; `eris-remote` answers.
+- **A "whole text" test that measures the box passes on cut words** (br-654o.2.14, 2026-12-16). A tile chip in
+  `.hud-bottom` is a flex item: a long chip shrinks under its own words and its brushed shape cuts both ends
+  ("o clock yet … finishe"), with the chip's box still inside the tile. Measure the words (`Range.getBoundingClientRect`)
+  against the chip, and against what they lie over: on a 667x375 phone a 48-character gap line ran under Identify and
+  pushed Leave off the strip while its own box read whole. A tile's bottom row fits about a "Race ends in 67 s";
+  the phone's gap line fits a sentence upright and from 800 px sideways.
+- **Stills of a room where "a player drives" need a real seat state, not scripted taps.** CDP stick pulls with the sim
+  held did not register as input, and the host took the car at 18 s like an untouched phone's. The test surface's
+  autopilot from GO stands for a player (the host does not count that seat away); `place` puts a car back to delay it.
 

@@ -18,6 +18,10 @@
 //! - **Derby** (P1-S10, master §10.12): a seat's raw points (the sim's derby ledger, score units) are all that ranks it. Equal
 //!   raw points share a rank; the same points table applies with no finish bonus; a late joiner is ranked on raw points
 //!   alone from the moment it arrived (no normalisation); a seat that left keeps what it scored and is DNF, placed by it.
+//! - **A seat the autopilot drove** (br-654o.2.13): a seat whose car the host's autopilot drove for most of the round (its
+//!   phone sat untouched or went quiet; `autopilot` in the facts) is in the result with its status, and with no place,
+//!   no points and no finish bonus, like a host's bot: the places and the points are among the seats that were driven. It
+//!   plays the round (`rounds` counts it) and wins nothing (`wins` and `finishes` do not). Race and derby alike.
 //! - **Commit** is idempotent by `RoundId`: the same facts again change nothing, and different facts for a committed
 //!   round are refused.
 
@@ -78,6 +82,9 @@ pub struct Entrant {
     pub withdrawn: bool,
     /// Joined mid-round (drop-in).
     pub late: bool,
+    /// The host's autopilot drove the car for most of the round (the seat's phone sat untouched or went quiet): it is
+    /// not ranked and scores nothing.
+    pub autopilot: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -100,18 +107,21 @@ pub enum Status {
 pub struct Classified {
     pub seat: SeatId,
     pub status: Status,
-    /// Competition rank (ties share); `None` for DNS.
+    /// Competition rank among the seats that were driven (ties share); `None` for DNS and for a seat the autopilot
+    /// drove.
     pub place: Option<u32>,
     pub placement_points: u32,
     pub finish_bonus: u32,
     pub points: u32,
     pub late: bool,
+    /// The autopilot drove this seat's car for most of the round: no place, no points.
+    pub autopilot: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RoundResult {
     pub round: RoundId,
-    /// By place, then seat order; DNS last.
+    /// By place, then seat order; then the seats the autopilot drove, in the order they came; DNS last.
     pub rows: Vec<Classified>,
 }
 
@@ -152,6 +162,8 @@ pub struct DerbyEntrant {
     pub withdrawn: bool,
     /// Joined mid-round (drop-in).
     pub late: bool,
+    /// The host's autopilot drove the car for most of the round: it is not ranked and scores nothing.
+    pub autopilot: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -170,8 +182,10 @@ pub fn classify_derby(facts: &DerbyFacts) -> Result<RoundResult, CommitError> {
             return Err(CommitError::DuplicateSeat { seat: e.seat });
         }
     }
-    let mut ranked: Vec<&DerbyEntrant> = facts.entrants.iter().filter(|e| e.entered).collect();
-    ranked.sort_by(|a, b| b.units.cmp(&a.units).then(a.seat.cmp(&b.seat)));
+    let mut entered: Vec<&DerbyEntrant> = facts.entrants.iter().filter(|e| e.entered).collect();
+    entered.sort_by(|a, b| b.units.cmp(&a.units).then(a.seat.cmp(&b.seat)));
+    let (ranked, unmanned): (Vec<&DerbyEntrant>, Vec<&DerbyEntrant>) =
+        entered.into_iter().partition(|e| !e.autopilot);
     let mut rows = Vec::with_capacity(facts.entrants.len());
     let mut place = 0;
     for (i, e) in ranked.iter().enumerate() {
@@ -191,8 +205,23 @@ pub fn classify_derby(facts: &DerbyFacts) -> Result<RoundResult, CommitError> {
             finish_bonus: 0,
             points: placement_points,
             late: e.late,
+            autopilot: false,
         });
     }
+    rows.extend(unmanned.into_iter().map(|e| Classified {
+        seat: e.seat,
+        status: if e.withdrawn {
+            Status::Dnf
+        } else {
+            Status::Finished
+        },
+        place: None,
+        placement_points: 0,
+        finish_bonus: 0,
+        points: 0,
+        late: e.late,
+        autopilot: true,
+    }));
     let mut dns: Vec<&DerbyEntrant> = facts.entrants.iter().filter(|e| !e.entered).collect();
     dns.sort_by_key(|e| e.seat);
     rows.extend(dns.into_iter().map(|e| Classified {
@@ -203,6 +232,7 @@ pub fn classify_derby(facts: &DerbyFacts) -> Result<RoundResult, CommitError> {
         finish_bonus: 0,
         points: 0,
         late: e.late,
+        autopilot: false,
     }));
     Ok(RoundResult {
         round: facts.round,
@@ -234,17 +264,21 @@ pub fn classify(facts: &RoundFacts) -> Result<RoundResult, CommitError> {
         })
         .collect();
     ranked.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.seat.cmp(&b.1.seat)));
+    let status_of = |e: &Entrant| match (e.finish, e.withdrawn) {
+        (Some(_), _) => Status::Finished,
+        (None, true) => Status::Dnf,
+        (None, false) => Status::Unfinished,
+    };
+    // The places and the points are among the seats that were driven; a seat the autopilot drove follows them.
+    type Ranked<'a> = Vec<(Key, &'a Entrant)>;
+    let (ranked, unmanned): (Ranked, Ranked) = ranked.into_iter().partition(|(_, e)| !e.autopilot);
     let mut rows = Vec::with_capacity(facts.entrants.len());
     let mut place = 0;
     for (i, (key, e)) in ranked.iter().enumerate() {
         if i == 0 || ranked[i - 1].0 != *key {
             place = i as u32 + 1;
         }
-        let status = match (e.finish, e.withdrawn) {
-            (Some(_), _) => Status::Finished,
-            (None, true) => Status::Dnf,
-            (None, false) => Status::Unfinished,
-        };
+        let status = status_of(e);
         let placement_points = points_for_rank(place);
         let finish_bonus = if status == Status::Finished {
             facts.ruleset.finish_bonus
@@ -259,8 +293,19 @@ pub fn classify(facts: &RoundFacts) -> Result<RoundResult, CommitError> {
             finish_bonus,
             points: placement_points + finish_bonus,
             late: e.late,
+            autopilot: false,
         });
     }
+    rows.extend(unmanned.into_iter().map(|(_, e)| Classified {
+        seat: e.seat,
+        status: status_of(e),
+        place: None,
+        placement_points: 0,
+        finish_bonus: 0,
+        points: 0,
+        late: e.late,
+        autopilot: true,
+    }));
     let mut dns: Vec<&Entrant> = facts.entrants.iter().filter(|e| !e.entered).collect();
     dns.sort_by_key(|e| e.seat);
     rows.extend(dns.into_iter().map(|e| Classified {
@@ -271,6 +316,7 @@ pub fn classify(facts: &RoundFacts) -> Result<RoundResult, CommitError> {
         finish_bonus: 0,
         points: 0,
         late: e.late,
+        autopilot: false,
     }));
     Ok(RoundResult {
         round: facts.round,
@@ -361,7 +407,7 @@ impl Standings {
             if row.status != Status::Dns {
                 t.rounds += 1;
             }
-            if race && row.status == Status::Finished {
+            if race && row.status == Status::Finished && !row.autopilot {
                 t.finishes += 1;
             }
             if row.place == Some(1) {

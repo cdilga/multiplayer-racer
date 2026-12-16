@@ -182,6 +182,13 @@ pub enum Setup {
     Bot {
         car: u32,
     },
+    /// A seat's player is away from its car (`on`) or back at it: the host's own autopilot holds the car because its
+    /// phone went quiet, sat still or has a menu open (br-654o.2.13, br-654o.2.14). A car its player was away from for
+    /// most of a round opens no finish window and is scored like a bot. Appended: variant indices stay stable.
+    Absent {
+        car: u32,
+        on: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

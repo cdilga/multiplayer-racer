@@ -75,9 +75,17 @@ export function placeCallNow(w: RaceCallWords, position: number | null | undefin
 /** The gap in words: "12 m behind #5" chasing, "8 m ahead of #3" leading. */
 export const gapWords = (m: number, number: number, ahead: boolean): string => `${m > 999 ? '999+' : m} m ${ahead ? 'behind' : 'ahead of'} #${number}`;
 
-/** The round's last seconds (br-654o.2.9), once a car has finished: "Race ends in 23 s" for a car still racing, "Results in
- *  23 s" for one that has finished. */
+/** The round's last seconds (br-654o.2.9), once a player has finished (or the race's hard limit is a minute off): "Race
+ *  ends in 23 s" for a car still racing, "Results in 23 s" for one that has finished. */
 export const endsInWords = (s: number, finished: boolean): string => `${finished ? 'Results' : 'Race ends'} in ${Math.max(0, Math.ceil(s))} s`;
+
+/** br-654o.2.14: a car is home but none a player drove (bots, or an untouched phone's car on the autopilot), so no clock
+ *  is running: nobody is counted out behind a bot. The TV tiles of the cars still racing and their phones say so. */
+export const CLOCK_WAITS_WORDS = 'No clock until a player finishes';
+/** The same where there is no room for the sentence: the TV tile's chip (its row also holds the boost bar, the item
+ *  and the Autopilot chip), and a phone held sideways under 800 px wide, where the strip has the tools beside this line
+ *  (the long form ran under the Identify button on a 667x375 phone). */
+export const CLOCK_WAITS_SHORT = 'No clock yet';
 
 /** The lap pill: "Lap 1/3", and "Final lap" on the last of more than one. */
 export const lapWords = (lap: number, total: number): string => (total > 1 && lap === total ? 'Final lap' : `Lap ${lap}/${total}`);

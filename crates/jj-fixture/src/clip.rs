@@ -394,6 +394,7 @@ fn apply(sim: &mut Sim, s: &Setup) {
         }
         Setup::BotPace { car, milli } => sim.set_bot_pace(CarId(*car), *milli),
         Setup::Bot { car } => sim.set_bot(CarId(*car)),
+        Setup::Absent { car, on } => sim.set_absent(CarId(*car), *on),
         Setup::Utility { car, kind } => {
             sim.utility(CarId(*car), *kind);
         }

@@ -648,6 +648,7 @@ body[data-hub-only] .join-card:not([data-open]) { width: min(92vw, 560px); paddi
 .strip .gap { font-size: 15px; font-weight: 700; color: var(--c-paper); opacity: .92; }
 .strip .gap[hidden] { display: none; }
 /* br-654o.2.9: the round's last seconds, in the final lap's saffron so it reads as a clock, not a gap. */
+.strip .gap[data-waits] { opacity: 1; font-weight: 700; }
 .strip .gap[data-ending] { padding: 1px 7px 2px; border-radius: 6px; background: var(--c-saffron); color: var(--c-ink); font-weight: 800; opacity: 1; }
 .item-toast.pop { animation: jj-toast-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes jj-toast-pop { 0% { transform: translateX(-50%) scale(.4) rotate(-8deg); opacity: 0; } 100% { transform: translateX(-50%) rotate(-2deg); opacity: 1; } }

@@ -53,8 +53,12 @@ export interface Hud {
   /** br-654o.2.5: how far the next car is, in metres along the course: the car ahead (by the number it wears), or for
    *  the leader the car behind (`ahead` false). */
   gap: { m: number; number: number; ahead: boolean } | null;
-  /** br-654o.2.9: whole seconds until the round ends, once a finish has opened the finish window (null before). */
+  /** br-654o.2.9: whole seconds until the round ends, once a player's finish has opened the finish window or the
+   *  race's hard limit is a minute off (null before). */
   endsInS: number | null;
+  /** br-654o.2.14: a car is home but none a player drove (bots, an untouched phone's car), so no clock is running: the
+   *  first player home starts it. */
+  waitsForPlayer: boolean;
 }
 
 interface Stored {
@@ -148,7 +152,7 @@ export class Session {
   takedowns = 0;
   results: ResultRow[] | null = null;
   /** br-654o.2.2: this seat's car crossed the line: its place among every car and its time, as the TV tile says them. */
-  finish: { place: number; timeMs: number } | null = null;
+  finish: { place: number; timeMs: number; /** br-654o.2.13: the host's autopilot drove most of the race. */ autopilot: boolean } | null = null;
   /** br-654o.2.2: when the vote for the next track opens (this page's clock), while the results hold. */
   voteOpensAt: number | null = null;
   persisted = true;
@@ -478,8 +482,8 @@ export class Session {
     if (ch === 'state') {
       const j = wasm.decodeHud(bytes);
       if (!j) return;
-      const h = (JSON.parse(j) as { hud: { position: number | null; lap: [number, number] | null; boost: number; pause: string | null; derby?: Hud['derby']; missed?: number | null; gap?: Hud['gap']; ends_in_s?: number | null } }).hud;
-      this.hud = { position: h.position, lap: h.lap, boost: h.boost, pause: h.pause, derby: h.derby ?? null, missed: h.missed ?? null, gap: h.gap ?? null, endsInS: h.ends_in_s ?? null };
+      const h = (JSON.parse(j) as { hud: { position: number | null; lap: [number, number] | null; boost: number; pause: string | null; derby?: Hud['derby']; missed?: number | null; gap?: Hud['gap']; ends_in_s?: number | null; waits_for_player?: boolean } }).hud;
+      this.hud = { position: h.position, lap: h.lap, boost: h.boost, pause: h.pause, derby: h.derby ?? null, missed: h.missed ?? null, gap: h.gap ?? null, endsInS: h.ends_in_s ?? null, waitsForPlayer: !!h.waits_for_player };
       // Every reason the host holds the race shows on the phone (council review 2026-11-15: only a hidden host tab
       // did, so a menu pause left players jabbing live-looking sticks at a frozen car). The card stays up through the
       // host's resume countdown (no HUD rides it) and clears with the first HUD of the running race.
@@ -596,8 +600,8 @@ export class Session {
         : null;
       this.onChange();
     } else if ('Finished' in cmd) {
-      const f = cmd.Finished as { place: number; time_ms: number };
-      this.finish = { place: f.place, timeMs: f.time_ms };
+      const f = cmd.Finished as { place: number; time_ms: number; autopilot?: boolean };
+      this.finish = { place: f.place, timeMs: f.time_ms, autopilot: !!f.autopilot };
       this.onChange();
     } else if ('Takedown' in cmd) {
       this.takedownAt = performance.now();

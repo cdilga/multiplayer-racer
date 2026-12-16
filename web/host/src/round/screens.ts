@@ -7,7 +7,7 @@
 import { set as setRule } from './rules';
 import { DERBY_TIPS } from '../../../shared/src/derby';
 import { racePlan } from '../../../shared/src/race';
-import { BOTS_RULE, awardWords, finishTime, placeOrDash, type ResultRow } from '../../../shared/src/results';
+import { AUTOPILOT_BOTS_RULE, AUTOPILOT_RULE, AUTOPILOT_WORDS, BOTS_RULE, awardWords, finishTime, placeOrDash, type ResultRow } from '../../../shared/src/results';
 import roster from '../../../shared/src/roster.json' with { type: 'json' };
 import { controlsCard, installBrushSkins, paintKit, paperQrCard, paperQrSvg, tokenData } from '../../../shared/ui';
 import { controlsData, localView, sourceOf } from '../input/controls-data';
@@ -597,7 +597,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     // slot, so a bot the host removed mid-round still finishes under the number it raced with (it was "#0 Bot").
     const rows = [
       ...(room.results ?? []).map((r) => ({ ...r, bot: false })),
-      ...(room.mode === 'derby' ? [] : (room.botResults ?? [])).map((b) => ({ number: b.number || botNumber(room, b.index), name: 'Bot', place: b.place, time_ms: b.timeMs, points: 0, rank: 0, total: 0, award: null, bot: true })),
+      ...(room.mode === 'derby' ? [] : (room.botResults ?? [])).map((b) => ({ number: b.number || botNumber(room, b.index), name: 'Bot', place: b.place, time_ms: b.timeMs, points: 0, rank: 0, total: 0, award: null, autopilot: false, bot: true })),
     ].sort((a, b) => (a.place || 1e9) - (b.place || 1e9));
     const seatOf = (num: number) => room.seats.find((s) => s.number === num);
     // br-654o.2.7: the players in the order their points follow (their place among the players), each with its award.
@@ -617,11 +617,16 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     // Council review round 3 (#4): "+30 · 60 total" took the name's room and cut it to "S": the tiers' width budget counts
     // the total (~5.5 em), so a name keeps ~6 em (a 12-character short name) in the tiers that show one.
     const totalEm = rows.some((r) => totalOf(r) !== undefined) ? 5.5 : 0;
+    // br-654o.2.13: a seat the autopilot drove is on the board where its car came, marked, with no points; the head says
+    // the rule once.
+    const anyBot = rows.some((r) => r.bot);
+    const anyAuto = players.some((r) => r.autopilot);
+    const rule = anyAuto ? (anyBot ? AUTOPILOT_BOTS_RULE : AUTOPILOT_RULE) : anyBot ? BOTS_RULE : derby ? 'Round points by derby points · an award each' : 'Points by finishing order · an award each';
     screen.innerHTML = `<section class="results${docked ? ' qr-docked' : ''}" data-screen="results" data-count="${rows.length}">
       <div class="rs-reel" data-reel>
         <header class="rs-head"><span class="bn display">${derby ? 'Derby' : 'Round'} ${room.round ?? ''} <span class="acc">complete</span></span>
           <span class="strip">${derby ? 'Most points wins: nose hits, side hits double · same cars, same numbers next round' : 'Vote on your phone for the next track · same cars, same numbers'}</span></header>
-        ${players.length ? `<div class="rs-awards" data-awards><div class="ra-head"><b class="display">${players.length === 1 ? 'Your round' : 'Players'}</b><span>${rows.some((r) => r.bot) ? BOTS_RULE : derby ? 'Round points by derby points · an award each' : 'Points by finishing order · an award each'}</span></div><div class="ra-list" data-award-rows></div></div>` : ''}
+        ${players.length ? `<div class="rs-awards" data-awards><div class="ra-head"><b class="display">${players.length === 1 ? 'Your round' : 'Players'}</b><span data-rule>${rule}</span></div><div class="ra-list" data-award-rows></div></div>` : ''}
       </div>
       <div class="rs-side">
         <div class="rs-list" data-results data-count="${rows.length}"></div>
@@ -650,7 +655,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
       // results gave no reason to stay for one more; the lobby already keeps the table). The seat tier has no room for it.
       const total = tier === 'row' || tier === 'name' ? totalOf(r) : undefined;
       const pts = `<span class="pts">+${r.points}${total !== undefined ? `<small class="tot"> · ${total} total</small>` : ''}</span>`;
-      const nm = `<span class="nm">${esc(shortName(r.name || 'Player', 12))}</span>${r.bot ? '<span class="bot-tag">Bot</span>' : ''}`;
+      const nm = `<span class="nm">${esc(shortName(r.name || 'Player', 12))}</span>${r.bot ? '<span class="bot-tag">Bot</span>' : r.autopilot ? `<span class="bot-tag" data-autopilot>${AUTOPILOT_WORDS.name}</span>` : ''}`;
       const body =
         tier === 'row' ? `<span class="pl display">${place}</span>${badge}${nm}<span class="tm">${derby ? dmgOf(r) : raceTime(r.time_ms)}</span>${pts}`
         : tier === 'name' ? `<span class="pl display">${place}</span>${badge}${nm}${pts}`
@@ -667,8 +672,9 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
     const awardHtml = (r: ResultRow, tier: string) => {
       const s = seatOf(r.number);
       const badge = `<span class="badge" style="${colourVars(s?.colourIndex ?? r.number - 1)}">#${r.number}</span>`;
-      const w = r.award ? awardWords(r.award) : null;
-      const award = w ? `<span class="ar-award"${r.award!.best ? ' data-title' : ''}><b class="display">${esc(w.name)}</b>${tier === 'seat' ? '' : `<i>${esc(w.detail)}</i>`}</span>` : '<span class="ar-award" data-none></span>';
+      // A seat nobody drove has no award: its slot says why there are no points.
+      const w = r.autopilot ? { name: AUTOPILOT_WORDS.name, detail: AUTOPILOT_WORDS.detail } : r.award ? awardWords(r.award) : null;
+      const award = w ? `<span class="ar-award"${r.autopilot ? ' data-autopilot' : r.award!.best ? ' data-title' : ''}><b class="display">${esc(w.name)}</b>${tier === 'seat' ? '' : `<i>${esc(w.detail)}</i>`}</span>` : '<span class="ar-award" data-none></span>';
       if (tier === 'num') return `<div class="acard" data-award-row data-number="${r.number}" data-rank="${r.rank}" title="${esc(w ? `${w.name}: ${w.detail}` : '')}">${badge}</div>`;
       if (tier === 'seat') return `<div class="acard" data-award-row data-number="${r.number}" data-rank="${r.rank}">${badge}${award}</div>`;
       const total = r.total !== r.points ? `<small> · ${r.total} total</small>` : '';
@@ -778,7 +784,7 @@ export function mountRoundScreens(client: RoundClient, join: JoinInfo): RoundScr
       // The results screen shows the round's results and nothing of the roster's churn: it is rebuilt only when the results
       // themselves change. Keyed on the seats (ready, presence) it rebuilt every time a phone's heartbeat flapped, which on
       // a slow host replaced the "Start next round now" button faster than a click could find it still.
-      const rkey = `${phase}:${room.round}:${room.mode}:${(room.results ?? []).map((r) => `${r.number}:${r.place}:${r.points}:${r.time_ms}:${r.rank}:${r.total}:${r.award?.kind}:${r.award?.value}`).join()}:${JSON.stringify(room.botResults ?? [])}`;
+      const rkey = `${phase}:${room.round}:${room.mode}:${(room.results ?? []).map((r) => `${r.number}:${r.place}:${r.points}:${r.time_ms}:${r.rank}:${r.total}:${r.award?.kind}:${r.award?.value}:${r.autopilot ? 'a' : ''}`).join()}:${JSON.stringify(room.botResults ?? [])}`;
       if (shown === rkey) {
         const next = screen.querySelector('[data-next]');
         if (next) next.textContent = `Next race in ${secs(room.remainingMs)} s`;

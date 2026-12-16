@@ -206,3 +206,93 @@ test('the idle cue is whole on an upright phone', { timeout: 60_000 }, async () 
   }
 });
 
+const PHONES = { 'phone-small-375x667': [375, 667], 'phone-portrait-412x915': [412, 915], 'phone-landscape-667x375': [667, 375], 'phone-landscape-915x412': [915, 412] };
+/** Whether every word of `selector` is inside the screen and inside its own box (nothing cut, nothing clipped). */
+const wholeWords = (page, selector) => page.evaluate((selector) => {
+  const e = document.querySelector(selector);
+  if (!e || e.hidden) return null;
+  const range = document.createRange();
+  range.selectNodeContents(e);
+  const t = range.getBoundingClientRect();
+  return { text: e.textContent, whole: t.left >= 0 && t.right <= innerWidth + 0.5 && t.top >= 0 && t.bottom <= innerHeight + 0.5 && e.scrollWidth <= e.clientWidth + 1, words: [Math.round(t.left), Math.round(t.right)], view: innerWidth };
+}, selector);
+
+// br-654o.2.14: bots are home and no player is. The phone used to count "Race ends in N s" from the first bot and most
+// first-evening players read OUT OF TIME; now no clock runs until a player finishes, and the phone says so.
+test('with bots home and no player, the phone says no clock is running, whole on every phone', { timeout: 90_000 }, async () => {
+  for (const [label, size] of Object.entries(PHONES)) {
+    const { page, errors } = await open('playing&seat=2&round=racing&waits=1', size);
+    await page.waitForFunction(() => document.querySelector('[data-hud=gap]')?.hasAttribute('data-waits'), undefined, { timeout: 10_000 });
+    const line = await wholeWords(page, '[data-hud=gap]');
+    // Sideways under 800 px wide the strip has the tools beside this line: the short form.
+    assert.equal(line.text, size[0] > size[1] && size[0] < 800 ? 'No clock yet' : 'No clock until a player finishes', label);
+    assert.ok(line.whole, `${label}: the line is cut: ${JSON.stringify(line)}`);
+    // It lies over nothing: every tool beside or under it is whole on the screen and clear of the words (the first
+    // wording ran under the Identify button on a 667x375 phone and pushed Leave off the strip).
+    const tools = await page.evaluate(() => {
+      const g = document.querySelector('[data-hud=gap]');
+      const range = document.createRange();
+      range.selectNodeContents(g);
+      const t = range.getBoundingClientRect();
+      return [...document.querySelectorAll('[data-box=tools] .btn')].filter((b) => !b.hidden && b.offsetWidth > 0).map((b) => {
+        const r = b.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { act: b.dataset.act, on: r.left >= 0 && r.right <= innerWidth + 0.5, hit: !!top && (top === b || b.contains(top)), under: r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top };
+      });
+    });
+    assert.ok(tools.length >= 6, `${label}: the tools are there: ${JSON.stringify(tools)}`);
+    for (const b of tools) assert.ok(b.on && b.hit && !b.under, `${label}: the ${b.act} button is whole and clear of the line: ${JSON.stringify(b)}`);
+    assert.equal(await page.evaluate(() => document.querySelector('[data-hud=gap]').hasAttribute('data-ending')), false, `${label}: it is not the countdown's look`);
+    if (process.env.JJ_CAPTURE_DIR) await page.screenshot({ path: `${process.env.JJ_CAPTURE_DIR}/phone-no-clock-${label}.png` });
+    assert.deepEqual(errors, [], `${label}: no errors or failed requests`);
+    await page.context().close();
+    // Once a player is home the same line counts down, as before.
+    const counting = await open('playing&seat=2&round=racing&ends=62', size);
+    await counting.page.waitForFunction(() => document.querySelector('[data-hud=gap]')?.hasAttribute('data-ending'), undefined, { timeout: 10_000 });
+    assert.match((await wholeWords(counting.page, '[data-hud=gap]')).text, /^Race ends in 6\d s$/, label);
+    await counting.page.context().close();
+  }
+});
+
+// br-654o.2.13: a phone nobody touched. Its car came home on the host's autopilot ahead of a player who drove, took 23
+// points and an award (the evening of 16 Dec 2026). Now it scores nothing, and its own card says why and what to do,
+// across the line and on the results, in place of a cheer or OUT OF TIME.
+test('a phone nobody touched is told the autopilot drove and what to do, across the line and on the results', { timeout: 120_000 }, async () => {
+  const card = (page) => page.evaluate(() => {
+    const c = document.querySelector('[data-end-card]');
+    const say = (k) => { const e = c?.querySelector(`[data-ec="${k}"]`); return e && !e.hidden ? e.textContent : ''; };
+    const r = c?.getBoundingClientRect();
+    return c && { state: c.dataset.state, auto: c.hasAttribute('data-autopilot'), head: say('head'), place: say('place'), time: say('time'), points: say('points'), award: say('award'), detail: say('award-detail'),
+      inside: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5,
+      cut: [...c.querySelectorAll('[data-ec]')].filter((e) => !e.hidden && e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.ec) };
+  });
+  for (const [label, size] of Object.entries(PHONES)) {
+    // Across the line: the place and the time as the TV tile says them, under what happened.
+    const fin = await open('playing&seat=2&round=racing&lap=4&place=4&autopilot=1', size);
+    await fin.page.waitForFunction(() => document.querySelector('[data-end-card][data-state=finished]'), undefined, { timeout: 10_000 });
+    const f = await card(fin.page);
+    assert.deepEqual([f.auto, f.head, f.place, f.time], [true, 'Autopilot drove this one', '4th', '3:24.6'], `${label}: ${JSON.stringify(f)}`);
+    assert.deepEqual([f.award, f.detail], ['No points this round', 'Push a stick to take over'], `${label}: why, and what to do`);
+    assert.ok(f.inside && f.cut.length === 0, `${label}: the finish card is whole: ${JSON.stringify(f)}`);
+    if (process.env.JJ_CAPTURE_DIR) await fin.page.screenshot({ path: `${process.env.JJ_CAPTURE_DIR}/phone-autopilot-finished-${label}.png` });
+    assert.deepEqual(fin.errors, [], label);
+    await fin.page.context().close();
+    // The results: no points row, no award; the same words.
+    const res = await open('playing&seat=2&round=results&place=4&autopilot=1', size);
+    await res.page.waitForFunction(() => document.querySelector('[data-end-card][data-state=results]'), undefined, { timeout: 10_000 });
+    const r = await card(res.page);
+    assert.deepEqual([r.auto, r.head, r.place, r.points], [true, 'Autopilot drove this one', '4th', ''], `${label}: ${JSON.stringify(r)}`);
+    assert.deepEqual([r.award, r.detail], ['No points this round', 'Push a stick to take over'], label);
+    assert.ok(r.inside && r.cut.length === 0, `${label}: the results card is whole: ${JSON.stringify(r)}`);
+    if (process.env.JJ_CAPTURE_DIR) await res.page.screenshot({ path: `${process.env.JJ_CAPTURE_DIR}/phone-autopilot-results-${label}.png` });
+    assert.deepEqual(res.errors, [], label);
+    await res.page.context().close();
+    // A seat that was driven is cheered as before.
+    const mine = await open('playing&seat=2&round=results&place=4', size);
+    await mine.page.waitForFunction(() => document.querySelector('[data-end-card][data-state=results]'), undefined, { timeout: 10_000 });
+    const m = await card(mine.page);
+    assert.deepEqual([m.auto, m.head, m.points, m.award], [false, 'Top player!', '+30', 'Biggest air'], `${label}: ${JSON.stringify(m)}`);
+    await mine.page.context().close();
+  }
+});
+

@@ -15,7 +15,7 @@ import type { TileGuide } from '../render/world';
 import type { CalloutView } from '../render/launch-callout';
 import { numberOfCar as carNumber } from './chrome';
 import { TILE_SAYS, overlaps, placeTags, type Rect, type SaysKind } from './tile-says';
-import { RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, endsInWords, gapWords, isFinalLap, lapWords, placeCallNow, racePlan, type RaceCallWords } from '../../../shared/src/race';
+import { CLOCK_WAITS_SHORT, RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, endsInWords, gapWords, isFinalLap, lapWords, placeCallNow, racePlan, type RaceCallWords } from '../../../shared/src/race';
 
 /** How long one first-drive step shows full size before it shrinks to a quiet caption (ms). */
 const QUIET_AFTER_MS = 10_000;
@@ -284,6 +284,10 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       const unplugged = s?.unpluggedMs ?? null;
       // Owner playtest 2026-10-17 (finishing gave no feedback): once the first car finishes, the rest see the window close.
       const endsIn = room?.raceEndsInMs ?? null;
+      // br-654o.2.14: bots (or an untouched phone's car) are home and no player is: no clock runs until one finishes.
+      // The chip is the short form: the tile's bottom row also holds the boost bar, the item and the Autopilot chip, and
+      // "No clock until a player finishes" was cut at both ends there. The player's own phone has the sentence.
+      const waits = endsIn === null && !!room?.raceWaitsForPlayer;
       // The Autopilot chip also shows while the autopilot holds a racing seat's car (idle, menu, dropout; council review
       // 2026-11-15: a put-down phone won races unmarked).
       const autopiloted = !!s?.autopilot && (room?.phase === 'Running' || room?.phase === 'Finalising');
@@ -332,7 +336,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       const guide = started && s && !derby && !practising && !s.finished && !wrecked ? guideOf.get(r.seat) ?? null : null;
       const backS = guide?.gate && s?.missedBackMs != null ? Math.ceil(s.missedBackMs / 1000) : null;
       const guideKey = guide ? (guide.fork ? `f${guide.fork.fork}:${guide.fork.side}:${Math.ceil(guide.fork.aheadM / 10)}` : `g${Math.round((guide.gate!.bearing * 18) / Math.PI)}:${Math.round(guide.gate!.m / 5)}:${backS}`) : '';
-      const key = JSON.stringify([meKey, Math.round(w), Math.round(h), !!cand?.next, guideKey, plan, call, gap, s?.wreckBy ?? null, health, hitShown ? hitKey : '', inv, quiet, practising, held, src, controlsData(), started, s?.number, s?.name, s?.colourIndex, pos, lap, total, s?.finished, s?.finishMs ?? null, endsIn === null ? null : Math.ceil(endsIn / 1000), state, unplugged === null ? null : Math.floor(unplugged / 1000), s?.boost, s?.wreckMs ? Math.ceil(s.wreckMs / 1000) : null, s?.wreckWhy, started ? s?.prompt : null, s?.assist ?? 0, derby, derbyLeft === null ? null : Math.ceil(derbyLeft / 1000), !!s?.stuck]);
+      const key = JSON.stringify([meKey, Math.round(w), Math.round(h), !!cand?.next, guideKey, plan, call, gap, s?.wreckBy ?? null, health, hitShown ? hitKey : '', inv, quiet, practising, held, src, controlsData(), started, s?.number, s?.name, s?.colourIndex, pos, lap, total, s?.finished, s?.finishMs ?? null, endsIn === null ? null : Math.ceil(endsIn / 1000), waits, state, unplugged === null ? null : Math.floor(unplugged / 1000), s?.boost, s?.wreckMs ? Math.ceil(s.wreckMs / 1000) : null, s?.wreckWhy, started ? s?.prompt : null, s?.assist ?? 0, derby, derbyLeft === null ? null : Math.ceil(derbyLeft / 1000), !!s?.stuck]);
       // Visibility is applied every paint, not only when the contents changed: a box's hidden flag must always match whether
       // its tile has a seat now, whatever the cache last saw.
       box.hidden = !s;
@@ -389,6 +393,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
         // Council review round 3: a wedged car sat still with nothing to say so; the sim recovers it itself a few seconds on.
         (started && s.stuck && !s.finished && !practising ? '<span class="chip chip-warn" data-stuck>Stuck? Tap ↺</span>' : '') +
         (started && endsIn !== null && !s.finished && !practising ? `<span class="chip chip-warn" data-race-ends>${endsInWords(endsIn / 1000, false)}</span>` : '') +
+        (started && waits && !s.finished && !practising ? `<span class="chip" data-race-waits>${CLOCK_WAITS_SHORT}</span>` : '') +
         (started && derbyLeft !== null ? `<span class="chip" data-derby-left>${clock(derbyLeft)} left</span>` : '');
       const derbyEl = box.querySelector<HTMLElement>('[data-derby]')!;
       derbyEl.hidden = !health;

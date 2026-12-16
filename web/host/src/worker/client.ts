@@ -204,6 +204,8 @@ export interface RoomView {
   nextLaps?: number | null;
   /** Once the first car finishes: ms until the finish window closes the race (null before, and once it is over). */
   raceEndsInMs?: number | null;
+  /** br-654o.2.14: a car is home but none a player drove, so no finish window is open: the first player home opens it. */
+  raceWaitsForPlayer?: boolean;
   catchUp?: boolean;
   /** P1-G06: this round's mode, the next round's (the lobby's choice), the host's derby and intermission lengths (ms), and
    *  a derby round's game time left (ms; null outside a derby). */

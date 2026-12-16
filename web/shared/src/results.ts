@@ -28,6 +28,9 @@ export interface ResultRow {
   /** The seat's points in the room with this round counted. */
   total: number;
   award: Award | null;
+  /** br-654o.2.13: the host's autopilot drove this seat's car for most of the round (an untouched phone): it is placed
+   *  where its car came, with no points, no `rank` and no award, like a bot. */
+  autopilot?: boolean;
 }
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -83,3 +86,10 @@ export const playersLine = (r: Pick<ResultRow, 'place' | 'rank'>, players: numbe
 
 /** The points rule in a line, for the TV's results head while bots raced. */
 export const BOTS_RULE = 'Points go to players in the order they finished · bots score nothing';
+
+/** br-654o.2.13: the same rule when a seat's car was driven by the autopilot (with bots in the round, and without). */
+export const AUTOPILOT_BOTS_RULE = 'Points go to players in the order they finished · bots and autopilot cars score nothing';
+export const AUTOPILOT_RULE = 'Points go to the players who drove, in the order they finished · a car on autopilot scores nothing';
+/** A seat nobody drove, in its own words: on the TV's board and the phone's card. It says why there are no points and
+ *  what to do, and is not a telling-off. */
+export const AUTOPILOT_WORDS = { name: 'Autopilot', head: 'Autopilot drove this one', detail: 'nobody steered · no points', todo: 'Push a stick to take over' } as const;

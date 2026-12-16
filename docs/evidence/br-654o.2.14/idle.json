@@ -1,0 +1,4651 @@
+{
+  "cars": 12,
+  "command": "jj finish --cars 12 --seats 3 --seeds 30 --from 0",
+  "envelope": [
+    {
+      "max": 0.02,
+      "min": null,
+      "name": "cars that did not finish, share",
+      "ok": true,
+      "value": 0.0
+    },
+    {
+      "max": 45,
+      "min": null,
+      "name": "longest stall (s)",
+      "ok": true,
+      "value": 33.3
+    },
+    {
+      "max": null,
+      "min": 120,
+      "name": "first finish, shortest (s)",
+      "ok": true,
+      "value": 137.2
+    },
+    {
+      "max": 240,
+      "min": null,
+      "name": "first finish, longest (s)",
+      "ok": true,
+      "value": 214.6
+    },
+    {
+      "max": 150,
+      "min": null,
+      "name": "round end after the first finish, longest (s)",
+      "ok": true,
+      "value": 114.7
+    }
+  ],
+  "rules": {
+    "autoRecoverAfterS": 6.0,
+    "finishWindowBaseS": 60.0,
+    "finishWindowPerLapS": 10.0,
+    "stuckAfterS": 3.0
+  },
+  "seatPace": null,
+  "seats": 3,
+  "summary": {
+    "afterFirstFinishS": {
+      "max": 114.7,
+      "median": 56.3,
+      "min": 35.1,
+      "n": 30
+    },
+    "cars": 360,
+    "dnfCars": 0,
+    "endS": {
+      "max": 284.5,
+      "median": 225.5,
+      "min": 186.2,
+      "n": 30
+    },
+    "firstFinishS": {
+      "max": 214.6,
+      "median": 168.9,
+      "min": 137.2,
+      "n": 30
+    },
+    "longestStallS": 33.3,
+    "rounds": 30,
+    "roundsAllFinished": 30,
+    "roundsNotAllFinished": 0
+  },
+  "thumbs": false,
+  "tracks": [
+    {
+      "afterFirstFinishS": 114.7,
+      "botFinishS": {
+        "easy": [
+          158.7,
+          162.9,
+          160.0
+        ],
+        "hard": [
+          142.5,
+          141.5,
+          151.2
+        ],
+        "normal": [
+          147.3,
+          159.9,
+          161.1
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 504.1,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 256.2,
+      "finishS": [
+        230.8,
+        256.2,
+        256.0,
+        158.7,
+        147.3,
+        142.5,
+        162.9,
+        159.9,
+        141.5,
+        160.0,
+        161.1,
+        151.2
+      ],
+      "finished": 12,
+      "firstFinishS": 141.5,
+      "firstSeatFinishS": 230.8,
+      "laps": 2,
+      "lengthM": 1890.4,
+      "longestStallS": 27.3,
+      "raceM": 3780.8,
+      "respawns": {
+        "OutOfBounds": 26,
+        "Recover": 28,
+        "WheelLoss": 7
+      },
+      "seats": [],
+      "seed": 0,
+      "stalls": [
+        {
+          "car": 11,
+          "forS": 12.9,
+          "fromS": 19.6,
+          "lap": 1,
+          "lapM": 332.9,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 301.8,
+          "y": 11.5,
+          "z": -156.3
+        },
+        {
+          "car": 0,
+          "forS": 13.0,
+          "fromS": 50.2,
+          "lap": 1,
+          "lapM": 835.6,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 27.0,
+          "y": 26.1,
+          "z": -52.6
+        },
+        {
+          "car": 1,
+          "forS": 12.9,
+          "fromS": 56.7,
+          "lap": 1,
+          "lapM": 880.1,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -74.6,
+          "y": 24.3,
+          "z": -41.1
+        },
+        {
+          "car": 2,
+          "forS": 13.0,
+          "fromS": 56.7,
+          "lap": 1,
+          "lapM": 877.2,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -73.3,
+          "y": 24.2,
+          "z": -44.3
+        },
+        {
+          "car": 2,
+          "forS": 17.6,
+          "fromS": 173.3,
+          "lap": 2,
+          "lapM": 1341.2,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -257.8,
+          "y": 42.1,
+          "z": 196.0
+        },
+        {
+          "car": 1,
+          "forS": 22.2,
+          "fromS": 168.8,
+          "lap": 2,
+          "lapM": 1260.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -222.2,
+          "y": 44.8,
+          "z": 258.0
+        },
+        {
+          "car": 0,
+          "forS": 17.0,
+          "fromS": 181.0,
+          "lap": 2,
+          "lapM": 1660.9,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -54.4,
+          "y": 27.8,
+          "z": 79.1
+        },
+        {
+          "car": 2,
+          "forS": 17.0,
+          "fromS": 205.5,
+          "lap": 2,
+          "lapM": 1659.8,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -55.4,
+          "y": 28.4,
+          "z": 79.0
+        },
+        {
+          "car": 0,
+          "forS": 26.6,
+          "fromS": 198.0,
+          "lap": 2,
+          "lapM": 1700.2,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -109.3,
+          "y": 30.1,
+          "z": 79.0
+        },
+        {
+          "car": 1,
+          "forS": 16.1,
+          "fromS": 209.4,
+          "lap": 2,
+          "lapM": 1657.4,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -57.8,
+          "y": 25.3,
+          "z": 87.5
+        },
+        {
+          "car": 1,
+          "forS": 24.3,
+          "fromS": 225.5,
+          "lap": 2,
+          "lapM": 1700.2,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -108.7,
+          "y": 30.1,
+          "z": 79.0
+        },
+        {
+          "car": 2,
+          "forS": 27.3,
+          "fromS": 222.5,
+          "lap": 2,
+          "lapM": 1700.2,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -108.7,
+          "y": 30.1,
+          "z": 79.0
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 38.8,
+      "botFinishS": {
+        "easy": [
+          186.6,
+          172.4,
+          192.1
+        ],
+        "hard": [
+          158.9,
+          157.6,
+          179.2
+        ],
+        "normal": [
+          169.4,
+          178.5,
+          187.6
+        ]
+      },
+      "class": "standard",
+      "deadlineS": 451.9,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 196.3,
+      "finishS": [
+        191.9,
+        196.3,
+        191.9,
+        186.6,
+        169.4,
+        158.9,
+        172.4,
+        178.5,
+        157.6,
+        192.1,
+        187.6,
+        179.2
+      ],
+      "finished": 12,
+      "firstFinishS": 157.6,
+      "firstSeatFinishS": 191.9,
+      "laps": 3,
+      "lengthM": 1130.0,
+      "longestStallS": 18.6,
+      "raceM": 3389.9,
+      "respawns": {
+        "FlipWreck": 1,
+        "OutOfBounds": 23,
+        "Recover": 9,
+        "WheelLoss": 13
+      },
+      "seats": [],
+      "seed": 1,
+      "stalls": [
+        {
+          "car": 8,
+          "forS": 12.3,
+          "fromS": 9.8,
+          "lap": 1,
+          "lapM": 88.5,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 226.9,
+          "y": 49.7,
+          "z": -84.7
+        },
+        {
+          "car": 7,
+          "forS": 18.6,
+          "fromS": 4.7,
+          "lap": 1,
+          "lapM": 49.2,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 189.7,
+          "y": 48.1,
+          "z": -86.2
+        },
+        {
+          "car": 10,
+          "forS": 8.9,
+          "fromS": 15.4,
+          "lap": 1,
+          "lapM": 218.7,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 169.1,
+          "y": 48.3,
+          "z": 11.2
+        },
+        {
+          "car": 2,
+          "forS": 13.3,
+          "fromS": 16.4,
+          "lap": 1,
+          "lapM": 216.6,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 170.5,
+          "y": 47.9,
+          "z": 9.5
+        },
+        {
+          "car": 11,
+          "forS": 14.6,
+          "fromS": 16.6,
+          "lap": 1,
+          "lapM": 216.4,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 173.8,
+          "y": 45.2,
+          "z": 14.4
+        },
+        {
+          "car": 1,
+          "forS": 9.7,
+          "fromS": 23.5,
+          "lap": 1,
+          "lapM": 221.7,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 166.6,
+          "y": 47.0,
+          "z": 13.0
+        },
+        {
+          "car": 9,
+          "forS": 11.1,
+          "fromS": 23.1,
+          "lap": 1,
+          "lapM": 219.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 166.0,
+          "y": 47.9,
+          "z": 8.6
+        },
+        {
+          "car": 10,
+          "forS": 15.1,
+          "fromS": 52.8,
+          "lap": 1,
+          "lapM": 645.4,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -214.0,
+          "y": 11.6,
+          "z": 84.5
+        },
+        {
+          "car": 4,
+          "forS": 12.2,
+          "fromS": 69.0,
+          "lap": 2,
+          "lapM": 220.2,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 170.3,
+          "y": 44.9,
+          "z": 16.1
+        },
+        {
+          "car": 11,
+          "forS": 12.1,
+          "fromS": 91.3,
+          "lap": 2,
+          "lapM": 546.8,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -132.0,
+          "y": 20.3,
+          "z": 24.1
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 61.3,
+      "botFinishS": {
+        "easy": [
+          228.7,
+          230.1,
+          222.6
+        ],
+        "hard": [
+          192.2,
+          217.5,
+          204.4
+        ],
+        "normal": [
+          209.6,
+          202.5,
+          202.3
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 524.1,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 253.4,
+      "finishS": [
+        253.4,
+        234.5,
+        248.7,
+        228.7,
+        209.6,
+        192.2,
+        230.1,
+        202.5,
+        217.5,
+        222.6,
+        202.3,
+        204.4
+      ],
+      "finished": 12,
+      "firstFinishS": 192.2,
+      "firstSeatFinishS": 234.5,
+      "laps": 2,
+      "lengthM": 1965.9,
+      "longestStallS": 20.2,
+      "raceM": 3931.8,
+      "respawns": {
+        "OutOfBounds": 13,
+        "Recover": 15,
+        "WheelLoss": 8
+      },
+      "seats": [],
+      "seed": 2,
+      "stalls": [
+        {
+          "car": 5,
+          "forS": 11.0,
+          "fromS": 14.5,
+          "lap": 1,
+          "lapM": 185.3,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 23.5,
+          "y": 42.4,
+          "z": -70.5
+        },
+        {
+          "car": 9,
+          "forS": 10.1,
+          "fromS": 30.1,
+          "lap": 1,
+          "lapM": 373.5,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 184.6,
+          "y": 56.0,
+          "z": -16.0
+        },
+        {
+          "car": 11,
+          "forS": 15.9,
+          "fromS": 28.3,
+          "lap": 1,
+          "lapM": 368.3,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 179.2,
+          "y": 57.8,
+          "z": -16.5
+        },
+        {
+          "car": 6,
+          "forS": 16.9,
+          "fromS": 27.6,
+          "lap": 1,
+          "lapM": 377.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 188.1,
+          "y": 56.5,
+          "z": -24.9
+        },
+        {
+          "car": 3,
+          "forS": 18.2,
+          "fromS": 28.0,
+          "lap": 1,
+          "lapM": 378.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 188.9,
+          "y": 57.4,
+          "z": -26.5
+        },
+        {
+          "car": 8,
+          "forS": 18.9,
+          "fromS": 27.3,
+          "lap": 1,
+          "lapM": 376.7,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 187.0,
+          "y": 58.4,
+          "z": -23.9
+        },
+        {
+          "car": 2,
+          "forS": 20.2,
+          "fromS": 27.3,
+          "lap": 1,
+          "lapM": 379.2,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 189.7,
+          "y": 57.5,
+          "z": -21.7
+        },
+        {
+          "car": 0,
+          "forS": 18.5,
+          "fromS": 30.7,
+          "lap": 1,
+          "lapM": 377.8,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 76.9,
+          "y": 47.1,
+          "z": -66.7
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 56.3,
+      "botFinishS": {
+        "easy": [
+          184.8,
+          180.1,
+          173.2
+        ],
+        "hard": [
+          147.5,
+          146.8,
+          142.2
+        ],
+        "normal": [
+          177.4,
+          155.1,
+          198.4
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 582.3,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 198.4,
+      "finishS": [
+        194.5,
+        186.4,
+        192.7,
+        184.8,
+        177.4,
+        147.5,
+        180.1,
+        155.1,
+        146.8,
+        173.2,
+        198.4,
+        142.2
+      ],
+      "finished": 12,
+      "firstFinishS": 142.2,
+      "firstSeatFinishS": 186.4,
+      "laps": 2,
+      "lengthM": 2183.7,
+      "longestStallS": 28.6,
+      "raceM": 4367.4,
+      "respawns": {
+        "OutOfBounds": 5,
+        "Recover": 8,
+        "WheelLoss": 9
+      },
+      "seats": [],
+      "seed": 3,
+      "stalls": [
+        {
+          "car": 10,
+          "forS": 10.1,
+          "fromS": 36.9,
+          "lap": 1,
+          "lapM": 819.6,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 381.8,
+          "y": 32.9,
+          "z": -18.7
+        },
+        {
+          "car": 10,
+          "forS": 28.6,
+          "fromS": 127.7,
+          "lap": 2,
+          "lapM": 895.7,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 377.4,
+          "y": 42.5,
+          "z": -228.5
+        },
+        {
+          "car": 3,
+          "forS": 8.8,
+          "fromS": 159.6,
+          "lap": 2,
+          "lapM": 1839.1,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -347.7,
+          "y": 12.9,
+          "z": 215.8
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 73.9,
+      "botFinishS": {
+        "easy": [
+          227.9,
+          235.0,
+          222.1
+        ],
+        "hard": [
+          209.5,
+          216.3,
+          207.3
+        ],
+        "normal": [
+          201.2,
+          234.4,
+          216.1
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 635.7,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 275.1,
+      "finishS": [
+        254.3,
+        275.1,
+        255.3,
+        227.9,
+        201.2,
+        209.5,
+        235.0,
+        234.4,
+        216.3,
+        222.1,
+        216.1,
+        207.3
+      ],
+      "finished": 12,
+      "firstFinishS": 201.2,
+      "firstSeatFinishS": 254.3,
+      "laps": 2,
+      "lengthM": 2384.2,
+      "longestStallS": 20.6,
+      "raceM": 4768.4,
+      "respawns": {
+        "OutOfBounds": 15,
+        "Recover": 14,
+        "WheelLoss": 12
+      },
+      "seats": [],
+      "seed": 4,
+      "stalls": [
+        {
+          "car": 7,
+          "forS": 12.2,
+          "fromS": 25.5,
+          "lap": 1,
+          "lapM": 507.2,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 109.3,
+          "y": 34.3,
+          "z": -114.8
+        },
+        {
+          "car": 11,
+          "forS": 9.0,
+          "fromS": 40.2,
+          "lap": 1,
+          "lapM": 815.4,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -172.6,
+          "y": 24.2,
+          "z": -39.0
+        },
+        {
+          "car": 11,
+          "forS": 14.3,
+          "fromS": 67.3,
+          "lap": 1,
+          "lapM": 1335.0,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -459.2,
+          "y": 13.5,
+          "z": 93.3
+        },
+        {
+          "car": 8,
+          "forS": 11.3,
+          "fromS": 83.0,
+          "lap": 1,
+          "lapM": 1822.9,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -40.0,
+          "y": 23.2,
+          "z": 113.3
+        },
+        {
+          "car": 3,
+          "forS": 8.7,
+          "fromS": 88.6,
+          "lap": 1,
+          "lapM": 1935.7,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 39.3,
+          "y": 31.5,
+          "z": 28.3
+        },
+        {
+          "car": 7,
+          "forS": 9.0,
+          "fromS": 92.3,
+          "lap": 1,
+          "lapM": 1953.1,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 54.6,
+          "y": 30.4,
+          "z": 18.8
+        },
+        {
+          "car": 0,
+          "forS": 19.7,
+          "fromS": 101.4,
+          "lap": 1,
+          "lapM": 1953.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 53.0,
+          "y": 30.1,
+          "z": 16.7
+        },
+        {
+          "car": 2,
+          "forS": 20.3,
+          "fromS": 101.5,
+          "lap": 1,
+          "lapM": 1953.2,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 50.1,
+          "y": 29.4,
+          "z": 14.4
+        },
+        {
+          "car": 1,
+          "forS": 20.6,
+          "fromS": 102.9,
+          "lap": 1,
+          "lapM": 1946.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 45.2,
+          "y": 30.7,
+          "z": 19.2
+        },
+        {
+          "car": 7,
+          "forS": 11.7,
+          "fromS": 158.1,
+          "lap": 2,
+          "lapM": 903.3,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -222.8,
+          "y": 17.1,
+          "z": 33.7
+        },
+        {
+          "car": 1,
+          "forS": 9.1,
+          "fromS": 174.5,
+          "lap": 2,
+          "lapM": 639.9,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -0.1,
+          "y": 32.2,
+          "z": -50.8
+        },
+        {
+          "car": 6,
+          "forS": 19.9,
+          "fromS": 169.8,
+          "lap": 2,
+          "lapM": 1377.2,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -461.4,
+          "y": 14.6,
+          "z": 52.3
+        },
+        {
+          "car": 10,
+          "forS": 8.4,
+          "fromS": 191.2,
+          "lap": 2,
+          "lapM": 1952.7,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 50.0,
+          "y": 29.3,
+          "z": 14.7
+        },
+        {
+          "car": 8,
+          "forS": 10.9,
+          "fromS": 190.8,
+          "lap": 2,
+          "lapM": 1956.5,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 52.9,
+          "y": 30.4,
+          "z": 12.3
+        },
+        {
+          "car": 7,
+          "forS": 9.1,
+          "fromS": 206.0,
+          "lap": 2,
+          "lapM": 1952.6,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 52.6,
+          "y": 31.5,
+          "z": 17.3
+        },
+        {
+          "car": 1,
+          "forS": 13.7,
+          "fromS": 242.4,
+          "lap": 2,
+          "lapM": 1955.7,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 53.3,
+          "y": 31.4,
+          "z": 13.7
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 58.0,
+      "botFinishS": {
+        "easy": [
+          200.3,
+          203.7,
+          211.2
+        ],
+        "hard": [
+          166.8,
+          160.3,
+          163.1
+        ],
+        "normal": [
+          165.8,
+          176.9,
+          179.8
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 606.9,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 218.3,
+      "finishS": [
+        218.3,
+        216.0,
+        212.5,
+        200.3,
+        165.8,
+        166.8,
+        203.7,
+        176.9,
+        160.3,
+        211.2,
+        179.8,
+        163.1
+      ],
+      "finished": 12,
+      "firstFinishS": 160.3,
+      "firstSeatFinishS": 212.5,
+      "laps": 2,
+      "lengthM": 2275.8,
+      "longestStallS": 8.4,
+      "raceM": 4551.7,
+      "respawns": {
+        "OutOfBounds": 10,
+        "Recover": 8,
+        "WheelLoss": 9
+      },
+      "seats": [],
+      "seed": 5,
+      "stalls": [
+        {
+          "car": 0,
+          "forS": 8.4,
+          "fromS": 92.2,
+          "lap": 1,
+          "lapM": 1731.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -339.6,
+          "y": 100.3,
+          "z": -154.3
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 53.8,
+      "botFinishS": {
+        "easy": [
+          257.1,
+          250.4,
+          253.4
+        ],
+        "hard": [
+          219.3,
+          214.6,
+          229.4
+        ],
+        "normal": [
+          248.3,
+          227.1,
+          231.5
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 628.5,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 268.4,
+      "finishS": [
+        268.4,
+        254.1,
+        257.4,
+        257.1,
+        248.3,
+        219.3,
+        250.4,
+        227.1,
+        214.6,
+        253.4,
+        231.5,
+        229.4
+      ],
+      "finished": 12,
+      "firstFinishS": 214.6,
+      "firstSeatFinishS": 254.1,
+      "laps": 2,
+      "lengthM": 2357.4,
+      "longestStallS": 22.7,
+      "raceM": 4714.8,
+      "respawns": {
+        "OutOfBounds": 5,
+        "Recover": 18,
+        "WheelLoss": 8
+      },
+      "seats": [],
+      "seed": 6,
+      "stalls": [
+        {
+          "car": 2,
+          "forS": 15.0,
+          "fromS": 8.3,
+          "lap": 1,
+          "lapM": 160.0,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 221.8,
+          "y": 41.3,
+          "z": -336.7
+        },
+        {
+          "car": 8,
+          "forS": 8.3,
+          "fromS": 77.0,
+          "lap": 1,
+          "lapM": 1581.9,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -294.1,
+          "y": 34.7,
+          "z": 23.1
+        },
+        {
+          "car": 5,
+          "forS": 10.0,
+          "fromS": 77.1,
+          "lap": 1,
+          "lapM": 1580.0,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -294.3,
+          "y": 35.1,
+          "z": 25.4
+        },
+        {
+          "car": 7,
+          "forS": 15.4,
+          "fromS": 79.6,
+          "lap": 1,
+          "lapM": 1646.6,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -317.7,
+          "y": 34.0,
+          "z": -37.8
+        },
+        {
+          "car": 3,
+          "forS": 9.7,
+          "fromS": 87.2,
+          "lap": 1,
+          "lapM": 1598.5,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -271.9,
+          "y": 32.6,
+          "z": -8.1
+        },
+        {
+          "car": 6,
+          "forS": 10.4,
+          "fromS": 90.5,
+          "lap": 1,
+          "lapM": 1648.7,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -315.1,
+          "y": 35.0,
+          "z": -41.6
+        },
+        {
+          "car": 3,
+          "forS": 8.0,
+          "fromS": 109.2,
+          "lap": 1,
+          "lapM": 1858.7,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -278.9,
+          "y": 21.1,
+          "z": -209.6
+        },
+        {
+          "car": 9,
+          "forS": 22.0,
+          "fromS": 97.5,
+          "lap": 1,
+          "lapM": 1773.2,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -351.4,
+          "y": 17.6,
+          "z": -157.9
+        },
+        {
+          "car": 6,
+          "forS": 8.3,
+          "fromS": 120.8,
+          "lap": 1,
+          "lapM": 2020.1,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -179.7,
+          "y": 20.7,
+          "z": -331.0
+        },
+        {
+          "car": 0,
+          "forS": 13.9,
+          "fromS": 121.1,
+          "lap": 1,
+          "lapM": 2017.0,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -182.3,
+          "y": 22.2,
+          "z": -329.3
+        },
+        {
+          "car": 10,
+          "forS": 22.7,
+          "fromS": 186.5,
+          "lap": 2,
+          "lapM": 1641.3,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -315.3,
+          "y": 34.0,
+          "z": -33.5
+        },
+        {
+          "car": 11,
+          "forS": 20.1,
+          "fromS": 189.9,
+          "lap": 2,
+          "lapM": 1642.6,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -315.1,
+          "y": 33.4,
+          "z": -35.1
+        },
+        {
+          "car": 4,
+          "forS": 19.4,
+          "fromS": 204.7,
+          "lap": 2,
+          "lapM": 1801.8,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -322.0,
+          "y": 16.5,
+          "z": -171.2
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 79.9,
+      "botFinishS": {
+        "easy": [
+          238.9,
+          253.7,
+          224.7
+        ],
+        "hard": [
+          229.2,
+          211.3,
+          197.8
+        ],
+        "normal": [
+          210.0,
+          219.8,
+          248.9
+        ]
+      },
+      "class": "standard",
+      "deadlineS": 591.8,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 277.7,
+      "finishS": [
+        277.7,
+        260.4,
+        261.6,
+        238.9,
+        210.0,
+        229.2,
+        253.7,
+        219.8,
+        211.3,
+        224.7,
+        248.9,
+        197.8
+      ],
+      "finished": 12,
+      "firstFinishS": 197.8,
+      "firstSeatFinishS": 260.4,
+      "laps": 3,
+      "lengthM": 1479.7,
+      "longestStallS": 21.5,
+      "raceM": 4439.2,
+      "respawns": {
+        "OutOfBounds": 21,
+        "Recover": 17,
+        "WheelLoss": 11
+      },
+      "seats": [],
+      "seed": 7,
+      "stalls": [
+        {
+          "car": 3,
+          "forS": 9.1,
+          "fromS": 15.1,
+          "lap": 1,
+          "lapM": 236.7,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 179.1,
+          "y": 24.7,
+          "z": -74.3
+        },
+        {
+          "car": 5,
+          "forS": 10.0,
+          "fromS": 42.5,
+          "lap": 1,
+          "lapM": 701.0,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 67.6,
+          "y": 26.5,
+          "z": 103.2
+        },
+        {
+          "car": 1,
+          "forS": 19.4,
+          "fromS": 65.8,
+          "lap": 1,
+          "lapM": 1126.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -291.1,
+          "y": 49.6,
+          "z": -42.2
+        },
+        {
+          "car": 0,
+          "forS": 21.5,
+          "fromS": 70.5,
+          "lap": 1,
+          "lapM": 1110.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -291.6,
+          "y": 47.4,
+          "z": -29.7
+        },
+        {
+          "car": 10,
+          "forS": 12.7,
+          "fromS": 90.0,
+          "lap": 2,
+          "lapM": 36.9,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 58.7,
+          "y": 33.7,
+          "z": -174.3
+        },
+        {
+          "car": 2,
+          "forS": 12.5,
+          "fromS": 149.2,
+          "lap": 2,
+          "lapM": 1023.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -228.7,
+          "y": 35.9,
+          "z": 29.7
+        },
+        {
+          "car": 0,
+          "forS": 10.9,
+          "fromS": 159.2,
+          "lap": 2,
+          "lapM": 955.2,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -158.1,
+          "y": 43.2,
+          "z": 28.8
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 43.8,
+      "botFinishS": {
+        "easy": [
+          192.6,
+          199.1,
+          218.1
+        ],
+        "hard": [
+          185.9,
+          192.1,
+          204.6
+        ],
+        "normal": [
+          178.1,
+          198.5,
+          200.0
+        ]
+      },
+      "class": "standard",
+      "deadlineS": 584.5,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 222.0,
+      "finishS": [
+        222.0,
+        210.9,
+        208.8,
+        192.6,
+        178.1,
+        185.9,
+        199.1,
+        198.5,
+        192.1,
+        218.1,
+        200.0,
+        204.6
+      ],
+      "finished": 12,
+      "firstFinishS": 178.1,
+      "firstSeatFinishS": 208.8,
+      "laps": 3,
+      "lengthM": 1457.1,
+      "longestStallS": 30.6,
+      "raceM": 4371.4,
+      "respawns": {
+        "OutOfBounds": 19,
+        "Recover": 15,
+        "WheelLoss": 13
+      },
+      "seats": [],
+      "seed": 8,
+      "stalls": [
+        {
+          "car": 5,
+          "forS": 12.9,
+          "fromS": 13.8,
+          "lap": 1,
+          "lapM": 239.8,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 134.8,
+          "y": 30.6,
+          "z": -73.2
+        },
+        {
+          "car": 11,
+          "forS": 13.0,
+          "fromS": 14.0,
+          "lap": 1,
+          "lapM": 239.5,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 133.5,
+          "y": 30.4,
+          "z": -73.5
+        },
+        {
+          "car": 6,
+          "forS": 9.5,
+          "fromS": 22.3,
+          "lap": 1,
+          "lapM": 476.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 136.6,
+          "y": 46.4,
+          "z": 140.6
+        },
+        {
+          "car": 0,
+          "forS": 9.2,
+          "fromS": 85.8,
+          "lap": 2,
+          "lapM": 333.8,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 181.4,
+          "y": 37.9,
+          "z": 18.0
+        },
+        {
+          "car": 10,
+          "forS": 8.7,
+          "fromS": 88.6,
+          "lap": 2,
+          "lapM": 482.6,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 135.0,
+          "y": 45.8,
+          "z": 141.3
+        },
+        {
+          "car": 0,
+          "forS": 9.4,
+          "fromS": 103.1,
+          "lap": 2,
+          "lapM": 485.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 138.0,
+          "y": 45.5,
+          "z": 148.2
+        },
+        {
+          "car": 5,
+          "forS": 14.9,
+          "fromS": 97.8,
+          "lap": 2,
+          "lapM": 599.7,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 58.6,
+          "y": 48.7,
+          "z": 247.0
+        },
+        {
+          "car": 11,
+          "forS": 30.6,
+          "fromS": 97.7,
+          "lap": 2,
+          "lapM": 600.1,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 57.8,
+          "y": 47.6,
+          "z": 245.1
+        },
+        {
+          "car": 7,
+          "forS": 9.2,
+          "fromS": 119.5,
+          "lap": 2,
+          "lapM": 1039.8,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -193.2,
+          "y": 15.8,
+          "z": -95.9
+        },
+        {
+          "car": 9,
+          "forS": 12.6,
+          "fromS": 144.4,
+          "lap": 3,
+          "lapM": 484.6,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 193.9,
+          "y": 41.6,
+          "z": 85.6
+        },
+        {
+          "car": 3,
+          "forS": 15.3,
+          "fromS": 145.3,
+          "lap": 3,
+          "lapM": 485.6,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 136.9,
+          "y": 45.4,
+          "z": 141.4
+        },
+        {
+          "car": 10,
+          "forS": 12.4,
+          "fromS": 150.3,
+          "lap": 3,
+          "lapM": 486.1,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 131.7,
+          "y": 44.6,
+          "z": 137.1
+        },
+        {
+          "car": 8,
+          "forS": 15.4,
+          "fromS": 148.4,
+          "lap": 3,
+          "lapM": 485.1,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 139.8,
+          "y": 45.3,
+          "z": 143.5
+        },
+        {
+          "car": 1,
+          "forS": 8.0,
+          "fromS": 162.5,
+          "lap": 3,
+          "lapM": 487.4,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 138.3,
+          "y": 45.2,
+          "z": 145.2
+        },
+        {
+          "car": 9,
+          "forS": 11.7,
+          "fromS": 177.2,
+          "lap": 3,
+          "lapM": 906.1,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -167.6,
+          "y": 26.9,
+          "z": 26.1
+        },
+        {
+          "car": 0,
+          "forS": 8.4,
+          "fromS": 200.0,
+          "lap": 3,
+          "lapM": 1084.1,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -202.0,
+          "y": 11.0,
+          "z": -135.3
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 48.2,
+      "botFinishS": {
+        "easy": [
+          225.0,
+          223.8,
+          221.6
+        ],
+        "hard": [
+          199.7,
+          202.5,
+          207.7
+        ],
+        "normal": [
+          211.4,
+          225.2,
+          205.0
+        ]
+      },
+      "class": "sprint",
+      "deadlineS": 574.8,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 247.9,
+      "finishS": [
+        230.9,
+        243.9,
+        247.9,
+        225.0,
+        211.4,
+        199.7,
+        223.8,
+        225.2,
+        202.5,
+        221.6,
+        205.0,
+        207.7
+      ],
+      "finished": 12,
+      "firstFinishS": 199.7,
+      "firstSeatFinishS": 230.9,
+      "laps": 5,
+      "lengthM": 862.5,
+      "longestStallS": 18.8,
+      "raceM": 4312.4,
+      "respawns": {
+        "OutOfBounds": 1,
+        "Recover": 8,
+        "WheelLoss": 15
+      },
+      "seats": [],
+      "seed": 9,
+      "stalls": [
+        {
+          "car": 11,
+          "forS": 14.3,
+          "fromS": 28.7,
+          "lap": 1,
+          "lapM": 540.1,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -191.1,
+          "y": 99.1,
+          "z": 9.4
+        },
+        {
+          "car": 6,
+          "forS": 17.6,
+          "fromS": 74.1,
+          "lap": 2,
+          "lapM": 556.4,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -192.2,
+          "y": 96.1,
+          "z": -10.0
+        },
+        {
+          "car": 7,
+          "forS": 18.8,
+          "fromS": 158.2,
+          "lap": 4,
+          "lapM": 563.7,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -196.0,
+          "y": 94.8,
+          "z": -18.7
+        },
+        {
+          "car": 9,
+          "forS": 8.1,
+          "fromS": 170.2,
+          "lap": 4,
+          "lapM": 862.0,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 78.7,
+          "y": 113.0,
+          "z": -53.4
+        },
+        {
+          "car": 1,
+          "forS": 13.3,
+          "fromS": 167.2,
+          "lap": 4,
+          "lapM": 458.0,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -88.6,
+          "y": 85.3,
+          "z": -23.5
+        },
+        {
+          "car": 2,
+          "forS": 14.5,
+          "fromS": 170.6,
+          "lap": 4,
+          "lapM": 495.8,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -129.5,
+          "y": 67.1,
+          "z": -21.3
+        },
+        {
+          "car": 3,
+          "forS": 9.3,
+          "fromS": 192.9,
+          "lap": 5,
+          "lapM": 461.2,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -113.4,
+          "y": 116.6,
+          "z": 35.2
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 35.1,
+      "botFinishS": {
+        "easy": [
+          219.7,
+          212.4,
+          217.4
+        ],
+        "hard": [
+          215.9,
+          206.1,
+          209.0
+        ],
+        "normal": [
+          204.4,
+          201.2,
+          210.4
+        ]
+      },
+      "class": "standard",
+      "deadlineS": 573.8,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 236.3,
+      "finishS": [
+        229.9,
+        231.9,
+        236.3,
+        219.7,
+        204.4,
+        215.9,
+        212.4,
+        201.2,
+        206.1,
+        217.4,
+        210.4,
+        209.0
+      ],
+      "finished": 12,
+      "firstFinishS": 201.2,
+      "firstSeatFinishS": 229.9,
+      "laps": 3,
+      "lengthM": 1435.0,
+      "longestStallS": 17.8,
+      "raceM": 4305.1,
+      "respawns": {
+        "OutOfBounds": 35,
+        "Recover": 4,
+        "WheelLoss": 4
+      },
+      "seats": [],
+      "seed": 10,
+      "stalls": [
+        {
+          "car": 1,
+          "forS": 14.6,
+          "fromS": 26.4,
+          "lap": 1,
+          "lapM": 319.2,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 273.5,
+          "y": 44.0,
+          "z": -143.3
+        },
+        {
+          "car": 5,
+          "forS": 8.6,
+          "fromS": 33.6,
+          "lap": 1,
+          "lapM": 430.7,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 245.8,
+          "y": 54.8,
+          "z": -50.0
+        },
+        {
+          "car": 9,
+          "forS": 13.0,
+          "fromS": 48.2,
+          "lap": 1,
+          "lapM": 960.1,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -240.3,
+          "y": 14.2,
+          "z": 101.5
+        },
+        {
+          "car": 8,
+          "forS": 10.9,
+          "fromS": 86.9,
+          "lap": 2,
+          "lapM": 225.4,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 180.0,
+          "y": 50.7,
+          "z": -120.4
+        },
+        {
+          "car": 7,
+          "forS": 8.0,
+          "fromS": 115.0,
+          "lap": 2,
+          "lapM": 857.6,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -140.9,
+          "y": 27.9,
+          "z": 103.4
+        },
+        {
+          "car": 4,
+          "forS": 10.1,
+          "fromS": 113.3,
+          "lap": 2,
+          "lapM": 860.4,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -143.4,
+          "y": 26.0,
+          "z": 101.4
+        },
+        {
+          "car": 11,
+          "forS": 17.8,
+          "fromS": 105.9,
+          "lap": 2,
+          "lapM": 862.4,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -145.6,
+          "y": 27.3,
+          "z": 102.4
+        },
+        {
+          "car": 5,
+          "forS": 10.9,
+          "fromS": 121.6,
+          "lap": 2,
+          "lapM": 862.2,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -145.7,
+          "y": 28.6,
+          "z": 104.1
+        },
+        {
+          "car": 3,
+          "forS": 10.9,
+          "fromS": 156.3,
+          "lap": 3,
+          "lapM": 222.2,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 177.1,
+          "y": 48.9,
+          "z": -125.2
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 50.0,
+      "botFinishS": {
+        "easy": [
+          190.3,
+          207.3,
+          195.6
+        ],
+        "hard": [
+          192.1,
+          182.9,
+          167.8
+        ],
+        "normal": [
+          177.9,
+          176.8,
+          193.8
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 611.3,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 217.8,
+      "finishS": [
+        208.1,
+        217.8,
+        214.1,
+        190.3,
+        177.9,
+        192.1,
+        207.3,
+        176.8,
+        182.9,
+        195.6,
+        193.8,
+        167.8
+      ],
+      "finished": 12,
+      "firstFinishS": 167.8,
+      "firstSeatFinishS": 208.1,
+      "laps": 2,
+      "lengthM": 2292.7,
+      "longestStallS": 20.9,
+      "raceM": 4585.4,
+      "respawns": {
+        "OutOfBounds": 18,
+        "Recover": 8,
+        "WheelLoss": 13
+      },
+      "seats": [],
+      "seed": 11,
+      "stalls": [
+        {
+          "car": 5,
+          "forS": 13.3,
+          "fromS": 9.8,
+          "lap": 1,
+          "lapM": 117.5,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 84.5,
+          "y": 15.7,
+          "z": 220.2
+        },
+        {
+          "car": 10,
+          "forS": 17.0,
+          "fromS": 18.5,
+          "lap": 1,
+          "lapM": 281.3,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 99.8,
+          "y": 26.5,
+          "z": 26.3
+        },
+        {
+          "car": 1,
+          "forS": 20.9,
+          "fromS": 19.3,
+          "lap": 1,
+          "lapM": 282.1,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 96.1,
+          "y": 27.3,
+          "z": 25.8
+        },
+        {
+          "car": 6,
+          "forS": 8.0,
+          "fromS": 118.7,
+          "lap": 2,
+          "lapM": 188.8,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 112.4,
+          "y": 22.0,
+          "z": 120.5
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 61.0,
+      "botFinishS": {
+        "easy": [
+          199.3,
+          214.3,
+          183.3
+        ],
+        "hard": [
+          178.1,
+          158.3,
+          190.3
+        ],
+        "normal": [
+          195.9,
+          172.3,
+          207.8
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 643.5,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 219.3,
+      "finishS": [
+        218.4,
+        219.3,
+        218.6,
+        199.3,
+        195.9,
+        178.1,
+        214.3,
+        172.3,
+        158.3,
+        183.3,
+        207.8,
+        190.3
+      ],
+      "finished": 12,
+      "firstFinishS": 158.3,
+      "firstSeatFinishS": 218.4,
+      "laps": 2,
+      "lengthM": 2413.3,
+      "longestStallS": 17.2,
+      "raceM": 4826.6,
+      "respawns": {
+        "OutOfBounds": 11,
+        "Recover": 5,
+        "WheelLoss": 10
+      },
+      "seats": [],
+      "seed": 12,
+      "stalls": [
+        {
+          "car": 6,
+          "forS": 17.2,
+          "fromS": 32.2,
+          "lap": 1,
+          "lapM": 836.5,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 448.5,
+          "y": 13.3,
+          "z": 92.1
+        },
+        {
+          "car": 2,
+          "forS": 11.1,
+          "fromS": 40.0,
+          "lap": 1,
+          "lapM": 829.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 450.8,
+          "y": 13.8,
+          "z": 83.9
+        },
+        {
+          "car": 4,
+          "forS": 15.7,
+          "fromS": 37.2,
+          "lap": 1,
+          "lapM": 835.4,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 455.0,
+          "y": 12.3,
+          "z": 89.1
+        },
+        {
+          "car": 10,
+          "forS": 8.1,
+          "fromS": 127.0,
+          "lap": 2,
+          "lapM": 845.8,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 450.0,
+          "y": 14.1,
+          "z": 101.4
+        },
+        {
+          "car": 0,
+          "forS": 9.0,
+          "fromS": 168.9,
+          "lap": 2,
+          "lapM": 1550.4,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -11.6,
+          "y": 31.6,
+          "z": -10.1
+        },
+        {
+          "car": 10,
+          "forS": 8.9,
+          "fromS": 169.5,
+          "lap": 2,
+          "lapM": 1590.4,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -40.0,
+          "y": 31.8,
+          "z": -38.3
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 41.8,
+      "botFinishS": {
+        "easy": [
+          191.9,
+          193.2,
+          189.5
+        ],
+        "hard": [
+          187.5,
+          204.0,
+          168.9
+        ],
+        "normal": [
+          181.6,
+          194.0,
+          178.4
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 664.4,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 210.6,
+      "finishS": [
+        207.3,
+        210.6,
+        203.2,
+        191.9,
+        181.6,
+        187.5,
+        193.2,
+        194.0,
+        204.0,
+        189.5,
+        178.4,
+        168.9
+      ],
+      "finished": 12,
+      "firstFinishS": 168.9,
+      "firstSeatFinishS": 203.2,
+      "laps": 2,
+      "lengthM": 2491.5,
+      "longestStallS": 33.3,
+      "raceM": 4983.0,
+      "respawns": {
+        "OutOfBounds": 2,
+        "Recover": 9,
+        "WheelLoss": 9
+      },
+      "seats": [],
+      "seed": 13,
+      "stalls": [
+        {
+          "car": 1,
+          "forS": 12.2,
+          "fromS": 11.6,
+          "lap": 1,
+          "lapM": 214.1,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -121.4,
+          "y": 18.7,
+          "z": 43.2
+        },
+        {
+          "car": 5,
+          "forS": 13.0,
+          "fromS": 13.0,
+          "lap": 1,
+          "lapM": 315.3,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -20.2,
+          "y": 17.9,
+          "z": -13.7
+        },
+        {
+          "car": 8,
+          "forS": 33.3,
+          "fromS": 13.0,
+          "lap": 1,
+          "lapM": 318.7,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -16.8,
+          "y": 18.4,
+          "z": -14.0
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 54.2,
+      "botFinishS": {
+        "easy": [
+          170.3,
+          170.5,
+          177.3
+        ],
+        "hard": [
+          154.9,
+          147.9,
+          160.0
+        ],
+        "normal": [
+          162.3,
+          193.9,
+          175.1
+        ]
+      },
+      "class": "sprint",
+      "deadlineS": 516.3,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 202.0,
+      "finishS": [
+        202.0,
+        191.4,
+        182.7,
+        170.3,
+        162.3,
+        154.9,
+        170.5,
+        193.9,
+        147.9,
+        177.3,
+        175.1,
+        160.0
+      ],
+      "finished": 12,
+      "firstFinishS": 147.9,
+      "firstSeatFinishS": 182.7,
+      "laps": 5,
+      "lengthM": 769.4,
+      "longestStallS": 13.8,
+      "raceM": 3846.8,
+      "respawns": {
+        "OutOfBounds": 4,
+        "Recover": 7,
+        "WheelLoss": 16
+      },
+      "seats": [],
+      "seed": 14,
+      "stalls": [
+        {
+          "car": 10,
+          "forS": 13.8,
+          "fromS": 120.8,
+          "lap": 4,
+          "lapM": 608.9,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -137.2,
+          "y": 36.7,
+          "z": -19.4
+        },
+        {
+          "car": 0,
+          "forS": 10.2,
+          "fromS": 148.5,
+          "lap": 4,
+          "lapM": 571.0,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -107.9,
+          "y": 32.8,
+          "z": 4.0
+        },
+        {
+          "car": 1,
+          "forS": 8.5,
+          "fromS": 171.9,
+          "lap": 5,
+          "lapM": 576.1,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -108.1,
+          "y": 32.8,
+          "z": 4.2
+        },
+        {
+          "car": 7,
+          "forS": 8.5,
+          "fromS": 176.2,
+          "lap": 5,
+          "lapM": 573.7,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -105.9,
+          "y": 32.6,
+          "z": 5.4
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 62.5,
+      "botFinishS": {
+        "easy": [
+          212.8,
+          212.1,
+          229.9
+        ],
+        "hard": [
+          177.2,
+          174.2,
+          193.5
+        ],
+        "normal": [
+          184.1,
+          219.1,
+          236.7
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 636.0,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 236.7,
+      "finishS": [
+        224.4,
+        232.8,
+        230.6,
+        212.8,
+        184.1,
+        177.2,
+        212.1,
+        219.1,
+        174.2,
+        229.9,
+        236.7,
+        193.5
+      ],
+      "finished": 12,
+      "firstFinishS": 174.2,
+      "firstSeatFinishS": 224.4,
+      "laps": 2,
+      "lengthM": 2380.8,
+      "longestStallS": 19.6,
+      "raceM": 4761.6,
+      "respawns": {
+        "OutOfBounds": 5,
+        "Recover": 10,
+        "WheelLoss": 8
+      },
+      "seats": [],
+      "seed": 15,
+      "stalls": [
+        {
+          "car": 1,
+          "forS": 9.0,
+          "fromS": 6.8,
+          "lap": 1,
+          "lapM": 83.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 399.5,
+          "y": 12.1,
+          "z": -190.5
+        },
+        {
+          "car": 9,
+          "forS": 8.2,
+          "fromS": 14.0,
+          "lap": 1,
+          "lapM": 191.5,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 399.8,
+          "y": 14.7,
+          "z": -100.5
+        },
+        {
+          "car": 2,
+          "forS": 8.0,
+          "fromS": 37.0,
+          "lap": 1,
+          "lapM": 579.6,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 124.9,
+          "y": 26.7,
+          "z": 175.7
+        },
+        {
+          "car": 10,
+          "forS": 19.6,
+          "fromS": 36.8,
+          "lap": 1,
+          "lapM": 580.4,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 123.1,
+          "y": 26.7,
+          "z": 174.8
+        },
+        {
+          "car": 11,
+          "forS": 8.2,
+          "fromS": 97.0,
+          "lap": 1,
+          "lapM": 2207.6,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 138.5,
+          "y": 21.2,
+          "z": -197.2
+        },
+        {
+          "car": 9,
+          "forS": 10.4,
+          "fromS": 193.9,
+          "lap": 2,
+          "lapM": 1792.8,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -182.9,
+          "y": 38.6,
+          "z": -276.2
+        },
+        {
+          "car": 10,
+          "forS": 14.3,
+          "fromS": 190.9,
+          "lap": 2,
+          "lapM": 1796.9,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -188.1,
+          "y": 38.7,
+          "z": -280.5
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 51.8,
+      "botFinishS": {
+        "easy": [
+          174.6,
+          197.1,
+          176.1
+        ],
+        "hard": [
+          145.3,
+          155.5,
+          170.2
+        ],
+        "normal": [
+          156.4,
+          168.0,
+          153.4
+        ]
+      },
+      "class": "standard",
+      "deadlineS": 476.3,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 197.1,
+      "finishS": [
+        185.7,
+        181.9,
+        179.9,
+        174.6,
+        156.4,
+        145.3,
+        197.1,
+        168.0,
+        155.5,
+        176.1,
+        153.4,
+        170.2
+      ],
+      "finished": 12,
+      "firstFinishS": 145.3,
+      "firstSeatFinishS": 179.9,
+      "laps": 3,
+      "lengthM": 1186.4,
+      "longestStallS": 13.2,
+      "raceM": 3559.3,
+      "respawns": {
+        "OutOfBounds": 9,
+        "Recover": 9,
+        "WheelLoss": 8
+      },
+      "seats": [],
+      "seed": 16,
+      "stalls": [
+        {
+          "car": 6,
+          "forS": 9.8,
+          "fromS": 24.9,
+          "lap": 1,
+          "lapM": 451.2,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -51.6,
+          "y": 30.2,
+          "z": 87.2
+        },
+        {
+          "car": 2,
+          "forS": 13.2,
+          "fromS": 28.0,
+          "lap": 1,
+          "lapM": 465.7,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -71.8,
+          "y": 28.9,
+          "z": 77.3
+        },
+        {
+          "car": 6,
+          "forS": 8.2,
+          "fromS": 147.9,
+          "lap": 3,
+          "lapM": 478.7,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -71.4,
+          "y": 30.0,
+          "z": 89.5
+        },
+        {
+          "car": 6,
+          "forS": 8.6,
+          "fromS": 182.8,
+          "lap": 3,
+          "lapM": 1010.6,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -40.9,
+          "y": 25.4,
+          "z": -122.8
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 72.1,
+      "botFinishS": {
+        "easy": [
+          174.5,
+          168.7,
+          172.8
+        ],
+        "hard": [
+          174.9,
+          145.5,
+          149.9
+        ],
+        "normal": [
+          153.1,
+          166.4,
+          175.0
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 594.1,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 217.5,
+      "finishS": [
+        215.5,
+        217.5,
+        206.0,
+        174.5,
+        153.1,
+        174.9,
+        168.7,
+        166.4,
+        145.5,
+        172.8,
+        175.0,
+        149.9
+      ],
+      "finished": 12,
+      "firstFinishS": 145.5,
+      "firstSeatFinishS": 206.0,
+      "laps": 2,
+      "lengthM": 2228.1,
+      "longestStallS": 22.2,
+      "raceM": 4456.2,
+      "respawns": {
+        "OutOfBounds": 10,
+        "Recover": 5,
+        "WheelLoss": 7
+      },
+      "seats": [],
+      "seed": 17,
+      "stalls": [
+        {
+          "car": 5,
+          "forS": 17.5,
+          "fromS": 29.6,
+          "lap": 1,
+          "lapM": 775.1,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 421.9,
+          "y": 12.2,
+          "z": -83.6
+        },
+        {
+          "car": 7,
+          "forS": 9.4,
+          "fromS": 74.3,
+          "lap": 1,
+          "lapM": 1884.2,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -361.9,
+          "y": 51.3,
+          "z": 212.6
+        },
+        {
+          "car": 10,
+          "forS": 13.7,
+          "fromS": 74.4,
+          "lap": 1,
+          "lapM": 1898.6,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -375.3,
+          "y": 51.0,
+          "z": 207.0
+        },
+        {
+          "car": 1,
+          "forS": 16.1,
+          "fromS": 184.9,
+          "lap": 2,
+          "lapM": 1902.0,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -380.9,
+          "y": 52.9,
+          "z": 209.3
+        },
+        {
+          "car": 0,
+          "forS": 22.2,
+          "fromS": 179.5,
+          "lap": 2,
+          "lapM": 1905.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -383.9,
+          "y": 51.7,
+          "z": 207.7
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 48.1,
+      "botFinishS": {
+        "easy": [
+          164.9,
+          173.5,
+          175.1
+        ],
+        "hard": [
+          144.9,
+          138.1,
+          156.2
+        ],
+        "normal": [
+          168.4,
+          151.6,
+          169.6
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 527.8,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 186.2,
+      "finishS": [
+        186.2,
+        181.2,
+        175.4,
+        164.9,
+        168.4,
+        144.9,
+        173.5,
+        151.6,
+        138.1,
+        175.1,
+        169.6,
+        156.2
+      ],
+      "finished": 12,
+      "firstFinishS": 138.1,
+      "firstSeatFinishS": 175.4,
+      "laps": 2,
+      "lengthM": 1979.6,
+      "longestStallS": 13.1,
+      "raceM": 3959.1,
+      "respawns": {
+        "OutOfBounds": 12,
+        "Recover": 11,
+        "WheelLoss": 13
+      },
+      "seats": [],
+      "seed": 18,
+      "stalls": [
+        {
+          "car": 0,
+          "forS": 9.0,
+          "fromS": 5.8,
+          "lap": 1,
+          "lapM": 89.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -175.0,
+          "y": 10.9,
+          "z": -9.4
+        },
+        {
+          "car": 4,
+          "forS": 9.3,
+          "fromS": 5.6,
+          "lap": 1,
+          "lapM": 93.0,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -171.6,
+          "y": 11.2,
+          "z": 13.6
+        },
+        {
+          "car": 11,
+          "forS": 8.2,
+          "fromS": 31.4,
+          "lap": 1,
+          "lapM": 696.1,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 375.8,
+          "y": 37.8,
+          "z": 82.3
+        },
+        {
+          "car": 9,
+          "forS": 8.6,
+          "fromS": 78.1,
+          "lap": 1,
+          "lapM": 1763.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -349.3,
+          "y": 11.3,
+          "z": -124.3
+        },
+        {
+          "car": 7,
+          "forS": 13.1,
+          "fromS": 101.3,
+          "lap": 2,
+          "lapM": 773.8,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 334.0,
+          "y": 38.3,
+          "z": 149.2
+        },
+        {
+          "car": 11,
+          "forS": 12.1,
+          "fromS": 104.0,
+          "lap": 2,
+          "lapM": 772.8,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 335.4,
+          "y": 38.2,
+          "z": 148.7
+        },
+        {
+          "car": 6,
+          "forS": 8.4,
+          "fromS": 156.6,
+          "lap": 2,
+          "lapM": 1793.4,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -359.5,
+          "y": 7.1,
+          "z": -96.5
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 104.4,
+      "botFinishS": {
+        "easy": [
+          216.3,
+          226.1,
+          211.5
+        ],
+        "hard": [
+          224.7,
+          218.1,
+          180.1
+        ],
+        "normal": [
+          195.0,
+          199.9,
+          210.1
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 641.4,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 284.5,
+      "finishS": [
+        270.2,
+        284.5,
+        269.9,
+        216.3,
+        195.0,
+        224.7,
+        226.1,
+        199.9,
+        218.1,
+        211.5,
+        210.1,
+        180.1
+      ],
+      "finished": 12,
+      "firstFinishS": 180.1,
+      "firstSeatFinishS": 269.9,
+      "laps": 2,
+      "lengthM": 2405.4,
+      "longestStallS": 25.7,
+      "raceM": 4810.9,
+      "respawns": {
+        "OutOfBounds": 65,
+        "Recover": 14,
+        "WheelLoss": 7
+      },
+      "seats": [],
+      "seed": 19,
+      "stalls": [
+        {
+          "car": 1,
+          "forS": 11.4,
+          "fromS": 29.9,
+          "lap": 1,
+          "lapM": 326.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 192.6,
+          "y": 24.4,
+          "z": 96.8
+        },
+        {
+          "car": 6,
+          "forS": 8.8,
+          "fromS": 41.0,
+          "lap": 1,
+          "lapM": 667.4,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 295.5,
+          "y": 14.9,
+          "z": -289.3
+        },
+        {
+          "car": 8,
+          "forS": 8.3,
+          "fromS": 90.7,
+          "lap": 1,
+          "lapM": 1940.2,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -363.7,
+          "y": 44.2,
+          "z": 198.0
+        },
+        {
+          "car": 5,
+          "forS": 15.9,
+          "fromS": 201.5,
+          "lap": 2,
+          "lapM": 2181.4,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -130.7,
+          "y": 32.2,
+          "z": 149.5
+        },
+        {
+          "car": 0,
+          "forS": 17.0,
+          "fromS": 221.2,
+          "lap": 2,
+          "lapM": 2175.4,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -136.7,
+          "y": 32.9,
+          "z": 159.4
+        },
+        {
+          "car": 2,
+          "forS": 17.1,
+          "fromS": 223.6,
+          "lap": 2,
+          "lapM": 2174.4,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -137.7,
+          "y": 34.2,
+          "z": 159.2
+        },
+        {
+          "car": 1,
+          "forS": 16.9,
+          "fromS": 236.9,
+          "lap": 2,
+          "lapM": 2174.1,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -138.1,
+          "y": 32.0,
+          "z": 162.8
+        },
+        {
+          "car": 2,
+          "forS": 22.9,
+          "fromS": 240.7,
+          "lap": 2,
+          "lapM": 2212.6,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -190.7,
+          "y": 36.1,
+          "z": 159.0
+        },
+        {
+          "car": 0,
+          "forS": 25.7,
+          "fromS": 238.2,
+          "lap": 2,
+          "lapM": 2212.6,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -191.1,
+          "y": 36.1,
+          "z": 159.0
+        },
+        {
+          "car": 1,
+          "forS": 23.8,
+          "fromS": 253.8,
+          "lap": 2,
+          "lapM": 2212.6,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -190.7,
+          "y": 36.1,
+          "z": 159.0
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 93.5,
+      "botFinishS": {
+        "easy": [
+          192.1,
+          193.5,
+          197.6
+        ],
+        "hard": [
+          162.3,
+          144.8,
+          163.8
+        ],
+        "normal": [
+          161.0,
+          192.5,
+          173.2
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 573.3,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 238.3,
+      "finishS": [
+        221.2,
+        238.3,
+        222.5,
+        192.1,
+        161.0,
+        162.3,
+        193.5,
+        192.5,
+        144.8,
+        197.6,
+        173.2,
+        163.8
+      ],
+      "finished": 12,
+      "firstFinishS": 144.8,
+      "firstSeatFinishS": 221.2,
+      "laps": 2,
+      "lengthM": 2150.0,
+      "longestStallS": 22.2,
+      "raceM": 4299.9,
+      "respawns": {
+        "OutOfBounds": 31,
+        "Recover": 12,
+        "WheelLoss": 4
+      },
+      "seats": [],
+      "seed": 20,
+      "stalls": [
+        {
+          "car": 11,
+          "forS": 9.9,
+          "fromS": 24.7,
+          "lap": 1,
+          "lapM": 579.9,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 167.4,
+          "y": 41.5,
+          "z": -30.1
+        },
+        {
+          "car": 10,
+          "forS": 12.2,
+          "fromS": 29.5,
+          "lap": 1,
+          "lapM": 715.8,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 303.3,
+          "y": 53.0,
+          "z": -87.5
+        },
+        {
+          "car": 7,
+          "forS": 18.3,
+          "fromS": 41.7,
+          "lap": 1,
+          "lapM": 1010.6,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 476.1,
+          "y": 52.6,
+          "z": 36.9
+        },
+        {
+          "car": 1,
+          "forS": 9.0,
+          "fromS": 75.6,
+          "lap": 1,
+          "lapM": 1396.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 90.3,
+          "y": 33.4,
+          "z": 85.8
+        },
+        {
+          "car": 9,
+          "forS": 10.7,
+          "fromS": 75.3,
+          "lap": 1,
+          "lapM": 1396.2,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 90.6,
+          "y": 33.3,
+          "z": 83.4
+        },
+        {
+          "car": 6,
+          "forS": 17.4,
+          "fromS": 74.7,
+          "lap": 1,
+          "lapM": 1882.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -396.1,
+          "y": 16.0,
+          "z": 43.3
+        },
+        {
+          "car": 3,
+          "forS": 14.3,
+          "fromS": 78.9,
+          "lap": 1,
+          "lapM": 1884.1,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -397.3,
+          "y": 18.5,
+          "z": 44.3
+        },
+        {
+          "car": 0,
+          "forS": 13.2,
+          "fromS": 95.6,
+          "lap": 1,
+          "lapM": 1885.6,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -398.8,
+          "y": 19.2,
+          "z": 39.9
+        },
+        {
+          "car": 1,
+          "forS": 22.2,
+          "fromS": 105.4,
+          "lap": 1,
+          "lapM": 1881.9,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -395.1,
+          "y": 19.9,
+          "z": 37.2
+        },
+        {
+          "car": 0,
+          "forS": 18.0,
+          "fromS": 195.5,
+          "lap": 2,
+          "lapM": 1881.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -394.6,
+          "y": 19.9,
+          "z": 44.3
+        },
+        {
+          "car": 2,
+          "forS": 20.0,
+          "fromS": 194.7,
+          "lap": 2,
+          "lapM": 1884.0,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -397.4,
+          "y": 19.2,
+          "z": 40.3
+        },
+        {
+          "car": 1,
+          "forS": 19.5,
+          "fromS": 211.0,
+          "lap": 2,
+          "lapM": 1879.8,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -393.2,
+          "y": 20.0,
+          "z": 40.0
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 47.1,
+      "botFinishS": {
+        "easy": [
+          203.2,
+          206.2,
+          185.0
+        ],
+        "hard": [
+          183.8,
+          174.4,
+          200.9
+        ],
+        "normal": [
+          196.4,
+          176.5,
+          200.0
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 599.8,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 221.4,
+      "finishS": [
+        218.6,
+        221.4,
+        210.4,
+        203.2,
+        196.4,
+        183.8,
+        206.2,
+        176.5,
+        174.4,
+        185.0,
+        200.0,
+        200.9
+      ],
+      "finished": 12,
+      "firstFinishS": 174.4,
+      "firstSeatFinishS": 210.4,
+      "laps": 2,
+      "lengthM": 2249.6,
+      "longestStallS": 14.0,
+      "raceM": 4499.1,
+      "respawns": {
+        "OutOfBounds": 15,
+        "Recover": 7,
+        "WheelLoss": 7
+      },
+      "seats": [],
+      "seed": 21,
+      "stalls": [
+        {
+          "car": 11,
+          "forS": 10.5,
+          "fromS": 15.3,
+          "lap": 1,
+          "lapM": 301.7,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 256.6,
+          "y": 48.8,
+          "z": 180.8
+        },
+        {
+          "car": 0,
+          "forS": 13.7,
+          "fromS": 35.5,
+          "lap": 1,
+          "lapM": 632.8,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -17.5,
+          "y": 32.2,
+          "z": 48.0
+        },
+        {
+          "car": 1,
+          "forS": 14.0,
+          "fromS": 35.5,
+          "lap": 1,
+          "lapM": 635.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -20.7,
+          "y": 32.1,
+          "z": 47.2
+        },
+        {
+          "car": 10,
+          "forS": 9.3,
+          "fromS": 42.5,
+          "lap": 1,
+          "lapM": 860.3,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -149.8,
+          "y": 20.3,
+          "z": -137.5
+        },
+        {
+          "car": 6,
+          "forS": 10.3,
+          "fromS": 53.3,
+          "lap": 1,
+          "lapM": 1279.1,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 8.4,
+          "y": 13.9,
+          "z": -284.3
+        },
+        {
+          "car": 4,
+          "forS": 11.8,
+          "fromS": 53.3,
+          "lap": 1,
+          "lapM": 1057.0,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -192.5,
+          "y": 8.1,
+          "z": -233.5
+        },
+        {
+          "car": 4,
+          "forS": 8.5,
+          "fromS": 175.8,
+          "lap": 2,
+          "lapM": 1906.3,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -181.4,
+          "y": 34.6,
+          "z": 231.7
+        },
+        {
+          "car": 10,
+          "forS": 9.3,
+          "fromS": 175.3,
+          "lap": 2,
+          "lapM": 1908.9,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -184.8,
+          "y": 36.4,
+          "z": 236.7
+        },
+        {
+          "car": 11,
+          "forS": 9.3,
+          "fromS": 178.9,
+          "lap": 2,
+          "lapM": 1905.3,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -183.5,
+          "y": 36.5,
+          "z": 231.8
+        },
+        {
+          "car": 6,
+          "forS": 10.0,
+          "fromS": 183.8,
+          "lap": 2,
+          "lapM": 1907.7,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -182.5,
+          "y": 34.8,
+          "z": 233.9
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 65.1,
+      "botFinishS": {
+        "easy": [
+          222.4,
+          229.9,
+          246.1
+        ],
+        "hard": [
+          190.9,
+          198.9,
+          197.5
+        ],
+        "normal": [
+          235.1,
+          206.9,
+          209.4
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 617.0,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 256.0,
+      "finishS": [
+        256.0,
+        238.7,
+        245.4,
+        222.4,
+        235.1,
+        190.9,
+        229.9,
+        206.9,
+        198.9,
+        246.1,
+        209.4,
+        197.5
+      ],
+      "finished": 12,
+      "firstFinishS": 190.9,
+      "firstSeatFinishS": 238.7,
+      "laps": 2,
+      "lengthM": 2309.6,
+      "longestStallS": 17.2,
+      "raceM": 4619.2,
+      "respawns": {
+        "OutOfBounds": 7,
+        "Recover": 7,
+        "WheelLoss": 13
+      },
+      "seats": [],
+      "seed": 22,
+      "stalls": [
+        {
+          "car": 9,
+          "forS": 8.2,
+          "fromS": 17.8,
+          "lap": 1,
+          "lapM": 254.5,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 315.2,
+          "y": 58.6,
+          "z": -37.0
+        },
+        {
+          "car": 2,
+          "forS": 9.9,
+          "fromS": 29.5,
+          "lap": 1,
+          "lapM": 479.8,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 118.3,
+          "y": 51.6,
+          "z": 88.9
+        },
+        {
+          "car": 4,
+          "forS": 9.8,
+          "fromS": 36.4,
+          "lap": 1,
+          "lapM": 530.4,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 72.9,
+          "y": 56.3,
+          "z": 65.5
+        },
+        {
+          "car": 0,
+          "forS": 8.7,
+          "fromS": 48.0,
+          "lap": 1,
+          "lapM": 760.0,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -27.5,
+          "y": 40.4,
+          "z": 260.8
+        },
+        {
+          "car": 9,
+          "forS": 17.2,
+          "fromS": 58.2,
+          "lap": 1,
+          "lapM": 851.2,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -101.1,
+          "y": 31.9,
+          "z": 309.3
+        },
+        {
+          "car": 6,
+          "forS": 9.0,
+          "fromS": 214.0,
+          "lap": 2,
+          "lapM": 2096.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 79.4,
+          "y": 35.4,
+          "z": -196.9
+        },
+        {
+          "car": 4,
+          "forS": 9.5,
+          "fromS": 220.2,
+          "lap": 2,
+          "lapM": 2120.0,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 102.4,
+          "y": 38.0,
+          "z": -179.6
+        },
+        {
+          "car": 9,
+          "forS": 8.9,
+          "fromS": 231.4,
+          "lap": 2,
+          "lapM": 2126.6,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 109.0,
+          "y": 39.8,
+          "z": -164.8
+        },
+        {
+          "car": 0,
+          "forS": 8.6,
+          "fromS": 239.5,
+          "lap": 2,
+          "lapM": 2093.1,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 75.5,
+          "y": 37.5,
+          "z": -163.3
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 62.5,
+      "botFinishS": {
+        "easy": [
+          164.2,
+          182.5,
+          176.4
+        ],
+        "hard": [
+          170.0,
+          164.1,
+          137.2
+        ],
+        "normal": [
+          199.7,
+          147.8,
+          151.2
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 576.7,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 199.7,
+      "finishS": [
+        196.0,
+        191.5,
+        194.3,
+        164.2,
+        199.7,
+        170.0,
+        182.5,
+        147.8,
+        164.1,
+        176.4,
+        151.2,
+        137.2
+      ],
+      "finished": 12,
+      "firstFinishS": 137.2,
+      "firstSeatFinishS": 191.5,
+      "laps": 2,
+      "lengthM": 2162.6,
+      "longestStallS": 23.1,
+      "raceM": 4325.3,
+      "respawns": {
+        "OutOfBounds": 5,
+        "Recover": 12,
+        "WheelLoss": 10
+      },
+      "seats": [],
+      "seed": 23,
+      "stalls": [
+        {
+          "car": 6,
+          "forS": 8.4,
+          "fromS": 36.5,
+          "lap": 1,
+          "lapM": 797.2,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 415.9,
+          "y": -1.1,
+          "z": 136.6
+        },
+        {
+          "car": 6,
+          "forS": 10.2,
+          "fromS": 69.0,
+          "lap": 1,
+          "lapM": 1513.4,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -106.9,
+          "y": 19.9,
+          "z": -100.1
+        },
+        {
+          "car": 4,
+          "forS": 11.3,
+          "fromS": 84.8,
+          "lap": 1,
+          "lapM": 2088.0,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -363.8,
+          "y": 28.8,
+          "z": 8.7
+        },
+        {
+          "car": 2,
+          "forS": 16.4,
+          "fromS": 161.6,
+          "lap": 2,
+          "lapM": 1826.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -354.0,
+          "y": 34.2,
+          "z": -213.9
+        },
+        {
+          "car": 4,
+          "forS": 23.1,
+          "fromS": 169.1,
+          "lap": 2,
+          "lapM": 1962.3,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -411.0,
+          "y": 32.6,
+          "z": -111.7
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 81.7,
+      "botFinishS": {
+        "easy": [
+          214.2,
+          200.6,
+          209.2
+        ],
+        "hard": [
+          164.8,
+          223.3,
+          194.8
+        ],
+        "normal": [
+          191.9,
+          175.5,
+          220.9
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 630.6,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 246.4,
+      "finishS": [
+        246.4,
+        232.1,
+        237.9,
+        214.2,
+        191.9,
+        164.8,
+        200.6,
+        175.5,
+        223.3,
+        209.2,
+        220.9,
+        194.8
+      ],
+      "finished": 12,
+      "firstFinishS": 164.8,
+      "firstSeatFinishS": 232.1,
+      "laps": 2,
+      "lengthM": 2365.0,
+      "longestStallS": 17.2,
+      "raceM": 4730.0,
+      "respawns": {
+        "OutOfBounds": 17,
+        "Recover": 15,
+        "WheelLoss": 7
+      },
+      "seats": [],
+      "seed": 24,
+      "stalls": [
+        {
+          "car": 1,
+          "forS": 12.8,
+          "fromS": 12.7,
+          "lap": 1,
+          "lapM": 206.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 307.1,
+          "y": 9.5,
+          "z": -227.7
+        },
+        {
+          "car": 10,
+          "forS": 12.8,
+          "fromS": 18.5,
+          "lap": 1,
+          "lapM": 208.2,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 329.0,
+          "y": 8.2,
+          "z": -233.0
+        },
+        {
+          "car": 11,
+          "forS": 15.0,
+          "fromS": 18.7,
+          "lap": 1,
+          "lapM": 352.8,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 338.4,
+          "y": 9.8,
+          "z": -88.3
+        },
+        {
+          "car": 6,
+          "forS": 12.4,
+          "fromS": 24.6,
+          "lap": 1,
+          "lapM": 544.4,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 349.1,
+          "y": 26.2,
+          "z": 98.1
+        },
+        {
+          "car": 4,
+          "forS": 11.7,
+          "fromS": 25.6,
+          "lap": 1,
+          "lapM": 544.6,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 335.1,
+          "y": 19.3,
+          "z": 92.6
+        },
+        {
+          "car": 0,
+          "forS": 11.6,
+          "fromS": 33.4,
+          "lap": 1,
+          "lapM": 539.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 359.7,
+          "y": 16.2,
+          "z": 16.7
+        },
+        {
+          "car": 8,
+          "forS": 16.3,
+          "fromS": 98.6,
+          "lap": 1,
+          "lapM": 2023.5,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -189.9,
+          "y": 48.9,
+          "z": -307.9
+        },
+        {
+          "car": 2,
+          "forS": 8.9,
+          "fromS": 180.7,
+          "lap": 2,
+          "lapM": 1438.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -357.9,
+          "y": 62.5,
+          "z": 183.2
+        },
+        {
+          "car": 2,
+          "forS": 8.2,
+          "fromS": 190.0,
+          "lap": 2,
+          "lapM": 1449.6,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -357.7,
+          "y": 62.5,
+          "z": 171.8
+        },
+        {
+          "car": 10,
+          "forS": 13.8,
+          "fromS": 195.0,
+          "lap": 2,
+          "lapM": 2028.5,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -184.8,
+          "y": 47.2,
+          "z": -318.9
+        },
+        {
+          "car": 8,
+          "forS": 17.2,
+          "fromS": 195.1,
+          "lap": 2,
+          "lapM": 2035.6,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -177.7,
+          "y": 45.7,
+          "z": -322.0
+        },
+        {
+          "car": 0,
+          "forS": 16.5,
+          "fromS": 215.0,
+          "lap": 2,
+          "lapM": 2028.1,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -185.2,
+          "y": 47.1,
+          "z": -308.9
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 48.7,
+      "botFinishS": {
+        "easy": [
+          206.7,
+          196.7,
+          191.0
+        ],
+        "hard": [
+          178.0,
+          188.8,
+          178.7
+        ],
+        "normal": [
+          201.4,
+          178.2,
+          188.3
+        ]
+      },
+      "class": "standard",
+      "deadlineS": 627.8,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 226.7,
+      "finishS": [
+        226.7,
+        215.4,
+        207.9,
+        206.7,
+        201.4,
+        178.0,
+        196.7,
+        178.2,
+        188.8,
+        191.0,
+        188.3,
+        178.7
+      ],
+      "finished": 12,
+      "firstFinishS": 178.0,
+      "firstSeatFinishS": 207.9,
+      "laps": 3,
+      "lengthM": 1564.3,
+      "longestStallS": 18.4,
+      "raceM": 4692.8,
+      "respawns": {
+        "OutOfBounds": 9,
+        "Recover": 13,
+        "WheelLoss": 8
+      },
+      "seats": [],
+      "seed": 25,
+      "stalls": [
+        {
+          "car": 10,
+          "forS": 11.9,
+          "fromS": 12.5,
+          "lap": 1,
+          "lapM": 181.8,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 281.8,
+          "y": 10.6,
+          "z": -113.4
+        },
+        {
+          "car": 0,
+          "forS": 18.4,
+          "fromS": 21.1,
+          "lap": 1,
+          "lapM": 257.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 229.6,
+          "y": 13.6,
+          "z": -58.6
+        },
+        {
+          "car": 3,
+          "forS": 10.4,
+          "fromS": 40.2,
+          "lap": 1,
+          "lapM": 653.6,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -77.6,
+          "y": 30.1,
+          "z": 168.9
+        },
+        {
+          "car": 4,
+          "forS": 16.5,
+          "fromS": 86.4,
+          "lap": 2,
+          "lapM": 244.6,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 240.0,
+          "y": 13.1,
+          "z": -73.8
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 55.7,
+      "botFinishS": {
+        "easy": [
+          233.7,
+          237.1,
+          230.7
+        ],
+        "hard": [
+          192.2,
+          205.2,
+          188.7
+        ],
+        "normal": [
+          199.7,
+          204.1,
+          210.7
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 662.2,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 244.4,
+      "finishS": [
+        244.2,
+        244.4,
+        241.7,
+        233.7,
+        199.7,
+        192.2,
+        237.1,
+        204.1,
+        205.2,
+        230.7,
+        210.7,
+        188.7
+      ],
+      "finished": 12,
+      "firstFinishS": 188.7,
+      "firstSeatFinishS": 241.7,
+      "laps": 2,
+      "lengthM": 2483.5,
+      "longestStallS": 20.1,
+      "raceM": 4967.0,
+      "respawns": {
+        "OutOfBounds": 15,
+        "Recover": 10,
+        "WheelLoss": 8
+      },
+      "seats": [],
+      "seed": 26,
+      "stalls": [
+        {
+          "car": 2,
+          "forS": 10.4,
+          "fromS": 5.7,
+          "lap": 1,
+          "lapM": 77.1,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -274.9,
+          "y": 20.2,
+          "z": 159.4
+        },
+        {
+          "car": 5,
+          "forS": 11.2,
+          "fromS": 5.7,
+          "lap": 1,
+          "lapM": 80.0,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -272.0,
+          "y": 20.9,
+          "z": 159.5
+        },
+        {
+          "car": 0,
+          "forS": 9.3,
+          "fromS": 21.9,
+          "lap": 1,
+          "lapM": 300.8,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -86.1,
+          "y": 35.2,
+          "z": 71.6
+        },
+        {
+          "car": 8,
+          "forS": 16.0,
+          "fromS": 17.2,
+          "lap": 1,
+          "lapM": 298.9,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -89.3,
+          "y": 37.3,
+          "z": 70.5
+        },
+        {
+          "car": 10,
+          "forS": 19.3,
+          "fromS": 20.7,
+          "lap": 1,
+          "lapM": 329.2,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -62.8,
+          "y": 32.2,
+          "z": 55.3
+        },
+        {
+          "car": 1,
+          "forS": 8.8,
+          "fromS": 35.3,
+          "lap": 1,
+          "lapM": 301.1,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -87.2,
+          "y": 35.1,
+          "z": 69.7
+        },
+        {
+          "car": 7,
+          "forS": 11.1,
+          "fromS": 42.6,
+          "lap": 1,
+          "lapM": 992.4,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 483.3,
+          "y": 52.2,
+          "z": -140.0
+        },
+        {
+          "car": 3,
+          "forS": 9.6,
+          "fromS": 74.3,
+          "lap": 1,
+          "lapM": 1197.8,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 453.5,
+          "y": 45.0,
+          "z": 23.5
+        },
+        {
+          "car": 6,
+          "forS": 13.9,
+          "fromS": 90.2,
+          "lap": 1,
+          "lapM": 1996.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": -257.3,
+          "y": 23.0,
+          "z": 218.1
+        },
+        {
+          "car": 6,
+          "forS": 11.5,
+          "fromS": 151.7,
+          "lap": 2,
+          "lapM": 515.2,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 57.7,
+          "y": 39.6,
+          "z": -95.0
+        },
+        {
+          "car": 9,
+          "forS": 20.1,
+          "fromS": 167.1,
+          "lap": 2,
+          "lapM": 1537.4,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 182.8,
+          "y": 38.0,
+          "z": 184.8
+        },
+        {
+          "car": 2,
+          "forS": 12.3,
+          "fromS": 188.0,
+          "lap": 2,
+          "lapM": 1561.2,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 162.4,
+          "y": 38.7,
+          "z": 154.9
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 42.8,
+      "botFinishS": {
+        "easy": [
+          193.6,
+          199.6,
+          202.4
+        ],
+        "hard": [
+          207.1,
+          198.2,
+          182.8
+        ],
+        "normal": [
+          188.7,
+          219.1,
+          185.2
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 602.4,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 225.5,
+      "finishS": [
+        208.1,
+        225.5,
+        219.1,
+        193.6,
+        188.7,
+        207.1,
+        199.6,
+        219.1,
+        198.2,
+        202.4,
+        185.2,
+        182.8
+      ],
+      "finished": 12,
+      "firstFinishS": 182.8,
+      "firstSeatFinishS": 208.1,
+      "laps": 2,
+      "lengthM": 2259.1,
+      "longestStallS": 18.5,
+      "raceM": 4518.2,
+      "respawns": {
+        "OutOfBounds": 12,
+        "Recover": 8,
+        "WheelLoss": 4
+      },
+      "seats": [],
+      "seed": 27,
+      "stalls": [
+        {
+          "car": 9,
+          "forS": 8.4,
+          "fromS": 11.0,
+          "lap": 1,
+          "lapM": 202.1,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 304.5,
+          "y": 8.7,
+          "z": -24.5
+        },
+        {
+          "car": 6,
+          "forS": 10.2,
+          "fromS": 13.0,
+          "lap": 1,
+          "lapM": 119.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 223.4,
+          "y": 11.7,
+          "z": 20.2
+        },
+        {
+          "car": 8,
+          "forS": 12.1,
+          "fromS": 15.9,
+          "lap": 1,
+          "lapM": 241.6,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 310.6,
+          "y": 7.7,
+          "z": -51.2
+        },
+        {
+          "car": 9,
+          "forS": 8.6,
+          "fromS": 28.0,
+          "lap": 1,
+          "lapM": 337.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 269.3,
+          "y": 17.0,
+          "z": -133.5
+        },
+        {
+          "car": 11,
+          "forS": 8.3,
+          "fromS": 29.0,
+          "lap": 1,
+          "lapM": 555.0,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 169.5,
+          "y": 5.1,
+          "z": -329.3
+        },
+        {
+          "car": 1,
+          "forS": 18.5,
+          "fromS": 26.9,
+          "lap": 1,
+          "lapM": 332.3,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 274.1,
+          "y": 18.8,
+          "z": -130.0
+        },
+        {
+          "car": 8,
+          "forS": 13.5,
+          "fromS": 105.3,
+          "lap": 1,
+          "lapM": 2256.4,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 170.8,
+          "y": 18.4,
+          "z": 120.0
+        },
+        {
+          "car": 7,
+          "forS": 8.0,
+          "fromS": 134.9,
+          "lap": 2,
+          "lapM": 705.3,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 10.2,
+          "y": 18.9,
+          "z": -313.0
+        },
+        {
+          "car": 7,
+          "forS": 9.0,
+          "fromS": 167.5,
+          "lap": 2,
+          "lapM": 1425.1,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -140.8,
+          "y": 38.5,
+          "z": 334.9
+        },
+        {
+          "car": 7,
+          "forS": 8.6,
+          "fromS": 184.3,
+          "lap": 2,
+          "lapM": 1511.5,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -230.3,
+          "y": 42.9,
+          "z": 343.4
+        },
+        {
+          "car": 5,
+          "forS": 12.5,
+          "fromS": 185.7,
+          "lap": 2,
+          "lapM": 2011.2,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": -74.3,
+          "y": 29.6,
+          "z": 81.9
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 56.3,
+      "botFinishS": {
+        "easy": [
+          213.0,
+          200.6,
+          172.9
+        ],
+        "hard": [
+          162.5,
+          182.9,
+          181.6
+        ],
+        "normal": [
+          212.9,
+          169.3,
+          174.3
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 596.8,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 218.9,
+      "finishS": [
+        197.7,
+        209.8,
+        218.9,
+        213.0,
+        212.9,
+        162.5,
+        200.6,
+        169.3,
+        182.9,
+        172.9,
+        174.3,
+        181.6
+      ],
+      "finished": 12,
+      "firstFinishS": 162.5,
+      "firstSeatFinishS": 197.7,
+      "laps": 2,
+      "lengthM": 2228.2,
+      "longestStallS": 14.4,
+      "raceM": 4456.5,
+      "respawns": {
+        "OutOfBounds": 1,
+        "Recover": 14,
+        "WheelLoss": 18
+      },
+      "seats": [],
+      "seed": 28,
+      "stalls": [
+        {
+          "car": 3,
+          "forS": 9.8,
+          "fromS": 21.8,
+          "lap": 1,
+          "lapM": 410.0,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 344.9,
+          "y": 45.1,
+          "z": -7.4
+        },
+        {
+          "car": 8,
+          "forS": 8.9,
+          "fromS": 25.1,
+          "lap": 1,
+          "lapM": 368.7,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 342.7,
+          "y": 45.7,
+          "z": -48.6
+        },
+        {
+          "car": 4,
+          "forS": 10.4,
+          "fromS": 26.6,
+          "lap": 1,
+          "lapM": 423.8,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 344.6,
+          "y": 44.6,
+          "z": 6.5
+        },
+        {
+          "car": 1,
+          "forS": 9.0,
+          "fromS": 29.8,
+          "lap": 1,
+          "lapM": 414.5,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 357.8,
+          "y": 45.1,
+          "z": -4.2
+        },
+        {
+          "car": 2,
+          "forS": 8.1,
+          "fromS": 62.4,
+          "lap": 1,
+          "lapM": 956.7,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 9.7,
+          "y": 30.4,
+          "z": 283.8
+        },
+        {
+          "car": 1,
+          "forS": 13.1,
+          "fromS": 60.6,
+          "lap": 1,
+          "lapM": 918.7,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": 65.7,
+          "y": 32.5,
+          "z": 267.6
+        },
+        {
+          "car": 11,
+          "forS": 10.9,
+          "fromS": 107.1,
+          "lap": 2,
+          "lapM": 456.2,
+          "open": false,
+          "role": "hard bot (1000)",
+          "x": 359.9,
+          "y": 46.3,
+          "z": 27.9
+        },
+        {
+          "car": 4,
+          "forS": 11.8,
+          "fromS": 119.4,
+          "lap": 2,
+          "lapM": 429.1,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 334.4,
+          "y": 42.3,
+          "z": 3.1
+        },
+        {
+          "car": 6,
+          "forS": 9.8,
+          "fromS": 124.8,
+          "lap": 2,
+          "lapM": 431.6,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 357.4,
+          "y": 46.4,
+          "z": 3.4
+        },
+        {
+          "car": 3,
+          "forS": 8.3,
+          "fromS": 149.2,
+          "lap": 2,
+          "lapM": 972.9,
+          "open": false,
+          "role": "easy bot (800)",
+          "x": 52.8,
+          "y": 33.0,
+          "z": 205.8
+        },
+        {
+          "car": 4,
+          "forS": 14.4,
+          "fromS": 157.2,
+          "lap": 2,
+          "lapM": 967.1,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -21.0,
+          "y": 27.8,
+          "z": 329.3
+        },
+        {
+          "car": 2,
+          "forS": 8.0,
+          "fromS": 197.0,
+          "lap": 2,
+          "lapM": 1814.7,
+          "open": false,
+          "role": "seat on autopilot (700)",
+          "x": -237.8,
+          "y": 11.2,
+          "z": -294.7
+        }
+      ],
+      "windowOpensS": null
+    },
+    {
+      "afterFirstFinishS": 47.8,
+      "botFinishS": {
+        "easy": [
+          190.4,
+          178.8,
+          186.9
+        ],
+        "hard": [
+          164.5,
+          166.0,
+          190.4
+        ],
+        "normal": [
+          176.0,
+          194.6,
+          191.5
+        ]
+      },
+      "class": "epic",
+      "deadlineS": 614.7,
+      "dnf": [],
+      "end": "all finished",
+      "endS": 212.3,
+      "finishS": [
+        207.3,
+        212.3,
+        209.5,
+        190.4,
+        176.0,
+        164.5,
+        178.8,
+        194.6,
+        166.0,
+        186.9,
+        191.5,
+        190.4
+      ],
+      "finished": 12,
+      "firstFinishS": 164.5,
+      "firstSeatFinishS": 207.3,
+      "laps": 2,
+      "lengthM": 2305.4,
+      "longestStallS": 11.5,
+      "raceM": 4610.7,
+      "respawns": {
+        "OutOfBounds": 8,
+        "Recover": 9,
+        "WheelLoss": 15
+      },
+      "seats": [],
+      "seed": 29,
+      "stalls": [
+        {
+          "car": 7,
+          "forS": 8.7,
+          "fromS": 41.6,
+          "lap": 1,
+          "lapM": 832.6,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": 446.1,
+          "y": 36.1,
+          "z": -129.2
+        },
+        {
+          "car": 7,
+          "forS": 11.5,
+          "fromS": 106.0,
+          "lap": 1,
+          "lapM": 2275.3,
+          "open": false,
+          "role": "normal bot (900)",
+          "x": -336.0,
+          "y": 12.0,
+          "z": 12.3
+        }
+      ],
+      "windowOpensS": null
+    }
+  ]
+}

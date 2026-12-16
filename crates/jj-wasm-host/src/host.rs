@@ -132,6 +132,10 @@ struct SeatInput {
     /// The autopilot took the car because the source went quiet (dropout), idle, or its menu opened; fresh deliberate
     /// input takes it back.
     dropped: bool,
+    /// The car was already on an autopilot the host had not put there (a fixture's, or the test surface's hands-off
+    /// racing) when the idle rule took it: that autopilot stands for its player's driving, so the seat is not counted
+    /// absent (br-654o.2.13). Never set for a seat in a real room.
+    hands_off: bool,
     /// The last time (ms) this seat gave deliberate input, and whether the idle cue has gone out since (G03).
     active_ms: u64,
     idle_cued: bool,
@@ -737,6 +741,7 @@ impl Host {
             // total means the car has finished.
             let car = self.inputs.get(&seat.id).and_then(|i| i.car);
             let race = self.sim.race();
+            let clock = race.clock(tick);
             let (position, lap) = match car.filter(|_| race.started_at.is_some()) {
                 Some(car) => {
                     let order = race.standings();
@@ -797,15 +802,18 @@ impl Host {
                 missed,
                 // br-654o.2.5: how far the next car is.
                 gap: car.and_then(|c| self.hud_gap(c.0)),
-                // br-654o.2.9: the finish window's seconds left, on every phone once a finish has opened it.
-                ends_in_s: race
-                    .window_closes_at()
-                    .filter(|_| race.over.is_none())
-                    .map(|t| {
+                // br-654o.2.9, br-654o.2.14: the round's seconds left on every phone once it is on a clock (a player's
+                // finish opened the finish window, or the hard limit is a minute off); before that, with only bots or
+                // an untouched phone's car home, that the clock waits for the first player.
+                ends_in_s: match clock {
+                    jj_sim::race::RaceClock::EndsAt(t) => Some(
                         t.saturating_sub(tick)
                             .div_ceil(u64::from(jj_sim::TICK_HZ))
-                            .min(u64::from(u16::MAX)) as u16
-                    }),
+                            .min(u64::from(u16::MAX)) as u16,
+                    ),
+                    _ => None,
+                },
+                waits_for_player: clock == jj_sim::race::RaceClock::WaitsForPlayer,
             };
             out.push(SimToMain::Outbound {
                 endpoint,
@@ -881,6 +889,7 @@ impl Host {
                 cues.push(seat);
             }
             if racing && !input.dropped && idle_for >= IDLE_MS + IDLE_CUE_MS {
+                input.hands_off = self.sim.has_autopilot(car);
                 self.sim.set_autopilot(car, true);
                 self.sim.set_bot_pace(car, idle_pace);
                 input.dropped = true;
@@ -921,6 +930,22 @@ impl Host {
                 input.dropped = false;
                 input.idle_cued = false;
                 input.active_ms = now_ms.max(1);
+            }
+        }
+        // br-654o.2.13: the sim hears whose player is away (the host's autopilot has the seat's car: idle, dropped out,
+        // a menu open, practising), so a car nobody drove for most of a round opens no finish window and scores like a
+        // bot. The test surface's autopilot is not this: a journey's hands-off car is its player's driving.
+        for input in self.inputs.values_mut() {
+            input.hands_off &= input.dropped;
+            let Some(car) = input.car else { continue };
+            let absent = input.dropped && !input.hands_off;
+            if self
+                .sim
+                .race()
+                .car(car.0)
+                .is_some_and(|c| c.absent != absent)
+            {
+                self.sim.set_absent(car, absent);
             }
         }
         for seat in cues {
@@ -1758,6 +1783,7 @@ impl Host {
                     car: None,
                     seen_actions: Vec::new(),
                     dropped: false,
+                    hands_off: false,
                     active_ms: 0,
                     idle_cued: false,
                     menu_open: false,
@@ -2141,6 +2167,8 @@ impl Host {
                                 place: place.min(u32::from(u16::MAX)) as u16,
                                 // The tick it crossed the line, which is the time the tile and the results show.
                                 time_ms: tick_ms(tick.saturating_sub(start)) as u32,
+                                // br-654o.2.13: the autopilot drove most of this one, so nothing is scored.
+                                autopilot: !self.sim.race().is_driven(car),
                             },
                         );
                     }

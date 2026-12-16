@@ -7,7 +7,7 @@ import { DERBY_HIT_SHOWN_MS, DERBY_TIP_SHORT, carDiagram, derbyHitText, healthTo
 import { LAUNCH_SHOWN_MS, LAUNCH_TEXT } from '../../../shared/src/launch';
 import { TAKEDOWN_SHOWN_MS, TAKEDOWN_TEXT } from '../../../shared/src/takedown';
 import { endCard, endCardShows, resultLine, newcomer } from './endcard';
-import { RACE_CALL_BUZZ, RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, endsInWords, gapWords, isFinalLap, lapWords, launchHow, placeCallNow, racePlan, type RaceCallTone, type RaceCallWords } from '../../../shared/src/race';
+import { CLOCK_WAITS_SHORT, CLOCK_WAITS_WORDS, RACE_CALL_BUZZ, RACE_CALL_CHECK_MS, RACE_CALL_RANK, RACE_CALL_SHOWN_MS, endsInWords, gapWords, isFinalLap, lapWords, launchHow, placeCallNow, racePlan, type RaceCallTone, type RaceCallWords } from '../../../shared/src/race';
 import { MISSED_GATE_HINT, MISSED_GATE_TEXT, missedGateDegrees } from '../../../shared/src/missed-gate';
 import { applySeatPattern, icon, paintKit, seatColor } from '../../../shared/ui';
 import { mountSound } from './sound';
@@ -519,9 +519,17 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
       const g = !h?.derby && session.roomPhase === 'Racing' ? (h?.gap ?? null) : null;
       // br-654o.2.9: once a car has finished, the line counts the round down instead (a finished car waits for results).
       const ends = !h?.derby && session.roomPhase === 'Racing' ? (h?.endsInS ?? null) : null;
-      gapEl.hidden = !g && ends === null;
+      // br-654o.2.14: bots (or an untouched phone's car) are home and no player is: the line says no clock is running,
+      // for a few seconds when that starts and whenever there is no gap to say; the gap comes back after it.
+      const racing = !!h?.lap && h.lap[0] <= h.lap[1];
+      const waits = ends === null && !h?.derby && session.roomPhase === 'Racing' && !!h?.waitsForPlayer && racing;
+      if (!waits) clockWaitsSince = null;
+      else clockWaitsSince ??= performance.now();
+      const sayWaits = waits && (!g || performance.now() - clockWaitsSince! < CLOCK_WAITS_SHOWN_MS);
+      gapEl.hidden = !g && ends === null && !sayWaits;
       gapEl.toggleAttribute('data-ending', ends !== null);
-      gapEl.textContent = ends !== null ? endsInWords(ends, !!h?.lap && h.lap[0] > h.lap[1]) : g ? gapWords(g.m, g.number, g.ahead) : '';
+      gapEl.toggleAttribute('data-waits', sayWaits);
+      gapEl.textContent = ends !== null ? endsInWords(ends, !!h?.lap && h.lap[0] > h.lap[1]) : sayWaits ? (matchMedia('(orientation: landscape) and (max-width: 800px)').matches ? CLOCK_WAITS_SHORT : CLOCK_WAITS_WORDS) : g ? gapWords(g.m, g.number, g.ahead) : '';
     }
     checkRaceToast();
     paintItem();
@@ -1071,6 +1079,10 @@ function roundBanner(app: HTMLElement, session: Session, controls: 'dual' | 'cla
  *  was seated in a running round (`session.seatedIn`, the host's word with the seat) reads "You're in" with the one
  *  thing to do, for DROP_IN_SHOWN_MS from the moment they were seated or until the first push of a stick. */
 let dropInDrove = false;
+// br-654o.2.14: when the gap line began to say that no clock is running yet (it says so for a few seconds, then the gap
+// is back).
+let clockWaitsSince: number | null = null;
+const CLOCK_WAITS_SHOWN_MS = 6_000;
 const DROP_IN_SHOWN_MS = 12_000;
 function dropInShows(session: Session): boolean {
   return session.claimedAt !== null && session.seatedIn === 'Racing' && session.seatedAt !== null && !dropInDrove && !!session.you && performance.now() - session.seatedAt < DROP_IN_SHOWN_MS;

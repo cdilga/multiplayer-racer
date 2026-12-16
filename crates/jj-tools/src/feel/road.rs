@@ -252,6 +252,96 @@ impl Comfortable {
     }
 }
 
+/// One scripted hand on one car of a sim other cars race in (`jj finish --thumbs`, br-654o.2.14): what [`drive`] does
+/// each tick for its one car, kept beside it. The first-time thumb aims along the road and lifts when the corner looks
+/// like too much; the comfortable one turns in on time and lifts for what it can see; neither brakes, and both press
+/// Recover after sitting still for 3 s, as a player does. The car's learner-assist level is the caller's to set.
+pub(crate) struct Driver {
+    hand: Hand,
+    thumb: Thumb,
+    comfortable: Comfortable,
+    at: Option<usize>,
+    lane0: Option<f32>,
+    gone: f32,
+    slow: u64,
+}
+
+impl Driver {
+    pub(crate) fn new(t: &Value, hand: Hand, seed: u64) -> Self {
+        Self {
+            hand,
+            thumb: Thumb::new(t, seed),
+            comfortable: Comfortable::new(&t["comfortable"]),
+            at: None,
+            lane0: None,
+            gone: 0.0,
+            slow: 0,
+        }
+    }
+
+    /// One tick, before `sim.step()`: reads where `car` is on `line` and sets its input. A finished car gets none.
+    pub(crate) fn step(&mut self, sim: &mut Sim, car: CarId, line: &Line, p: &VehicleProfile) {
+        let Some(st) = sim.car_state(car) else {
+            return;
+        };
+        let (x, z) = (st.position[0], st.position[2]);
+        let n = line.n();
+        let at = match self.at {
+            Some(was) => {
+                let at = line.nearest(was, x, z);
+                self.gone += ((at + n - was + n / 2) % n) as f32 - (n / 2) as f32;
+                at
+            }
+            None => (0..n)
+                .min_by(|&a, &b| {
+                    let d = |i: usize| (line.pts[i][0] - x).powi(2) + (line.pts[i][1] - z).powi(2);
+                    d(a).total_cmp(&d(b))
+                })
+                .unwrap_or(0),
+        };
+        self.at = Some(at);
+        if sim.race().is_finished(car.0) {
+            sim.set_input(car, DriveInput::default());
+            return;
+        }
+        // A player who sits stuck for 3 s presses Recover.
+        self.slow = if st.forward_speed.abs() < 1.0 {
+            self.slow + 1
+        } else {
+            0
+        };
+        if self.slow >= 3 * S {
+            sim.recover(car);
+            self.slow = 0;
+        }
+        let h = line.heading(at as isize);
+        let off = (x - line.pts[at][0]) * h.cos() - (z - line.pts[at][1]) * h.sin();
+        // The lane it started in, drifting to the middle of the road over the first few hundred metres.
+        let lane = *self.lane0.get_or_insert(off) * f32::exp(-self.gone.max(0.0) / LANE_FADE_M);
+        let (tick, v) = (sim.tick(), hspeed(&st));
+        let input = match self.hand {
+            Hand::Comfortable => {
+                let (travel, lift) =
+                    self.comfortable
+                        .decide(&self.thumb, line, p, &st, at, off, lane);
+                self.thumb.hold(tick, travel, lift)
+            }
+            Hand::Thumb(_) => {
+                let look = self.thumb.look(v).round() as isize;
+                let [mut ax, mut az] = line.pt(at as isize + look);
+                let ah = line.heading(at as isize + look);
+                ax += lane * ah.cos();
+                az -= lane * ah.sin();
+                let aim = wrap(f32::atan2(ax - x, az - z) - st.heading);
+                self.thumb
+                    .step(tick, aim, Thumb::turn_of(p, st.forward_speed))
+            }
+            Hand::Bot(_) => return,
+        };
+        sim.set_input(car, input);
+    }
+}
+
 /// From the grid in a one-car race until `stop_m` metres are driven or `max_s` seconds pass.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn drive(

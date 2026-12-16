@@ -1,0 +1,186 @@
+{
+  "stills": [
+    {
+      "name": "1-bots-home",
+      "atS": 42,
+      "phase": "Running",
+      "raceEndsInMs": null,
+      "raceWaitsForPlayer": true,
+      "tiles": [
+        "Autopilot · No clock yet",
+        "Autopilot · Finished!4th0:41.7"
+      ],
+      "phones": {
+        "Davo": {
+          "gap": "No clock until a player finishes",
+          "lap": "Lap 1/1",
+          "banner": "MISSED GATE! GO BACKTurn round, or hold Recover",
+          "card": ""
+        },
+        "Shazza": {
+          "gap": "",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Autopilot drove this one | 4th | 0:41.7 | No points this round | Push a stick to take over | Waiting for the others · watch the TV"
+        }
+      }
+    },
+    {
+      "name": "2-untouched-car-home",
+      "atS": 43,
+      "phase": "Running",
+      "raceEndsInMs": null,
+      "raceWaitsForPlayer": true,
+      "tiles": [
+        "Autopilot · No clock yet",
+        "Autopilot · Finished!4th0:41.7"
+      ],
+      "phones": {
+        "Davo": {
+          "gap": "No clock until a player finishes",
+          "lap": "Lap 1/1",
+          "banner": "MISSED GATE! GO BACKTurn round, or hold Recover",
+          "card": ""
+        },
+        "Shazza": {
+          "gap": "",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Autopilot drove this one | 4th | 0:41.7 | No points this round | Push a stick to take over | Waiting for the others · watch the TV"
+        }
+      }
+    },
+    {
+      "name": "3-player-home",
+      "atS": 59.5,
+      "phase": "Intermission",
+      "raceEndsInMs": null,
+      "raceWaitsForPlayer": false,
+      "tiles": [
+        "",
+        ""
+      ],
+      "phones": {
+        "Davo": {
+          "gap": "",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Top player! | 5th | 0:58.7 | +30 | 1st of 1 player | Most takedowns | 2 | Vote for the next track here in 8 s"
+        },
+        "Shazza": {
+          "gap": "",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Autopilot drove this one | 4th | 0:41.7 | No points this round | Push a stick to take over | Vote for the next track here in 8 s"
+        }
+      }
+    },
+    {
+      "name": "4-results",
+      "atS": 60.5,
+      "phase": "Intermission",
+      "raceEndsInMs": null,
+      "raceWaitsForPlayer": false,
+      "tiles": [
+        "",
+        ""
+      ],
+      "phones": {
+        "Davo": {
+          "gap": "",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Top player! | 5th | 0:58.7 | +30 | 1st of 1 player | Most takedowns | 2 | Vote for the next track here in 7 s"
+        },
+        "Shazza": {
+          "gap": "",
+          "lap": "Finished",
+          "banner": "",
+          "card": "Autopilot drove this one | 4th | 0:41.7 | No points this round | Push a stick to take over | Vote for the next track here in 7 s"
+        }
+      }
+    }
+  ],
+  "bots": [
+    {
+      "id": 0,
+      "skill": 1
+    },
+    {
+      "id": 1,
+      "skill": 1
+    },
+    {
+      "id": 2,
+      "skill": 1
+    }
+  ],
+  "davoPutBackAtS": [
+    10,
+    22,
+    34
+  ],
+  "results": [
+    {
+      "autopilot": false,
+      "award": {
+        "best": true,
+        "kind": "Takedowns",
+        "value": 2
+      },
+      "name": "Davo",
+      "number": 1,
+      "place": 5,
+      "points": 30,
+      "rank": 1,
+      "time_ms": 58741,
+      "total": 30
+    },
+    {
+      "autopilot": true,
+      "award": null,
+      "name": "Shazza",
+      "number": 2,
+      "place": 4,
+      "points": 0,
+      "rank": 0,
+      "time_ms": 41700,
+      "total": 0
+    }
+  ],
+  "botResults": [
+    {
+      "index": 0,
+      "number": 3,
+      "place": 2,
+      "timeMs": 31258
+    },
+    {
+      "index": 1,
+      "number": 4,
+      "place": 1,
+      "timeMs": 30858
+    },
+    {
+      "index": 2,
+      "number": 5,
+      "place": 3,
+      "timeMs": 40958
+    }
+  ],
+  "standings": [
+    {
+      "place": 1,
+      "points": 30,
+      "seat": 1,
+      "wins": 1
+    },
+    {
+      "place": 2,
+      "points": 0,
+      "seat": 2,
+      "wins": 0
+    }
+  ],
+  "build": null
+}

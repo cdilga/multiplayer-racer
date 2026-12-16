@@ -14,6 +14,10 @@
 //   &call=final|lead|up|down           racing: a race call's toast (br-654o.2), as the host sends it
 //   &vote=1                            results: the vote for the next track is open (br-654o.5: the panel over the sticks)
 //   &idle=1                            racing: the idle cue is counting down (br-654o.5: its line on an upright phone)
+//   &waits=1                           racing: bots are home and no player is, so no clock runs (br-654o.2.14)
+//   &lap=4&autopilot=1                 racing: the car has crossed the line on the autopilot (br-654o.2.13)
+//   &round=results&place=<n>&autopilot=1   the results card of a phone nobody touched; without `autopilot`, a
+//                                       driven seat's (1st of the players, +30)
 import { seatColor } from '../../../shared/ui';
 import type { Phase, Session } from './session';
 import { FINAL_LAP_WORDS, placeWords } from '../../../shared/src/race';
@@ -53,16 +57,27 @@ export function applyState(session: Session, p: URLSearchParams): void {
       session.countdownAt = performance.now();
     }
     session.hud = {
-      position: round === 'racing' ? (lead ? 1 : p.get('call') === 'down' ? 4 : 3) : null,
+      position: round === 'racing' ? (lap > 3 && p.has('place') ? Math.max(1, Number.parseInt(p.get('place')!, 10) || 4) : lead ? 1 : p.get('call') === 'down' ? 4 : 3) : null,
       lap: round === 'racing' ? [lap, 3] : round === 'countdown' ? [0, 3] : null,
       boost: Number.parseInt(p.get('boost') ?? '0', 10),
       pause: phase === 'host-paused' ? (p.get('pause') ?? 'Host') : null,
       derby: null,
       missed: p.has('missed') ? Number(p.get('missed')) & 255 : null,
-      gap: round === 'racing' ? { m: lead ? 8 : 12, number: 5, ahead: !lead } : null,
+      gap: round === 'racing' && lap <= 3 ? { m: lead ? 8 : 12, number: 5, ahead: !lead } : null,
       // br-654o.2.9: `ends=<s>` is the finish window's countdown (with `lap=4`, on a car that has finished).
       endsInS: round === 'racing' && p.has('ends') ? Math.max(0, Number(p.get('ends')) || 0) : null,
+      waitsForPlayer: round === 'racing' && p.get('waits') === '1',
     };
+    // br-654o.2.13: the finish as the host says it, and a results row, for a driven seat and for one the autopilot drove.
+    const auto = p.get('autopilot') === '1';
+    const place = Math.max(1, Number.parseInt(p.get('place') ?? '4', 10) || 4);
+    if (round === 'racing' && lap > 3) session.finish = { place, timeMs: 204_600, autopilot: auto };
+    if (round === 'results' && p.has('place')) {
+      session.results = [
+        { number: seat, name: session.name || 'You', place, time_ms: 204_600, points: auto ? 0 : 30, rank: auto ? 0 : 1, total: auto ? 12 : 42, award: auto ? null : { kind: 'BiggestAir', value: 1840, best: true }, autopilot: auto },
+        { number: seat + 1, name: 'Dusty', place: place + 1, time_ms: 212_000, points: auto ? 30 : 23, rank: auto ? 1 : 2, total: 53, award: null, autopilot: false },
+      ];
+    }
   }
   // br-654o.5: nine seconds left of the idle cue (G03), as the host sends it to a phone nobody is steering.
   if (p.get('idle') === '1') { session.idleCueMs = 9000; session.idleCueAt = performance.now(); }
