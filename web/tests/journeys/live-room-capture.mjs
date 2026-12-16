@@ -34,6 +34,7 @@
 //   JJ_BASE_URL=https://jammers-preview.dilger.dev/p/<id>/   a published preview instead of a local build
 //   JJ_LIVE_ROUNDS=race:3,race:28,race:27,derby:3            mode:session seed (a track's seed is that plus its
 //                                                            preparation id; `jj procgen --seed N --mix` names its features)
+//   JJ_LIVE_BOT_SKILL=1                                      the bots' level: 0 Easy (what the Host menu adds), 1 Normal, 2 Hard
 //   JJ_LIVE_BOTS=9 JJ_LIVE_LAPS=2 JJ_LIVE_PER=2 JJ_LIVE_MAX_S=420 JJ_LIVE_DERBY_MS=75000
 //   JJ_LIVE_SLOW=Kev:60                                      that phone's car drives itself only after the first 60 s: it runs out of time
 //   JJ_LIVE_SKIP='^(used|hit|refused|inventory)'             facts not to still this run (a regular expression on the kind)
@@ -56,6 +57,7 @@ const server = remote ? null : await serve(process.env.JJ_DIST ?? build('./', 'l
 const base = remote ?? `${server.origin}${BASE}`;
 const ROUNDS = (process.env.JJ_LIVE_ROUNDS ?? 'race:3,race:28,race:27,derby:3').split(',').map((r) => r.split(':'));
 const BOTS = Number(process.env.JJ_LIVE_BOTS ?? 9);
+const BOT_SKILL = Number(process.env.JJ_LIVE_BOT_SKILL ?? 0);
 const LAPS = Number(process.env.JJ_LIVE_LAPS ?? 2);
 const PER = Number(process.env.JJ_LIVE_PER ?? 2);
 const MAX_S = Number(process.env.JJ_LIVE_MAX_S ?? 420);
@@ -368,6 +370,17 @@ async function round(mode, seed) {
       await host.getByRole('button', { name: 'Add a bot', exact: true }).click();
       await wait(host, (n) => window.__jjRoom.view().botList?.length === n, n);
     }
+    // br-654o.2.14.1: the Host menu adds a bot on Easy. JJ_LIVE_BOT_SKILL=1 (Normal) or 2 (Hard) presses each bot's
+    // level button until it says that level, as a host would.
+    for (let i = 0; i < BOTS && BOT_SKILL > 0; i++) {
+      for (let guard = 0; guard < 3; guard++) {
+        const bot = await host.evaluate((i) => window.__jjRoom.view().botList[i], i);
+        if (bot.skill === BOT_SKILL) break;
+        await host.locator(`[data-bots] [data-act=bot-skill][data-id="${bot.id}"]`).click();
+        await wait(host, ([i, was]) => window.__jjRoom.view().botList[i].skill !== was, [i, bot.skill]);
+      }
+    }
+    await host.screenshot({ path: join(out, `${tag}-bots-page.jpg`), type: 'jpeg', quality: 80 }).catch(() => {});
     await host.getByRole('button', { name: 'Back', exact: true }).click();
     await host.getByRole('button', { name: 'Close', exact: true }).click();
   }

@@ -5460,6 +5460,16 @@ fn bots_are_addressed_by_id_and_laps_start_on_auto() {
 
     ui(&mut h, UiCommand::SetBots { n: 4 });
     assert_eq!(ids(&h), [0, 1, 2, 3]);
+    // br-654o.2.14.1: a bot added from the Host menu starts on Easy, the level a first evening can race.
+    assert!(
+        room(&h)["botList"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|b| b["skill"] == 0),
+        "new bots start on Easy: {}",
+        room(&h)["botList"]
+    );
     ui(&mut h, UiCommand::SetBotSkill { id: 2, skill: 2 });
     // The host presses Remove on bot 1 twice (the second on a row still drawn from the last room view).
     ui(&mut h, UiCommand::RemoveBot { id: 1 });
@@ -5468,6 +5478,11 @@ fn bots_are_addressed_by_id_and_laps_start_on_auto() {
     assert_eq!(room(&h)["botList"][1]["skill"], 2, "bot 2 kept its skill");
     ui(&mut h, UiCommand::SetBots { n: 4 });
     assert_eq!(ids(&h), [0, 2, 3, 4], "a new bot, a new id");
+    assert_eq!(
+        room(&h)["botList"][3]["skill"],
+        0,
+        "and it starts on Easy whatever the others are on"
+    );
     ui(&mut h, UiCommand::SetBotAssist { id: 4, level: 1 });
     assert_eq!(room(&h)["botList"][3]["assist"], 1);
 }

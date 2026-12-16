@@ -189,6 +189,15 @@ pub enum Setup {
         car: u32,
         on: bool,
     },
+    /// A bot's skill level (br-654o.2.14.1; 0 easy, 1 normal, 2 hard): its pace, its caution in the bends and whether it
+    /// spends its boost, from the sim's own `assist.json` `botSkills`. `turn` (per mille, -1000..=1000) is the bot's
+    /// place in its level's spread: the slowest of the level, the level itself (0) or its quickest. Appended: variant
+    /// indices stay stable.
+    BotSkill {
+        car: u32,
+        level: u8,
+        turn: i16,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

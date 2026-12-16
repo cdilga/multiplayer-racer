@@ -52,6 +52,12 @@ test('the host adds bots and L-plates from the menu; one player and the bots rac
     await host.getByRole('button', { name: 'Add a bot', exact: true }).click();
     await wait(host, (n) => window.__jjRoom.view().botList?.length === n, n);
   }
+  // br-654o.2.14.1: a bot added from the Host menu starts on Easy, and the page says so and what each row's level does.
+  assert.deepEqual((await view(host)).botList.map((b) => b.skill), [0, 0, 0, 0], 'new bots start on Easy');
+  assert.match(await host.locator('[data-bots-levels]').innerText(), /A new bot starts on Easy/);
+  await host.waitForFunction(() => document.querySelectorAll('[data-bots] li').length === 4);
+  assert.deepEqual(await host.locator('[data-bots] [data-act=bot-skill]').allInnerTexts().then((t) => t.map((x) => x.trim().toLowerCase())), ['easy', 'easy', 'easy', 'easy']);
+  assert.match(await host.locator('[data-bots] li').first().locator('[data-bot-says]').innerText(), /never boosts/);
   const setBot = async (index, act, want) => {
     for (let guard = 0; guard < 3; guard++) {
       const now = await host.evaluate(([i, act]) => window.__jjRoom.view().botList[i][act === 'bot-skill' ? 'skill' : 'assist'], [index, act]);
@@ -63,7 +69,9 @@ test('the host adds bots and L-plates from the menu; one player and the bots rac
   await setBot(0, 'bot-skill', 0);
   await setBot(1, 'bot-skill', 0);
   await setBot(1, 'bot-assist', 2);
+  await setBot(2, 'bot-skill', 1);
   await setBot(3, 'bot-skill', 2);
+  assert.match(await host.locator('[data-bots] li').nth(3).locator('[data-bot-says]').innerText(), /boosts every straight/);
   assert.deepEqual((await view(host)).botList.map((b) => [b.skill, b.assist]), [[0, 0], [0, 2], [1, 0], [2, 0]]);
   assert.equal(await host.locator('[data-bots] li').count(), 4, 'every bot listed');
   assert.equal(await host.locator('[data-bots] [data-act=bot-assist].primary').count(), 1, 'the L-plater stands out');

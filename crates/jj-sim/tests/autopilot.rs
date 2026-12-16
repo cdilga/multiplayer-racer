@@ -319,3 +319,67 @@ fn a_faster_autopilot_passes_a_slower_one_and_uses_its_items_and_it_replays() {
     assert_eq!(replay.state_hash(), live.state_hash());
     assert_eq!(replay.items().events(), live.items().events());
 }
+
+/// br-654o.2.14.1: a bot's level is more than a pace. Alone on the greybox for three laps, each level is slower than
+/// the next by a margin a player would notice, an Easy bot never touches its boost, a Hard bot spends its meter and
+/// only where the road ahead is clear for it (it never wrecks or needs a recovery for it), and the level's race replays
+/// from its journal (the boost is the autopilot's own decision, not an input).
+#[test]
+fn a_bots_level_sets_its_pace_and_whether_it_boosts_and_it_replays() {
+    let map = greybox();
+    let lap = |level: u8| {
+        let mut live = sim(&map, 5);
+        let car = live.spawn_grid(1)[0];
+        live.start_race(3);
+        live.set_autopilot(car, true);
+        live.set_bot(car);
+        live.set_bot_skill(car, level, 0);
+        let mut boosting = 0u64;
+        while live.tick() < 400 * S && !live.race().is_finished(car.0) {
+            live.step();
+            boosting += u64::from(live.action_state(car).is_some_and(|a| a.boosting));
+        }
+        let rc = live.race().car(car.0).unwrap();
+        assert_eq!(
+            (rc.wrecks, rc.recoveries),
+            (0, 0),
+            "level {level} laps clean"
+        );
+        let done = rc.finished_at.expect("it finishes its three laps");
+        let go = live.race().started_at.unwrap();
+        let journal = Journal::from_bytes(&live.journal().to_bytes()).unwrap();
+        let replay = Sim::replay(
+            &map,
+            &Registry::generic(),
+            VehicleProfile::cruz(),
+            &journal,
+            live.tick(),
+        );
+        assert_eq!(
+            replay.state_hash(),
+            live.state_hash(),
+            "level {level} replays"
+        );
+        ((done - go) as f32 / S as f32, boosting as f32 / S as f32)
+    };
+    let (easy, normal, hard) = (lap(0), lap(1), lap(2));
+    eprintln!(
+        "three laps of the greybox, s (boosting s): easy {easy:?} normal {normal:?} hard {hard:?}"
+    );
+    assert_eq!(easy.1, 0.0, "an Easy bot never boosts");
+    assert!(hard.1 > 3.0, "a Hard bot spends its meter: {} s", hard.1);
+    assert!(
+        normal.1 <= hard.1,
+        "Normal boosts no more than Hard: {} s, {} s",
+        normal.1,
+        hard.1
+    );
+    // A margin a player would notice: at least 4 % of the race between one level and the next.
+    assert!(
+        easy.0 > normal.0 * 1.04 && normal.0 > hard.0 * 1.04,
+        "Easy behind Normal behind Hard: {} s, {} s, {} s",
+        easy.0,
+        normal.0,
+        hard.0
+    );
+}

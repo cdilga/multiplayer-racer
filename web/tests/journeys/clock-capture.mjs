@@ -1,6 +1,6 @@
 // br-654o.2.14, br-654o.2.13 capture (not a test): one race the bots win, with a phone that is driven and a phone
 // nobody touches, for stills of what each screen says. A real host page (TV, 1920x1080), one lap of the greybox, three
-// Normal bots from the Host menu (what the menu adds), two phones through the Join page: Davo (915x412) and Shazza
+// Normal bots from the Host menu (it adds a bot on Easy since br-654o.2.14.1; each is set to Normal), two phones through the Join page: Davo (915x412) and Shazza
 // (412x915). The sim is held and stepped, so every still is of a known second.
 //
 // - Shazza's phone is never touched after Ready: the host's idle rule gives her car to the autopilot at 18 s.
@@ -50,12 +50,17 @@ try {
     await page.getByRole('button', { name: 'Skip tutorial' }).click();
     phones[name] = { page };
   }
-  // Three bots, as the Host menu adds them (Normal).
+  // Three bots, set to Normal (the race this capture is of: the bots home first).
   await host.getByRole('button', { name: 'Host menu', exact: true }).click();
   await host.getByRole('button', { name: 'Bots', exact: true }).click();
   for (let n = 1; n <= 3; n++) {
     await host.getByRole('button', { name: 'Add a bot', exact: true }).click();
     await wait(host, (n) => window.__jjRoom.view().botList?.length === n, n);
+  }
+  for (const b of await host.evaluate(() => window.__jjRoom.view().botList)) {
+    if (b.skill === 1) continue;
+    await host.locator(`[data-bots] [data-act=bot-skill][data-id="${b.id}"]`).click();
+    await wait(host, (id) => window.__jjRoom.view().botList.find((x) => x.id === id)?.skill === 1, b.id);
   }
   summary.bots = await host.evaluate(() => window.__jjRoom.view().botList.map((b) => ({ id: b.id, skill: b.skill })));
   await host.keyboard.press('Escape');

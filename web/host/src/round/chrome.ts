@@ -22,6 +22,10 @@ type Seat = RoomView['seats'][number];
 
 /** br-8h3u.14: the bot skill and learner-help words, by level. */
 export const SKILLS = ['Easy', 'Normal', 'Hard'];
+/** br-654o.2.14.1: what each level does on the road, as the Bots page says it beside a bot (`assist.json` `botSkills`). */
+export const SKILL_SAYS = ['slow in the bends, never boosts', 'quicker, boosts on a full meter', 'flat out, boosts every straight'];
+/** The level a bot added from the Host menu starts on (the host's own default: jj-wasm-host `BotSpec::new`). */
+export const NEW_BOT_SKILL = 0;
 export const HELP = ['Off', 'Some', 'Lots'];
 
 /** br-654o.4.2: the number of this round's bot car in `slot`. The host fixes it when the grid is built and sends it with
@@ -330,13 +334,14 @@ export function mountChrome(root: HTMLElement, opts: ChromeOptions, paint: (el: 
       // They have no Ready, never hold up the start and score no points.
       const bots = botRows(room!);
       const rows = bots.length
-        ? bots.map((b) => `<li data-bot="${b.index}" data-bot-id="${b.id}" data-number="${b.number}"><span class="badge bot">#${b.number}</span><span class="nm">Bot</span>
+        ? bots.map((b) => `<li data-bot="${b.index}" data-bot-id="${b.id}" data-number="${b.number}"><span class="badge bot">#${b.number}</span><span class="nm">Bot<span class="bot-says" data-bot-says> · ${SKILL_SAYS[b.skill]}</span></span>
             <button class="btn brush" type="button" data-act="bot-skill" data-id="${b.id}" data-value="${(b.skill + 1) % 3}" aria-label="Bot #${b.number} skill: ${SKILLS[b.skill]}. Change">${SKILLS[b.skill]}</button>
             <button class="btn brush${b.assist ? ' primary' : ''}" type="button" data-act="bot-assist" data-id="${b.id}" data-value="${(b.assist + 1) % 3}" aria-label="Bot #${b.number} learner help: ${HELP[b.assist]}. Change">L · ${HELP[b.assist]}</button>
             <button class="btn brush quiet" type="button" data-act="bot-remove" data-id="${b.id}" aria-label="Remove bot #${b.number}">Remove</button></li>`).join('')
         : '<li class="none">No bots. Add one to race against.</li>';
       menuEl.innerHTML = `<section class="mn-panel controls" data-bots-view aria-labelledby="mn-t"><h2 id="mn-t" class="display">Bo<span class="acc">ts</span></h2>
         <p>Bots race on the autopilot from the next round. They don't need to ready up, never hold up the start and score no points.</p>
+        <p class="mn-hint" data-bots-levels>A new bot starts on ${SKILLS[NEW_BOT_SKILL]}: a first evening's race. Press a bot's level to change it: Normal for players who know the game, Hard for players who know the track.</p>
         <ul class="mn-players mn-bots" data-bots>${rows}</ul>
         <div class="mn-acts"><button class="btn brush primary" type="button" data-act="bot-add">Add a bot</button><button class="btn brush" data-act="host-menu" data-autofocus>Back</button></div></section>`;
     } else if (state.page === 'rules') {

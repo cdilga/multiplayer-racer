@@ -174,15 +174,48 @@ pub struct AutopilotTuning {
     pub bot_skills: BotSkills,
 }
 
-/// Bot skill levels, each a share (0..=1.5) of the autopilot's speed plan: `hard` is the plan itself.
+/// One bot level (br-654o.2.14.1): how fast it drives the autopilot's speed plan, how much more it slows for a bend,
+/// and whether it spends its boost meter. `assist.json` `autopilot.botSkills` says why each number is what it is.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BotSkill {
+    /// A share (0..=1.5) of the whole speed plan, straights and bends: 1 is the plan itself. It also sets how early the
+    /// bot brakes (the plan's braking scales with the square of it).
+    pub pace: f32,
+    /// A further share (0..=1.5) of the plan's speed for a bend or a ramp: under 1 the bot is slower through corners
+    /// than its pace alone makes it.
+    pub corners: f32,
+    /// It boosts on a clear straight once its meter is this full (0..=1). Absent: it never boosts.
+    #[serde(default)]
+    pub boost_from: Option<f32>,
+    /// The level's bots in one room differ: their `corners` run evenly from `corners x (1 - spread)` to
+    /// `corners x (1 + spread)` by each bot's turn ([`BotSkills::turn_milli`]), so the level strings out along the
+    /// road and a player has a car to race wherever they are in it. The bends, not the pace: a jump is built for a
+    /// take-off speed, and a bot under 0.75 of the plan falls short of them. 0 (the default): every bot of the level
+    /// drives the same.
+    #[serde(default)]
+    pub spread: f32,
+}
+
+impl BotSkill {
+    /// This level's share of the plan's bend speeds for a bot at `turn_milli` (-1000 the level's slowest, 1000 its
+    /// quickest, 0 the level itself), per mille.
+    pub fn corner_milli(&self, turn_milli: i16) -> u16 {
+        let turn = f32::from(turn_milli.clamp(-1000, 1000)) / 1000.0;
+        (self.corners * (1.0 + self.spread * turn) * 1000.0).round() as u16
+    }
+}
+
+/// Bot skill levels (0 easy, 1 normal, 2 hard), and the pace of a player's car the autopilot holds.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BotSkills {
-    pub easy: f32,
-    pub normal: f32,
-    pub hard: f32,
-    /// A player's car while the autopilot holds it (idle, menu open, dropped out): under `easy`, so putting the phone
-    /// down never beats steering (council review 2026-11-15: idle phones won 5 of 6 races at `hard`'s pace).
+    pub easy: BotSkill,
+    pub normal: BotSkill,
+    pub hard: BotSkill,
+    /// A player's car while the autopilot holds it (idle, menu open, dropped out): a share of the whole plan under
+    /// `easy`'s pace, so putting the phone down never beats steering (council review 2026-11-15: idle phones won 5 of
+    /// 6 races at `hard`'s pace). Since br-654o.2.13 such a seat scores nothing either.
     pub idle: f32,
 }
 
@@ -194,12 +227,26 @@ impl BotSkills {
     }
 
     pub fn pace_milli(&self, level: u8) -> u16 {
-        let share = match level {
+        (self.level(level).pace * 1000.0).round() as u16
+    }
+
+    /// The turn (per mille, -1000..=1000) of the `k`th of the `n` bots of one level in a room, in the order the host
+    /// added them, which is their order on the grid: slowest first, so pace shows by passing. One bot alone is the
+    /// level itself (0). [`crate::Sim::set_bot_skill`] turns it into the bot's bends by the level's `spread`.
+    pub fn turn_milli(k: usize, n: usize) -> i16 {
+        if n < 2 {
+            return 0;
+        }
+        ((2.0 * k.min(n - 1) as f32 / (n - 1) as f32 - 1.0) * 1000.0).round() as i16
+    }
+
+    /// A skill level's data: 0 easy, 1 normal, 2 hard (others hard).
+    pub fn level(&self, level: u8) -> BotSkill {
+        match level {
             0 => self.easy,
             1 => self.normal,
             _ => self.hard,
-        };
-        (share * 1000.0).round() as u16
+        }
     }
 }
 
@@ -349,6 +396,8 @@ impl AssistProfile {
             max_speed: (a.top_speed_share * top_speed_mps).max(a.min_speed),
             takeoff_mps: a.takeoff_mps,
             scale: 1.0,
+            corners: 1.0,
+            boost: false,
         }
     }
 
@@ -436,16 +485,27 @@ impl AssistProfile {
             || a.min_speed <= 0.0
             || !(a.top_speed_share > 0.0 && a.top_speed_share <= 1.5)
             || a.takeoff_mps <= a.min_speed
-            || [
-                a.bot_skills.easy,
-                a.bot_skills.normal,
-                a.bot_skills.hard,
-                a.bot_skills.idle,
-            ]
-            .iter()
-            .any(|&k| !(k > 0.0 && k <= 1.5))
+            || !(a.bot_skills.idle > 0.0 && a.bot_skills.idle <= 1.5)
+            || [a.bot_skills.easy, a.bot_skills.normal, a.bot_skills.hard]
+                .iter()
+                .any(|k| {
+                    !(k.pace > 0.0 && k.pace <= 1.5 && k.corners > 0.0 && k.corners <= 1.5)
+                        || k.boost_from.is_some_and(|b| !(0.0..=1.0).contains(&b))
+                        || !(0.0..=0.3).contains(&k.spread)
+                })
         {
-            return Err("assist autopilot needs positive grip, skill, planBrake, minSpeed, 0 < topSpeedShare <= 1.5, takeoffMps > minSpeed and botSkills in 0..1.5".into());
+            return Err("assist autopilot needs positive grip, skill, planBrake, minSpeed, 0 < topSpeedShare <= 1.5, takeoffMps > minSpeed, botSkills pace and corners in 0..1.5, boostFrom in 0..1 and spread in 0..0.3".into());
+        }
+        // The levels mean what they say: each is no quicker than the next, on the straights and through the bends.
+        let s = &a.bot_skills;
+        // (Each level at its own middle: the spreads may overlap.)
+        let bend = |k: &BotSkill| k.pace * k.corners;
+        if !(s.easy.pace <= s.normal.pace
+            && s.normal.pace <= s.hard.pace
+            && bend(&s.easy) <= bend(&s.normal)
+            && bend(&s.normal) <= bend(&s.hard))
+        {
+            return Err("assist botSkills: easy is no quicker than normal and normal no quicker than hard, on the straights (pace) and through the bends (pace x corners)".into());
         }
         let bd = &self.bots.derby;
         if [bd.stall_mps, bd.stall_s, bd.back_s, bd.shun_s, bd.shun_m]

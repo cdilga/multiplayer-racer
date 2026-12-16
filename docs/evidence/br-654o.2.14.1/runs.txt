@@ -1,0 +1,118 @@
+# Every run behind docs/evidence/br-654o.2.14.1 (jj finish, 30 bank tracks, game time; eris, release build)
+
+## Before (df082090: paces 0.8, 0.9, 1.0)
+== all-easy: jj finish --cars 12 --seats 0 --seeds 30 --from 0 --bots 12,0,0
+   first finish 154.8/200.8/250.5  end 182.6/227.6/278.1  dnf 0/360  stall 29.5
+   easy   n=360 finish 154.8/209.2/278.1  lap 98.1  place 1.0/7.0/12.0  won 30  respawns/car 2.63
+== all-hard: jj finish --cars 12 --seats 0 --seeds 30 --from 0 --bots 0,0,12
+   first finish 131.2/161.3/212.6  end 155.2/201.3/231.1  dnf 0/360  stall 33.5
+   hard   n=360 finish 131.2/176.8/231.1  lap 82.3  place 1.0/7.0/12.0  won 30  respawns/car 2.48
+== all-normal: jj finish --cars 12 --seats 0 --seeds 30 --from 0 --bots 0,12,0
+   first finish 136.9/175.9/221.3  end 159.6/207.4/252.9  dnf 0/360  stall 33.5
+   normal n=360 finish 136.9/190.7/252.9  lap 89.3  place 1.0/7.0/12.0  won 30  respawns/car 2.74
+== mix: jj finish --cars 12 --seats 0 --seeds 30 --from 0 --bots 4,4,4
+   first finish 132.8/160.4/202.4  end 178.4/209.3/256.7  dnf 0/360  stall 30.2
+   easy   n=120 finish 163.4/201.7/256.7  lap 94.0  place 4.0/9.0/12.0  won 0  respawns/car 2.13
+   normal n=120 finish 150.5/189.0/243.0  lap 86.8  place 1.0/6.0/12.0  won 4  respawns/car 2.67
+   hard   n=120 finish 132.8/180.0/245.8  lap 84.0  place 1.0/3.0/12.0  won 26  respawns/car 2.68
+== mix-bare: jj finish --cars 12 --seats 0 --seeds 30 --from 0 --bots 4,4,4 --no-catch-up --no-items
+   first finish 130.1/158.5/193.4  end 168.9/211.3/257.6  dnf 0/360  stall 24.4
+   easy   n=120 finish 156.3/199.6/257.6  lap 95.0  place 3.0/10.0/12.0  won 0  respawns/car 1.25
+   normal n=120 finish 146.2/190.0/241.7  lap 86.3  place 1.0/6.0/12.0  won 3  respawns/car 1.53
+   hard   n=120 finish 130.1/175.1/242.0  lap 80.4  place 1.0/3.0/10.0  won 27  respawns/car 1.83
+== mix-nocu: jj finish --cars 12 --seats 0 --seeds 30 --from 0 --bots 4,4,4 --no-catch-up
+   first finish 137.3/163.3/228.7  end 185.3/218.7/268.9  dnf 0/360  stall 33.4
+   easy   n=120 finish 159.7/205.5/268.9  lap 96.9  place 3.0/10.0/12.0  won 0  respawns/car 2.07
+   normal n=120 finish 150.7/197.1/263.6  lap 90.5  place 1.0/6.0/12.0  won 6  respawns/car 2.53
+   hard   n=120 finish 137.3/181.3/249.8  lap 85.9  place 1.0/4.0/12.0  won 24  respawns/car 2.83
+== mix-noitems: jj finish --cars 12 --seats 0 --seeds 30 --from 0 --bots 4,4,4 --no-items
+   first finish 130.1/159.4/199.0  end 169.4/198.7/248.9  dnf 0/360  stall 27.8
+   easy   n=120 finish 156.5/192.1/248.9  lap 92.8  place 5.0/10.0/12.0  won 0  respawns/car 1.46
+   normal n=120 finish 141.6/180.6/241.0  lap 85.1  place 1.0/6.0/12.0  won 1  respawns/car 1.58
+   hard   n=120 finish 130.1/169.4/235.3  lap 79.7  place 1.0/3.0/12.0  won 29  respawns/car 1.85
+== solo-easy: jj finish --cars 1 --seats 0 --seeds 30 --from 0 --bots 1,0,0 --no-catch-up --no-items
+   first finish 153.8/186.3/227.7  end 153.8/186.3/227.7  dnf 0/30  stall 0.0
+   easy   n= 30 finish 153.8/186.3/227.7  lap 87.0  place 1.0/1.0/1.0  won 30  respawns/car 0.0
+== solo-hard: jj finish --cars 1 --seats 0 --seeds 30 --from 0 --bots 0,0,1 --no-catch-up --no-items
+   first finish 126.8/154.2/188.7  end 126.8/154.2/188.7  dnf 0/30  stall 21.6
+   hard   n= 30 finish 126.8/154.2/188.7  lap 74.8  place 1.0/1.0/1.0  won 30  respawns/car 0.03
+== solo-normal: jj finish --cars 1 --seats 0 --seeds 30 --from 0 --bots 0,1,0 --no-catch-up --no-items
+   first finish 138.6/168.1/205.7  end 138.6/168.1/205.7  dnf 0/30  stall 0.0
+   normal n= 30 finish 138.6/168.1/205.7  lap 80.2  place 1.0/1.0/1.0  won 30  respawns/car 0.0
+== thumbs: jj finish --cars 12 --seats 4 --seeds 30 --from 0 --thumbs
+   first finish 137.4/168.9/204.6  end 165.7/256.2/311.0  dnf 8/360  stall 63.1
+   easy   n= 90 finish 152.1/195.3/257.1  lap 93.4  place 2.0/7.0/12.0  won 0  respawns/car 3.49
+   normal n= 90 finish 140.6/184.4/256.8  lap 87.6  place 1.0/4.0/11.0  won 10  respawns/car 4.1
+   hard   n= 60 finish 137.4/182.4/219.3  lap 83.3  place 1.0/3.0/9.0  won 18  respawns/car 3.98
+   first-time  fin 53/60 finish 157.6/227.4/302.3 place 6.0/11.0/12.0  beatE 0.061 (all 1, none 54)  beatN 0.011 (all 0, none 58)  beatH 0.008 (all 0, none 59)
+   comfortable fin 60/60 finish 154.7/204.0/300.0 place 1.0/9.0/12.0  beatE 0.367 (all 15, none 30)  beatN 0.206 (all 4, none 39)  beatH 0.167 (all 4, none 44)
+== thumbs-easy: jj finish --cars 12 --seats 4 --seeds 30 --from 0 --thumbs --bots 8,0,0
+   first finish 133.1/185.4/236.0  end 192.8/253.3/307.0  dnf 5/360  stall 36.3
+   easy   n=240 finish 149.1/205.2/268.6  lap 96.4  place 1.0/5.0/12.0  won 22  respawns/car 3.49
+   first-time  fin 55/60 finish 184.8/244.6/304.3 place 6.0/11.0/12.0  beatE 0.033 (all 0, none 52)  beatN 0.0 (all 60, none 60)  beatH 0.0 (all 60, none 60)
+   comfortable fin 60/60 finish 133.1/209.9/274.5 place 1.0/8.0/12.0  beatE 0.34 (all 9, none 18)  beatN 0.0 (all 60, none 60)  beatH 0.0 (all 60, none 60)
+== thumbs-hard: jj finish --cars 12 --seats 4 --seeds 30 --from 0 --thumbs --bots 0,0,8
+   first finish 122.9/159.9/192.2  end 168.3/251.9/315.7  dnf 13/360  stall 43.5
+   hard   n=240 finish 128.1/174.9/218.9  lap 80.8  place 1.0/5.0/11.0  won 28  respawns/car 3.85
+   first-time  fin 47/60 finish 162.1/233.8/299.0 place 7.0/12.0/12.0  beatE 0.0 (all 60, none 60)  beatN 0.0 (all 60, none 60)  beatH 0.01 (all 0, none 57)
+   comfortable fin 60/60 finish 122.9/193.2/269.6 place 1.0/9.0/11.0  beatE 0.0 (all 60, none 60)  beatN 0.0 (all 60, none 60)  beatH 0.146 (all 2, none 42)
+== thumbs-normal: jj finish --cars 12 --seats 4 --seeds 30 --from 0 --thumbs --bots 0,8,0
+   first finish 137.5/171.9/213.6  end 181.0/248.2/332.8  dnf 6/360  stall 38.0
+   normal n=240 finish 137.5/185.1/239.8  lap 87.5  place 1.0/5.0/11.0  won 28  respawns/car 3.72
+   first-time  fin 54/60 finish 165.1/226.5/302.4 place 9.0/11.0/12.0  beatE 0.0 (all 60, none 60)  beatN 0.019 (all 0, none 54)  beatH 0.0 (all 60, none 60)
+   comfortable fin 60/60 finish 143.1/206.2/303.0 place 1.0/9.0/12.0  beatE 0.0 (all 60, none 60)  beatN 0.177 (all 2, none 34)  beatH 0.0 (all 60, none 60)
+
+## One car alone, a pace and a share of the bend speeds (name: p<pace>c<bends>; hb/nb: with boost from that meter)
+hb100          solo          ff 120/148/185 end 148/185 dnf 0 stall 0 | E 148s lap 70.4 pl 1 won 30 rs 0.0
+hb30           solo          ff 120/147/184 end 147/184 dnf 0 stall 0 | E 147s lap 70.5 pl 1 won 30 rs 0.0
+hb50           solo          ff 120/147/185 end 147/185 dnf 0 stall 12 | E 147s lap 70.5 pl 1 won 30 rs 0.03
+n95b100        solo          ff 126/155/197 end 155/197 dnf 0 stall 0 | E 155s lap 74.0 pl 1 won 30 rs 0.0
+nb100          solo          ff 129/159/201 end 159/201 dnf 0 stall 0 | E 159s lap 75.5 pl 1 won 30 rs 0.0
+p100           solo          ff 127/154/189 end 154/189 dnf 0 stall 22 | E 154s lap 74.8 pl 1 won 30 rs 0.03
+p60            solo          ff 203/290/432 end 290/432 dnf 0 stall 28 | E 290s lap 144.4 pl 1 won 30 rs 10.77
+p65            solo          ff 190/257/420 end 257/420 dnf 0 stall 29 | E 257s lap 118.2 pl 1 won 30 rs 6.37
+p70            solo          ff 175/225/384 end 225/384 dnf 0 stall 28 | E 225s lap 106.3 pl 1 won 30 rs 2.57
+p75c75         solo          ff 180/225/281 end 225/281 dnf 0 stall 26 | E 225s lap 104.8 pl 1 won 30 rs 0.2
+p80            solo          ff 154/186/228 end 186/228 dnf 0 stall 0 | E 186s lap 87.0 pl 1 won 30 rs 0.0
+p80c80         solo          ff 165/202/256 end 202/256 dnf 0 stall 0 | E 202s lap 93.3 pl 1 won 30 rs 0.0
+p85c70         solo          ff 164/202/261 end 202/261 dnf 0 stall 0 | E 202s lap 92.6 pl 1 won 30 rs 0.0
+p85c80         solo          ff 156/192/242 end 192/242 dnf 0 stall 0 | E 192s lap 88.4 pl 1 won 30 rs 0.0
+p90            solo          ff 139/168/206 end 168/206 dnf 0 stall 0 | E 168s lap 80.1 pl 1 won 30 rs 0.0
+p90c70         solo          ff 156/193/248 end 193/248 dnf 0 stall 0 | E 193s lap 88.3 pl 1 won 30 rs 0.0
+p90c85         solo          ff 146/177/223 end 177/223 dnf 0 stall 0 | E 177s lap 83.3 pl 1 won 30 rs 0.0
+p95c90         solo          ff 136/166/207 end 166/207 dnf 0 stall 0 | E 166s lap 79.7 pl 1 won 30 rs 0.0
+e56            solo          ff 189/234/312 end 234/312 dnf 0 stall 0 | E 234s lap 106.0 pl 1 won 30 rs 0.0
+e64            solo          ff 179/221/289 end 221/289 dnf 0 stall 0 | E 221s lap 100.9 pl 1 won 30 rs 0.0
+e72            solo          ff 171/210/271 end 210/271 dnf 0 stall 0 | E 210s lap 96.6 pl 1 won 30 rs 0.0
+e88            solo          ff 160/193/243 end 193/243 dnf 0 stall 0 | E 193s lap 90.4 pl 1 won 30 rs 0.0
+h50            solo          ff 120/147/185 end 147/185 dnf 0 stall 12 | E 147s lap 70.5 pl 1 won 30 rs 0.03
+n78b           solo          ff 141/179/229 end 179/229 dnf 0 stall 0 | E 179s lap 80.5 pl 1 won 30 rs 0.0
+n80            solo          ff 149/183/230 end 183/230 dnf 0 stall 0 | E 183s lap 84.6 pl 1 won 30 rs 0.0
+n85b           solo          ff 136/171/219 end 171/219 dnf 0 stall 0 | E 171s lap 78.8 pl 1 won 30 rs 0.0
+
+## Candidate A: easy 0.8 bends 0.72 spread 0.22; normal 0.9 bends 0.78 boost from 1.0 spread 0.1; hard 1.0 boost from 0.5 spread 0.03
+A              mix           ff 126/155/196 end 230/286 dnf 20 stall 33 | E 209s lap 96.7 pl 10 won 0 rs 1.76 | N 192s lap 88.5 pl 7 won 0 rs 2.64 | H 165s lap 77.6 pl 3 won 30 rs 3.23
+A              thumbs-6easy  ff 134/189/252 end 268/316 dnf 17 stall 48 | E 220s lap 103.7 pl 5 won 7 rs 2.72 | first 245s pl 1/9/10 fin 46/60 beatE 0.15 N 0.00 H 0.00 | comfo 207s pl 1/2/10 fin 60/60 beatE 0.69 N 0.00 H 0.00
+A              thumbs-6hard  ff 125/155/192 end 241/300 dnf 13 stall 45 | H 165s lap 75.0 pl 4 won 30 rs 3.67 | first 218s pl 7/10/10 fin 47/60 beatE 0.00 N 0.00 H 0.01 | comfo 192s pl 2/7/9 fin 60/60 beatE 0.00 N 0.00 H 0.08
+A              thumbs-6normal ff 137/181/230 end 269/350 dnf 13 stall 62 | N 192s lap 87.4 pl 4 won 27 rs 3.52 | first 229s pl 2/9/10 fin 47/60 beatE 0.00 N 0.08 H 0.00 | comfo 202s pl 1/7/10 fin 60/60 beatE 0.00 N 0.30 H 0.00
+A              thumbs-mix    ff 126/155/203 end 259/333 dnf 10 stall 33 | E 216s lap 99.2 pl 9 won 0 rs 2.86 | N 188s lap 86.6 pl 5 won 0 rs 3.67 | H 163s lap 74.2 pl 2 won 30 rs 3.88 | first 238s pl 4/11/12 fin 51/60 beatE 0.19 N 0.06 H 0.00 | comfo 206s pl 3/7/11 fin 60/60 beatE 0.67 N 0.27 H 0.02
+
+## Candidate B (shipped): easy 0.8 bends 0.66 spread 0.3; normal 0.9 bends 0.75 boost from 1.0 spread 0.15; hard as A
+B              all-easy      ff 166/214/281 end 269/340 dnf 6 stall 30 | E 240s lap 111.1 pl 7 won 30 rs 2.76
+B              mix           ff 128/158/197 end 242/296 dnf 31 stall 35 | E 212s lap 102.1 pl 10 won 0 rs 1.73 | N 189s lap 88.2 pl 6 won 1 rs 2.81 | H 166s lap 78.4 pl 3 won 29 rs 3.56
+B              thumbs-6easy  ff 130/193/257 end 250/332 dnf 27 stall 28 | E 223s lap 103.8 pl 5 won 13 rs 2.7 | first 248s pl 1/9/10 fin 48/60 beatE 0.20 N 0.00 H 0.00 | comfo 206s pl 1/3/10 fin 60/60 beatE 0.72 N 0.00 H 0.00
+B              thumbs-6normal ff 142/177/231 end 257/307 dnf 9 stall 36 | N 193s lap 87.8 pl 4 won 22 rs 3.15 | first 232s pl 3/9/10 fin 51/60 beatE 0.00 N 0.04 H 0.00 | comfo 197s pl 1/6/10 fin 60/60 beatE 0.00 N 0.37 H 0.00
+
+## The shipped data, final binary
+== thumbs: jj finish --cars 12 --seats 4 --seeds 30 --from 0 --thumbs
+   first finish 129.4/163.9/200.6  end 212.7/275.0/344.0  dnf 13/360  stall 44.5
+   easy   n= 90 finish 168.4/225.4/324.0  lap 102.7  place 4.0/9.0/12.0  won 0  respawns/car 2.9
+   normal n= 90 finish 143.1/198.6/264.3  lap 89.3  place 2.0/5.0/10.0  won 0  respawns/car 4.03
+   hard   n= 60 finish 129.4/166.8/226.9  lap 75.1  place 1.0/2.0/7.0  won 30  respawns/car 4.45
+   first-time  fin 53/60 finish 179.9/236.1/344.0 place 5.0/11.0/12.0  beatE 0.289 (all 2, none 25)  beatN 0.039 (all 0, none 54)  beatH 0.0 (all 0, none 60)
+   comfortable fin 60/60 finish 136.9/208.4/308.7 place 2.0/7.0/11.0  beatE 0.711 (all 29, none 4)  beatN 0.294 (all 5, none 31)  beatH 0.033 (all 0, none 56)
+== thumbs-6easy: jj finish --cars 10 --seats 4 --seeds 30 --from 0 --thumbs --bots 6,0,0
+   first finish 129.5/193.3/257.2  end 201.8/250.5/332.5  dnf 27/300  stall 28.2
+   easy   n=180 finish 155.9/223.2/332.5  lap 103.8  place 1.0/5.0/10.0  won 13  respawns/car 2.7
+   first-time  fin 48/60 finish 168.2/248.1/317.3 place 1.0/9.0/10.0  beatE 0.203 (all 1, none 27)  beatN 0.0 (all 60, none 60)  beatH 0.0 (all 60, none 60)
+   comfortable fin 60/60 finish 129.5/206.2/295.7 place 1.0/3.0/10.0  beatE 0.719 (all 25, none 2)  beatN 0.0 (all 60, none 60)  beatH 0.0 (all 60, none 60)

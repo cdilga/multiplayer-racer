@@ -66,6 +66,9 @@ pub const NOISE_STEER: f32 = 0.04;
 pub const NOISE_EVERY_TICKS: u64 = SECOND / 4;
 /// An axis has to move this much (of full scale) between two inputs to count as deliberate.
 pub const DELIBERATE_AXIS: f32 = 0.25;
+/// A bot boosts only where it could brake for the road ahead from this share of its speed (br-654o.2.14.1): a burst
+/// adds speed while it runs, and the check is made again every tick.
+pub const BOOST_HEADROOM: f32 = 1.15;
 
 /// How fast the autopilot plans to go (br-4tbo): one car's, from the assist data and its profile's top speed.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -83,6 +86,12 @@ pub struct SpeedPlan {
     /// The car's catch-up drive scale (1 when it isn't trailing): a trailing bot aims that much faster, so catch-up helps
     /// it at its planned speed too, not only while it accelerates.
     pub scale: f32,
+    /// A bot level's share of the plan's speed for a bend or a ramp (1 for every other car; br-654o.2.14.1): a cautious
+    /// bot slows more for a corner than its pace alone makes it. The ceiling on a straight is not scaled by it.
+    pub corners: f32,
+    /// The car may boost now (br-654o.2.14.1): its level spends the meter and the meter is full enough, or a burst is
+    /// running. The autopilot boosts only where the road ahead is clear for it ([`Autopilot::drive`]).
+    pub boost: bool,
 }
 
 /// What a route point asks of the plan: nothing, a jump's take-off speed, or a gap leap's own speed (the top of the
@@ -98,7 +107,7 @@ impl SpeedPlan {
     /// The speed this plan allows at a point of curvature `k` (1/m), on a jump's ramp or not.
     pub fn cap(&self, k: f32, ramp: RampCap) -> f32 {
         let mut v = if k > 1e-4 {
-            self.skill * libm::sqrtf(self.lateral_grip / k)
+            self.skill * self.corners * libm::sqrtf(self.lateral_grip / k)
         } else {
             self.max_speed
         };
@@ -1167,12 +1176,29 @@ impl Autopilot {
         if self.mode == Mode::CoolDown {
             target_speed *= COOL_DOWN;
         }
+        // br-654o.2.14.1: a bot whose level spends its meter boosts where it could still brake for everything ahead at
+        // `BOOST_HEADROOM` of the faster of its speed and its plan's top: every bend or ramp inside that braking
+        // distance is far enough off. A burst ends when the road stops being clear, or with the meter.
+        let boost = plan.boost && self.mode == Mode::Driving && plan.scale > 0.0 && {
+            let fast = speed.max(plan.max_speed * plan.scale) * BOOST_HEADROOM;
+            let reach = fast / plan.scale;
+            let mut clear = true;
+            walk(
+                reach * reach / (2.0 * plan.plan_brake) + look,
+                &mut |v, d| {
+                    clear &=
+                        v >= plan.max_speed || v * v + 2.0 * plan.plan_brake * d >= reach * reach;
+                },
+            );
+            clear
+        };
         let err = target_speed - car.forward_speed;
         let (throttle, brake) = if err > 0.0 {
             ((0.25 * err).min(1.0), 0.0)
-        } else if err < -1.0 {
+        } else if err < -1.0 && !(self.mode == Mode::Driving && cap >= plan.max_speed) {
             (0.0, (0.3 * -err).min(1.0))
         } else {
+            // Over its speed with nothing ahead to slow for (after a boost or a tinnie, or downhill): it lifts.
             (0.0, 0.0)
         };
         // Stuck is not getting forward: on the road it never reverses, so a car going backwards is being shoved or is
@@ -1194,6 +1220,7 @@ impl Autopilot {
             throttle: quantise_axis(throttle),
             steer: quantise_axis(steer),
             brake: quantise_axis(brake),
+            boost,
             ..DriveInput::default()
         };
         self.last_out = out;

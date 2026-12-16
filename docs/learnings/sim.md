@@ -685,3 +685,24 @@ figures ("car 2 stayed stuck: moved 4.5, speed 0.5"), and passed in 30401 and 30
 - **A round's end "after the first finish" is no longer a clock's length** when bots are home first: it is how long
   the players took. `race.json` `envelope.afterFirstFinishMaxS` is a measurement (115 s idle rooms, 142 s thumbs).
 
+## Bot levels: what moves them and what does not (TurquoiseWolf, br-654o.2.14.1, 2026-12-16)
+
+Measured with `jj finish` over the 30 bank tracks (`--bots e,n,h`, `--no-catch-up`, `--no-items`, `--assist <file>`,
+all new). Game time, so a loaded machine changes how long a run takes and not one number in it.
+
+- **Trap: a bot cannot be slowed by pace alone.** `set_bot_pace` scales the whole plan, the jumps' take-off speed with
+  it. One car alone: 0 respawns a race at 0.8 of the plan, 0.2 at 0.75, 2.6 at 0.7, 6.4 at 0.65, 10.8 at 0.6 (it falls
+  short of the jumps and the leaps). The idle autopilot's 0.7 is in that range (br-654o.2.14.1's README). A slow level
+  keeps pace at 0.8 or more and gives its time away in the bends (`corners`), which the take-off speed is not part of.
+- **What closes the levels up is traffic, not catch-up or items.** Paces 0.8, 0.9, 1.0 alone on a track finish 32 s
+  apart (186, 168, 154 s). Four of each in one room with nothing else: 24 s (the quicker a car, the more cars it has
+  to pass, and it starts behind them). Catch-up takes 2 s more off the gap, items under 1 s; with scripted players in
+  the room it was 13 s.
+- **Boost is worth 4.5 % to a bot alone** (154 to 147 s for the plan itself), whatever meter it starts a burst from
+  (0.3, 0.5 and 1.0 gave the same time: the meter's refill is the limit). The autopilot now lifts instead of braking
+  when it is over its speed with nothing ahead to slow for, or a bot that boosted would brake on the straight.
+- **A slow car is an obstacle to a scripted thumb**, which never steers round one: with Easy bots slower in the
+  bends the first-time thumb's respawns went from 6.5 to 7.2 a race. People steer; the script's count is a floor.
+- **Levels far apart are not a pack.** `jj balance --levels` (the host's levels, a third of the pack each) on the
+  bank's four tracks: 1.25 lead changes a race and the last car 33 s behind, against the pace pack's envelopes (2.5
+  and 27 s). `jj balance` keeps the pace pack by default for that reason: the item bands were chosen on it.

@@ -86,7 +86,9 @@ pub(super) struct RoundState {
 }
 
 /// A bot the host added (br-8h3u.14): its id (the host menu addresses it by this, never by its row), skill (0 Easy,
-/// 1 Normal, 2 Hard: `assist.json` `autopilot.botSkills`) and learner level (an L-plater when it isn't Off).
+/// 1 Normal, 2 Hard: `assist.json` `autopilot.botSkills`) and learner level (an L-plater when it isn't Off). A new bot
+/// starts on Easy (br-654o.2.14.1, manager's decision of 16 Dec 2026: a first-evening player finished behind every
+/// Normal bot in 58 of 60 measured races, and the level is the one a room meets first).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct BotSpec {
     pub id: u32,
@@ -94,11 +96,14 @@ pub(super) struct BotSpec {
     pub assist: jj_sim::assist::AssistLevel,
 }
 
+/// The level a bot added from the Host menu starts on: Easy.
+pub(super) const NEW_BOT_SKILL: u8 = 0;
+
 impl BotSpec {
     fn new(id: u32) -> Self {
         Self {
             id,
-            skill: 1,
+            skill: NEW_BOT_SKILL,
             assist: jj_sim::assist::AssistLevel::Off,
         }
     }
@@ -466,16 +471,19 @@ impl Host {
             .max()
             .map_or(0, |n| n + 1);
         self.seats.set_number_floor(above);
-        // br-8h3u.14: each at its skill's pace, an L-plater on its learner level.
-        let skills = self.sim.assist_profile().autopilot.bot_skills;
+        // br-8h3u.14, br-654o.2.14.1: each at its skill's level (pace, bends, boost), an L-plater on its learner level.
+        // The bots of one level differ (the level's `spread`), slowest first on the grid.
+        let of_level = |level: u8| self.round.bots.iter().filter(|b| b.skill == level).count();
+        let counts = [of_level(0), of_level(1), of_level(2)];
+        let mut turn = [0usize; 3];
         for (&bot, spec) in self.round.bot_cars.iter().zip(&self.round.bots) {
             self.sim.set_autopilot(bot, true);
             // Council review round 3: a bot's finish doesn't end the race on the humans (only a seat's opens the window).
             self.sim.set_bot(bot);
-            let pace = skills.pace_milli(spec.skill);
-            if pace != 1000 {
-                self.sim.set_bot_pace(bot, pace);
-            }
+            let level = usize::from(spec.skill.min(2));
+            let place = jj_sim::assist::BotSkills::turn_milli(turn[level], counts[level]);
+            turn[level] += 1;
+            self.sim.set_bot_skill(bot, spec.skill, place);
             if spec.assist != jj_sim::assist::AssistLevel::Off {
                 self.sim.set_assist(bot, spec.assist);
             }

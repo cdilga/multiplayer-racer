@@ -667,6 +667,8 @@ body:has(#jj-caption .capt) .jj-drive-qr { bottom: calc(max(5vh, 30px) + 12px + 
 .bot-tag { flex: none; padding: .12em .4em .16em; border: .1em solid currentColor; border-radius: .3em; font: 800 .62em/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: currentColor; opacity: .72; }
 .mn-lp { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; font: 900 .9em/1 var(--font-display); color: var(--c-danger); background: var(--c-white); border: calc(3px * var(--k)) solid var(--c-ink); border-radius: calc(5px * var(--k)); padding-bottom: .06em; }
 .mn-bots li { flex-wrap: wrap; }
+/* br-654o.2.14.1: what the bot's level does, in the row's spare width beside its name (it gives way first on a narrow host). */
+.mn-bots .bot-says { color: var(--c-ink-soft); font-weight: 600; font-size: .78em; }
 .mn-bots .btn { flex: none; min-width: calc(150px * var(--k)); }
 .lcard.bot { border-style: dashed; }
 .lcard.bot .chip { --cbg: var(--c-paper-shade); }

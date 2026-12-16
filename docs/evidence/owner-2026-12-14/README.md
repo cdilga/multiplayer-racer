@@ -4,6 +4,36 @@
 (16 Dec) and later, except the first section (the clock and the untouched phone) and the five fixes of the
 whole-evening playthrough, which are in the first preview at or after the commit that carries each.
 
+## Bots you can race: Easy is easy, Hard is hard, a new bot starts on Easy (16 Dec, br-654o.2.14.1)
+
+In the first preview at or after the commit that carries this section. The manager's decision of 16 Dec; yours to
+overrule. Numbers, reports and what was not done: `docs/evidence/br-654o.2.14.1/README.md`.
+
+**What changed.** The three bot levels were three paces 10 % apart, finished within 13 s of each other, and a
+scripted first-evening player was behind every bot. Now:
+
+- **Easy** is slow through the bends and brakes early, never boosts, and its bots differ (the slowest takes a bend at
+  about half the speed of the quickest). It finishes about 60 s behind Hard.
+- **Normal** is quicker everywhere and boosts when its meter is full.
+- **Hard** drives the full line and boosts on about every straight. It was first home in every measured race.
+- **Host menu, Bots, "Add a bot" adds an Easy bot.** The page says so, and each row says what its level does.
+
+**How to try it.** Host menu, Bots, add six bots, race. Then press each bot's level to Hard (two presses) and race
+again; Normal is one press.
+
+**What to look for.** On Easy: cars around you from the first race, that you pass on the straights and that pass you
+back when you run wide; you should not be last behind the whole grid, and should not be handed the win. On Hard:
+you are beaten unless you know the track and use the slide and the boost. Whether Easy's slowest bots are slow
+enough to be in the way rather than company (they crawl through a tight bend), and whether a finished player waits
+too long for them (a round can run 80 to 90 s after the first player is home), are the two things the numbers
+cannot say.
+
+**Measured, with scripted thumbs, not people** (30 tracks; a scripted thumb never brakes by itself, uses no item,
+learns no track and never steers round a car): the first-time thumb finished ahead of 29 % of the Easy bots in the
+room of 16 Dec (6 % before) and behind every one of them in 25 of 60 races (54 before); the comfortable thumb is 6th
+of 10 among six Normal bots and ahead of 8 % of Hard bots. The target of a third of the Easy bots was not reached
+(br-654o.2.14.1.1): what holds the script back is its own seven wrecks a race.
+
 ## The race waits for players, and a phone nobody touched scores nothing (16 Dec, br-654o.2.14, br-654o.2.13)
 
 In the first preview at or after the commit that carries this section. Both rules are the manager's decision of

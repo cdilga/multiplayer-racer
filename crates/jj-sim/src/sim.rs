@@ -187,6 +187,10 @@ struct Car {
     assist: AssistState,
     /// A bot's pace, per mille of the autopilot's speed plan (br-8h3u.14; 1000 for every other car).
     bot_pace_milli: u16,
+    /// A bot level's share of the plan's bend speeds, per mille, and the meter it boosts from, per mille (never, when
+    /// `None`): [`Sim::set_bot_skill`] (br-654o.2.14.1; 1000 and `None` for every other car).
+    bot_corner_milli: u16,
+    bot_boost_from_milli: Option<u16>,
     /// The flight, the landing being judged and what the last landing earned (R129, P1-FL07).
     air: AirState,
     /// Each wheel's ground slip-curve factor this tick (R124), for the arcade handling layer (P1-FL04).
@@ -2001,6 +2005,8 @@ impl Sim {
             wheel_lost_at: None,
             assist: AssistState::default(),
             bot_pace_milli: 1000,
+            bot_corner_milli: 1000,
+            bot_boost_from_milli: None,
             air: AirState::placed(),
         });
     }
@@ -2026,6 +2032,28 @@ impl Sim {
             .push((self.tick, Setup::BotPace { car: car.0, milli }));
         if let Some(c) = self.cars.get_mut(car.0 as usize) {
             c.bot_pace_milli = milli;
+        }
+    }
+
+    /// Sets a bot's skill level (br-654o.2.14.1; 0 easy, 1 normal, 2 hard) from the assist profile's `botSkills`: its
+    /// pace ([`Sim::set_bot_pace`]), how much more it slows for a bend, and whether it boosts on a clear straight.
+    /// `turn_milli` (-1000..=1000) is its place in the level's spread ([`crate::assist::BotSkills::turn_milli`]): 0 is
+    /// the level itself. A journaled setup command.
+    pub fn set_bot_skill(&mut self, car: CarId, level: u8, turn_milli: i16) {
+        self.journal.setup.push((
+            self.tick,
+            Setup::BotSkill {
+                car: car.0,
+                level,
+                turn: turn_milli,
+            },
+        ));
+        let skills = self.assist_profile.autopilot.bot_skills;
+        let skill = skills.level(level);
+        if let Some(c) = self.cars.get_mut(car.0 as usize) {
+            c.bot_pace_milli = skills.pace_milli(level);
+            c.bot_corner_milli = skill.corner_milli(turn_milli);
+            c.bot_boost_from_milli = skill.boost_from.map(|b| (b * 1000.0).round() as u16);
         }
     }
 
@@ -2289,6 +2317,14 @@ impl Sim {
                                         own
                                     }
                                 },
+                                corners: f32::from(car.bot_corner_milli) / 1000.0,
+                                // A burst starts from the level's meter (never under what a burst needs) and runs on.
+                                boost: car.bot_boost_from_milli.is_some_and(|from| {
+                                    car.action.boosting
+                                        || car.action.boost
+                                            >= (f32::from(from) / 1000.0)
+                                                .max(p.tuning.boost_min_start)
+                                }),
                                 ..self.assist_profile.speed_plan(p)
                             },
                             &rivals,
@@ -2331,13 +2367,15 @@ impl Sim {
                             throttle: jj_types::axis::quantise_axis(stick.max(0.0)),
                             brake: jj_types::axis::quantise_axis((-stick).max(0.0)),
                             steer: 0,
+                            boost: false,
                             ..out
                         }
                     } else {
                         out
                     };
+                    // A bot whose level spends its meter boosts by itself (`out.boost`, br-654o.2.14.1).
                     input = DriveInput {
-                        boost: car.input.boost,
+                        boost: car.input.boost || out.boost,
                         ..out
                     };
                     pursuit = true;
@@ -4472,6 +4510,11 @@ impl Sim {
                 assist.extend((id as u64).to_le_bytes());
                 assist.extend(c.bot_pace_milli.to_le_bytes());
             }
+            if c.bot_corner_milli != 1000 || c.bot_boost_from_milli.is_some() {
+                assist.extend((id as u64).to_le_bytes());
+                assist.extend(c.bot_corner_milli.to_le_bytes());
+                assist.extend(c.bot_boost_from_milli.unwrap_or(u16::MAX).to_le_bytes());
+            }
         }
         h.update(&assist);
         for c in &self.cars {
@@ -4572,6 +4615,9 @@ impl Sim {
                     }
                     Setup::BotPace { car, milli } => sim.set_bot_pace(CarId(*car), *milli),
                     Setup::Bot { car } => sim.set_bot(CarId(*car)),
+                    Setup::BotSkill { car, level, turn } => {
+                        sim.set_bot_skill(CarId(*car), *level, *turn);
+                    }
                     Setup::Absent { car, on } => sim.set_absent(CarId(*car), *on),
                     Setup::Utility { car, kind } => {
                         sim.utility(CarId(*car), *kind);

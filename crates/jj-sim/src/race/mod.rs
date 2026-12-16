@@ -81,6 +81,8 @@ pub const RESPAWN_ROLL_PLAN: crate::autopilot::SpeedPlan = crate::autopilot::Spe
     max_speed: 26.0,
     takeoff_mps: 26.0,
     scale: 1.0,
+    corners: 1.0,
+    boost: false,
 };
 /// An anchor has at least this much recovery span ahead of it, m (R125: never on, or just before, a hazard).
 pub const ANCHOR_CLEAR_M: f32 = 15.0;

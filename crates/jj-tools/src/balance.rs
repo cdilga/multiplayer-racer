@@ -1,6 +1,6 @@
 //! `jj balance [--cars N] [--seeds N] [--from SEED] [--out <dir>] [--print]` (br-654o.1): the pack-race balance report.
 //! Bot packs race the seed bank's generated tracks as the host runs them (bots on the autopilot at a spread of paces,
-//! slowest at the front of the grid, catch-up on, every station box claimed for the car inside it), and the report says
+//! or with `--levels` the host's own bot levels, a third of the pack each; slowest at the front of the grid, catch-up on, every station box claimed for the car inside it), and the report says
 //! what each item is worth and how the pack behaved, as data: `balance.json` and `balance.md` in
 //! `target/jj-runs/balance/` (or `--out`); `--print` also writes both to stdout (`balance.md`, a `---json---` line, then
 //! `balance.json`), for runs whose files stay on another machine.
@@ -29,13 +29,13 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use jj_map::{LoadedMap, canonical_bytes, load_canonical};
-use jj_sim::assist::CatchUp;
+use jj_sim::assist::{BotSkills, CatchUp};
 use jj_sim::items::EventKind;
 use jj_sim::{CarId, Sim, TICK_HZ, VehicleProfile};
 use jj_types::{SeatId, items::ItemId};
 use serde_json::{Value, json};
 
-const USAGE: &str = "usage: jj balance [--cars <n>] [--seeds <n>] [--from <seed>] [--out <dir>] [--print] [--check] [--bank]";
+const USAGE: &str = "usage: jj balance [--cars <n>] [--seeds <n>] [--from <seed>] [--out <dir>] [--print] [--check] [--bank] [--levels]";
 /// The stated envelopes (br-654o.1), chosen from docs/evidence/br-654o.1's before and after reports.
 const ENVELOPES: &str = include_str!("../../../assets/items/balance.json");
 
@@ -132,16 +132,66 @@ const SETTLE_S: u64 = 8;
 const PASS_M: f32 = 3.0;
 /// A race that runs this long (s of game time) is cut off.
 const MAX_RACE_S: u64 = 900;
-/// The pack's paces (per mille of the autopilot's plan): a hard bot down to between an easy bot and an idle seat.
-const PACE: (f32, f32) = (1000.0, 760.0);
 /// A second hit on a car within this of the last (s) is a re-hit.
 const REHIT_S: f32 = 3.0;
 
-fn pace(i: usize, n: usize) -> u16 {
-    if n < 2 {
-        return PACE.0 as u16;
+const LEVELS: [&str; 3] = ["easy", "normal", "hard"];
+/// The pace pack (per mille of the autopilot's plan): eight paces a little apart, which is what the host's levels were
+/// until 16 Dec 2026 (a hard bot down to between an easy bot and an idle seat). The envelopes were chosen on it.
+const PACE: (f32, f32) = (1000.0, 760.0);
+
+/// One car of the pack: a pace of the plan and nothing else, or one of the host's bot levels at its turn in the
+/// level's spread ([`BotSkills::turn_milli`]).
+#[derive(Clone, Copy)]
+enum Role {
+    Pace(u16),
+    Level(u8, i16),
+}
+
+impl Role {
+    fn apply(self, sim: &mut Sim, car: CarId) {
+        match self {
+            Role::Pace(milli) => sim.set_bot_pace(car, milli),
+            Role::Level(level, turn) => sim.set_bot_skill(car, level, turn),
+        }
     }
-    (PACE.0 - (PACE.0 - PACE.1) * i as f32 / (n - 1) as f32).round() as u16
+
+    fn name(self) -> String {
+        match self {
+            Role::Pace(milli) => format!("pace {milli}"),
+            Role::Level(level, turn) => format!("{} {turn:+}", LEVELS[usize::from(level.min(2))]),
+        }
+    }
+
+    fn hard(self) -> bool {
+        matches!(self, Role::Level(2, _))
+    }
+}
+
+/// The pack, by grid slot (slot 0 is the front: slowest first, as the host grids its bots). The pace pack: a spread
+/// of paces a few per cent apart, which is a pack that races as one and what the item envelopes were chosen on.
+/// `--levels` (br-654o.2.14.1): the host's bot levels instead, a third of the cars each (three Easy, three Normal and
+/// two Hard of eight) as `assist.json` `botSkills` makes them. Since 16 Dec 2026 the levels are far apart on purpose,
+/// so a room mixing all three is not a pack: its lead changes and its last car's gap say what that mix costs.
+fn pack(cars: usize, levels: bool) -> Vec<Role> {
+    if !levels {
+        let pace = |i: usize| {
+            if cars < 2 {
+                return PACE.0 as u16;
+            }
+            (PACE.0 - (PACE.0 - PACE.1) * i as f32 / (cars - 1) as f32).round() as u16
+        };
+        return (0..cars)
+            .map(|slot| Role::Pace(pace(cars - 1 - slot)))
+            .collect();
+    }
+    let counts = [cars.div_ceil(3), (cars + 1) / 3, cars / 3];
+    (0..3u8)
+        .flat_map(|level| {
+            let n = counts[usize::from(level)];
+            (0..n).map(move |k| Role::Level(level, BotSkills::turn_milli(k, n)))
+        })
+        .collect()
 }
 
 /// A use is in range when a rival is within this cone (cosine) and distance (m) of the direction it was used in.
@@ -214,13 +264,13 @@ pub(crate) fn load(seed: u64) -> Option<(LoadedMap, f32)> {
     Some((map, p.course.length_m as f32))
 }
 
-/// A lone car at `pace` with no items: its progress at each sample from GO (the ghost).
-fn ghost(map: &LoadedMap, seed: u64, laps: u32, pace: u16) -> Vec<f32> {
+/// A lone car of a pack car's level and turn, with no items: its progress at each sample from GO (the ghost).
+fn ghost(map: &LoadedMap, seed: u64, laps: u32, role: Role) -> Vec<f32> {
     let mut sim = Sim::new(map, &jj_procgen::registry(), seed, VehicleProfile::cruz());
     let car = sim.spawn_grid(1)[0];
     sim.start_race(laps);
     sim.set_autopilot(car, true);
-    sim.set_bot_pace(car, pace);
+    role.apply(&mut sim, car);
     let mut out = Vec::new();
     while !sim.race().is_finished(car.0) && sim.tick() < MAX_RACE_S * S {
         sim.step();
@@ -249,15 +299,15 @@ fn ghost_time(ghost: &[f32], progress: f32) -> f32 {
     (i as f32 - 1.0 + if b > a { (progress - a) / (b - a) } else { 0.0 }) * dt
 }
 
-fn race(seed: u64, map: &LoadedMap, length_m: f32, cars: usize) -> RaceRun {
+fn race(seed: u64, map: &LoadedMap, length_m: f32, cars: usize, levels: bool) -> RaceRun {
     let laps = jj_procgen::tuning::GeneratorData::shipped().laps_for_length(f64::from(length_m));
     let mut sim = Sim::new(map, &jj_procgen::registry(), seed, VehicleProfile::cruz());
     // Grid slot 0 is the front: slowest first, as the host grids its bots, so pace shows by passing.
     let ids = sim.spawn_grid(cars);
-    for (slot, &id) in ids.iter().enumerate() {
+    for (&id, &role) in ids.iter().zip(&pack(cars, levels)) {
         sim.set_autopilot(id, true);
         sim.set_bot(id);
-        sim.set_bot_pace(id, pace(cars - 1 - slot, cars));
+        role.apply(&mut sim, id);
     }
     sim.set_catch_up(CatchUp::Light);
     sim.start_race(laps);
@@ -462,7 +512,8 @@ struct ItemStats {
     loss: [Vec<f32>; 3],
 }
 
-fn report(runs: &[RaceRun], ghosts: &[Vec<Vec<f32>>], cars: usize) -> Value {
+fn report(runs: &[RaceRun], ghosts: &[Vec<Vec<f32>>], cars: usize, levels: bool) -> Value {
+    let roles = pack(cars, levels);
     let dt = SAMPLE as f32 / TICK_HZ as f32;
     let window = (WINDOW_S / dt) as usize;
     let mut items: BTreeMap<usize, ItemStats> = BTreeMap::new();
@@ -554,7 +605,8 @@ fn report(runs: &[RaceRun], ghosts: &[Vec<Vec<f32>>], cars: usize) -> Value {
             "lastCarOvertakes": run.last_overtakes,
             "takedowns": run.takedowns.len(),
             "takedownBoost": r2(Some(run.takedowns.iter().map(|t| t.boost).sum())),
-            "winnerPace": pace(cars - 1 - run.winner as usize, cars), "fastestWon": run.winner as usize == cars - 1,
+            "winnerIs": roles[run.winner as usize].name(), "fastestWon": run.winner as usize == cars - 1,
+            "hardWon": roles[run.winner as usize].hard(),
         }));
     }
     let n = runs.len().max(1) as f32;
@@ -618,7 +670,8 @@ fn report(runs: &[RaceRun], ghosts: &[Vec<Vec<f32>>], cars: usize) -> Value {
         "report": "jj.balance.v1",
         "what": "Bot packs racing the seed bank with items, as the host runs them (br-654o.1). Seconds are against each car's own ghost (its pace alone on the same track, no items), less the car's median drift.",
         "cars": cars,
-        "paces": (0..cars).map(|i| pace(i, cars)).collect::<Vec<_>>(),
+        "packIs": roles.iter().map(|r| r.name()).collect::<Vec<_>>(),
+        "levels": levels,
         "windowS": WINDOW_S,
         "pack": {
             "races": runs.len(),
@@ -630,6 +683,11 @@ fn report(runs: &[RaceRun], ghosts: &[Vec<Vec<f32>>], cars: usize) -> Value {
             "lastGapWorstS": r2(quantile(&mut worst_gap_s, 1.0)),
             "lastCarOvertakesShare": r2(Some(total(&|r| u32::from(r.last_overtakes > 0)) / n)),
             "fastestBotWinShare": r2(Some(total(&|r| u32::from(r.winner as usize == cars - 1)) / n)),
+            "hardBotWinShare": if levels {
+                r2(Some(total(&|r| u32::from(roles[r.winner as usize].hard())) / n))
+            } else {
+                Value::Null
+            },
             "hits": all_hits,
             "reHitsWithin3S": rehits,
             "shortestGapBetweenHitsS": r2((min_gap < f32::MAX).then_some(min_gap)),
@@ -656,9 +714,15 @@ fn markdown(v: &Value) -> String {
     };
     let p = &v["pack"];
     let mut out = format!(
-        "# Pack-race balance report\n\n{} cars at paces {} over {} bank tracks; an effect is read over {} s.\n\n## Pack\n\n| measure | value |\n|---|---|\n",
+        "# Pack-race balance report\n\n{} cars from the front of the grid ({}), over {} bank tracks; an effect is read over {} s.\n\n## Pack\n\n| measure | value |\n|---|---|\n",
         n(&v["cars"]),
-        v["paces"],
+        v["packIs"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join(", "),
         n(&p["races"]),
         n(&v["windowS"])
     );
@@ -677,6 +741,7 @@ fn markdown(v: &Value) -> String {
             "lastCarOvertakesShare",
         ),
         ("Races the fastest bot won", "fastestBotWinShare"),
+        ("Races a Hard bot won", "hardBotWinShare"),
         ("Weapon hits", "hits"),
         (
             "Hits within 3 s of the last on the same car",
@@ -752,7 +817,7 @@ fn markdown(v: &Value) -> String {
             );
         }
     }
-    out += "\n## Races\n\n| seed | laps | lap (m) | winner (s) | winner's pace | lead changes | overtakes | finish spread (s) | last gap median/worst (s) | last car's passes |\n|---|---|---|---|---|---|---|---|---|---|\n";
+    out += "\n## Races\n\n| seed | laps | lap (m) | winner (s) | winner | lead changes | overtakes | finish spread (s) | last gap median/worst (s) | last car's passes |\n|---|---|---|---|---|---|---|---|---|---|\n";
     for r in v["races"].as_array().into_iter().flatten() {
         out += &format!(
             "| {} | {} | {} | {} | {} | {} | {} | {} | {}/{} | {} |\n",
@@ -760,7 +825,7 @@ fn markdown(v: &Value) -> String {
             n(&r["laps"]),
             n(&r["lapM"]),
             n(&r["winnerS"]),
-            n(&r["winnerPace"]),
+            r["winnerIs"].as_str().unwrap_or("-").to_owned(),
             n(&r["leadChanges"]),
             n(&r["overtakes"]),
             n(&r["finishSpreadS"]),
@@ -773,6 +838,7 @@ fn markdown(v: &Value) -> String {
 }
 
 pub fn command(args: &[String]) -> ExitCode {
+    let mut levels = false;
     let (mut cars, mut seeds, mut from, mut print, mut checking, mut bank) =
         (8usize, 20usize, 0u64, false, false, false);
     let mut envelopes: Value = serde_json::from_str(ENVELOPES).unwrap_or(Value::Null);
@@ -800,6 +866,7 @@ pub fn command(args: &[String]) -> ExitCode {
             "--print" => print = true,
             "--check" => checking = true,
             "--bank" => bank = true,
+            "--levels" => levels = true,
             _ => return usage(),
         }
     }
@@ -820,10 +887,11 @@ pub fn command(args: &[String]) -> ExitCode {
             .iter()
             .map(|(seed, map, len)| {
                 scope.spawn(move || {
-                    let run = race(*seed, map, *len, cars);
-                    // Car `c` started in grid slot `c` at pace(cars - 1 - c).
-                    let ghosts = (0..cars)
-                        .map(|c| ghost(map, *seed, run.laps, pace(cars - 1 - c, cars)))
+                    let run = race(*seed, map, *len, cars, levels);
+                    // Car `c` started in grid slot `c` as `pack(cars, levels)[c]`.
+                    let ghosts = pack(cars, levels)
+                        .into_iter()
+                        .map(|role| ghost(map, *seed, run.laps, role))
                         .collect();
                     (run, ghosts)
                 })
@@ -832,7 +900,7 @@ pub fn command(args: &[String]) -> ExitCode {
         handles.into_iter().filter_map(|h| h.join().ok()).collect()
     });
     let (runs, ghosts): (Vec<_>, Vec<_>) = results.into_iter().unzip();
-    let mut v = report(&runs, &ghosts, cars);
+    let mut v = report(&runs, &ghosts, cars, levels);
     let mut broken = false;
     if checking {
         let rows = check(&v, &envelopes);
