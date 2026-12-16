@@ -256,11 +256,22 @@ for (const engine of [chromium, webkit]) test(`${engine.name()}: phone, keys and
     // Before the fix the redraw replaced the pressed button, its click went nowhere and the row never offered Add (CI
     // run 30845, WebKit: 'down:leave' then 'click:-', then 30 s waiting for Add). A person's press lasts a tenth of a
     // second or more; a slow host makes the gap between a script's press and release as long.
+    // The press has to begin on Leave. Just after the Controllers page opens its rows can still move (a press read from a
+    // bounding box, and 1 in 10 after hover(), landed beside it: CI run 31242 and eris, chromium, 'down:-'), so a press
+    // that missed is let go (it hits no button, so nothing happens) and made again, and said in the output.
     const leave = localRow.getByRole('button',{name:'Leave',exact:true});
-    await leave.scrollIntoViewIfNeeded();
-    const at = await leave.boundingBox();
-    await host.mouse.move(at.x+at.width/2,at.y+at.height/2);
-    await host.mouse.down();
+    // The menu's history (its last 24 entries) records each press with the button it hit.
+    const lastDown = ()=>host.evaluate(()=>(window.__jjChrome?.history ?? []).filter(h=>h.startsWith('down:')).at(-1));
+    for (let tries = 1; ; tries++) {
+      await leave.hover();
+      await host.mouse.down();
+      const hit = await lastDown();
+      if (hit?.startsWith('down:leave')) break;
+      assert.ok(tries < 5,`the press began on Leave: ${hit}`);
+      console.log(`# ${engine.name()}: press ${tries} landed beside Leave (${hit}); let go and pressed again`);
+      await host.mouse.up();
+      await host.waitForTimeout(400);
+    }
     await host.evaluate(()=>{
       const pad = window.__pads[0]; window.__pads[0]=null;
       const e = new Event('gamepaddisconnected');

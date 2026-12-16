@@ -125,21 +125,24 @@ export function mountDrawer(root: HTMLElement, input: LocalInput, o: { everyMs?:
   // that button's ancestors (WebKit sends a click whose press and release landed on different nodes to what they have in
   // common: the row moved under the pointer between the two).
   let pressing = false;
-  let pressed: { el: HTMLButtonElement | null; at: number } = { el: null, at: 0 };
+  // However long the press is held: a person's long press, or a script's on a slow host (it was bounded at 1.5 s from the
+  // press, and a Leave held 1.2 s while the row shifted was lost: owner-lobby-settings on eris, 2026-12-17).
+  let pressed: HTMLButtonElement | null = null;
   el.addEventListener('pointerdown', (e) => {
     pressing = true;
-    pressed = { el: (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-act]') ?? null, at: performance.now() };
+    pressed = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-act]') ?? null;
   }, true);
-  // The click comes right after the release; with no click (dragged off the drawer) the redraw resumes a moment later.
+  // The click comes right after the release; with no click (dragged off the drawer) the press is forgotten and the
+  // redraw resumes a moment later.
   const released = () => {
-    if (pressing) setTimeout(() => ((pressing = false), render()), 250);
+    if (pressing) setTimeout(() => ((pressing = false), (pressed = null), render()), 250);
   };
   window.addEventListener('pointerup', released, true);
   window.addEventListener('pointercancel', released, true);
   // Sit out / Return and Leave act on that source's seat at the next tick boundary (plan §9).
   el.addEventListener('click', (e) => {
-    const from = pressed.el?.isConnected && (e.target as Node).contains(pressed.el) && performance.now() - pressed.at < 1500 ? pressed.el : null;
-    pressed = { el: null, at: 0 };
+    const from = pressed?.isConnected && (e.target as Node).contains(pressed) ? pressed : null;
+    pressed = null;
     pressing = false;
     const b = ((e.target as HTMLElement).closest('button[data-act]') as HTMLButtonElement | null) ?? from;
     if (!b) return render();

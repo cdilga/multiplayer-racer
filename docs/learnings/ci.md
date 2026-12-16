@@ -890,3 +890,10 @@ Reproduced on eris under SwiftShader with each run pinned to 2 to 4 threads (`ta
   does), and a click landing on an ancestor of the pressed button counts as that button. 10 of 10 after.
 - The neighbouring journeys passed once each; `c12-many-controllers`' Firefox case needs Xvfb, which eris has only
   inside the CI image.
+- **Follow-up, CI run 31242 (14d6cc91), owner-lobby-settings chromium.** Two more causes. The journey pressed at
+  coordinates read from a bounding box while the Controllers page was settling (`down:-`). It now presses after
+  `hover()` and re-presses (logged) until the menu's history says the press began on Leave: 1 in 10 still missed after
+  `hover()`, so the drawer's rows still move just after the page opens. And the drawer counted a click on an ancestor
+  of the pressed button only within 1.5 s of the press, so a Leave held 1.2 s on a slow host, with its row shifted,
+  was lost (a game bug: a person's long press too). The fallback now lasts until the release, however long the press.
+  10 of 10 on three eris threads.
