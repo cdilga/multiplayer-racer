@@ -1,4 +1,11 @@
-# Handoff: bot levels that mean what they say, a new bot starts on Easy (br-654o.2.14.1), TurquoiseWolf, 2026-12-16
+# Handoff: CI repair landed and promoted (br-ra58, br-cjko.2), manager session, 2026-12-17
+
+Green CI run 31269 at 19d6da98; production serves `v02-19d6da98` (promoted 17 Dec; `scripts/promote.sh --smoke`
+PASS over coturn relay). Causes in `docs/learnings/ci.md` ('Three journeys that turned main red' and its follow-up).
+Filed and open: br-nfs9 (a never-heard-from seat waits for the browser's link failure, about 30 s), br-kbxc (race
+stuck rule counts parked time). Drawer rows still shift just after Controllers opens (journey re-presses, logged).
+eris scratch `~/Work/runs/violetstone` (logs, scratch tree) left in place. Previous handoff below, trimmed.
+
 
 Branch `main`. One task, one worker session. Record, numbers, reports: `docs/evidence/br-654o.2.14.1/README.md`.
 Traps: `docs/learnings/sim.md` (last section). Owner's summary: `docs/evidence/owner-2026-12-14/README.md` (top).
@@ -50,11 +57,3 @@ Traps: `docs/learnings/sim.md` (last section). Owner's summary: `docs/evidence/o
 
 - Commits: 05304355 (the change and its evidence), then the handoff commit. br-654o.2.14.1 handed off with
   `scripts/beads/close.sh` (batch pending); its acceptance was restated when the unmet half moved to the child.
-- CI: not waited on. Run 30940 (df082090) died on the runners' 60-minute limit with eris and triton saturated; part
-  of eris's load from 01:40Z to 02:50Z was this session's measurement runs, uncapped. From 02:50Z everything of
-  mine on eris ran on six threads (`taskset -c 0-5`, `cargo -j 6`), one job at a time.
-- Not mine, left as found: `AGENTS.md`, `docs/evidence/P1-A04*`, `P1-V02/*`, `P1-M-presets/workspace-matrix.txt`.
-- eris: nothing of mine is running. Left there (the shell guard refuses a recursive delete from here):
-  `~/Work/runs/turquoisewolf` (66 MiB: four `jj` binaries in `bin/`, every run's `finish.json` and `finish.md`, test
-  logs, the scripts) and `~/Work/runs/turquoisewolf-room` (29 MiB: the two rooms' stills and logs). eris's clone is
-  clean at 05304355 with fresh WASM and a fresh `web/dist`.
