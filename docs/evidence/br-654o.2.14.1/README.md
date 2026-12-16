@@ -151,6 +151,29 @@ the track." Each row says its level on its button and, beside the bot's name, wh
 bends, never boosts", "quicker, boosts on a full meter", "flat out, boosts every straight". A level changed during a
 round applies from the next round, as before.
 
+## A real room (eris, 05304355, fresh WASM)
+
+`web/tests/journeys/live-room-capture.mjs`, Chromium with SwiftShader (not a GPU, not a device), a TV at 1920x1080
+and three phones through the Join page, track seed 29, one race each, in real time, 0 page errors. **The phones' cars
+are driven by the sim's autopilot at full pace** (a Hard bot's line without its boost), not by a thumb and not by a
+person: the capture has no scripted thumbs, so this shows the room and its boards, not where a newcomer finishes.
+
+| Room | Where the three phones' cars finished | The bots | Race |
+|---|---|---|---|
+| Six Easy bots, as the Host menu adds them | 1st, 2nd, 3rd (2:31.8, 2:37.9, 2:44.2) | 4th to 9th, 3:17.2 to 3:46.5, strung out over 29 s | 223 s live |
+| Six bots pressed to Normal | 1st, 5th, 8th (2:26.6, 2:54.2, 2:56.2) | 2nd, 3rd, 4th, 6th, 7th, 9th, 2:36.0 to 3:04.2 | 181 s live |
+
+Stills looked at: `room-bots-page-easy.jpg` (the Bots page after six presses of Add a bot: every row Easy, "slow in
+the bends, never boosts", the line under the heading; nothing clipped or overlapping at 1080p),
+`room-bots-page-normal.jpg` (each pressed to Normal: "quicker, boosts on a full meter"), `room-results-six-easy.jpg`
+and `room-results-six-normal.jpg` (the results boards above, bots marked BOT with no points). In the Easy room the
+TV's tiles showed the three cars alone on the road at the finish: at a Hard bot's pace nobody races an Easy bot,
+which is what the level is for.
+
+Journeys at the same build: `bots-lplates` passes under SwiftShader and with `JJ_CHROMIUM_GPU=1` (the RTX);
+`drop-in-numbers` passes (its three bots are Easy now); `web/host/tests/round-screens.test.mjs` passes 29 of 29 on a fresh Vite build (its first run here failed five
+tests on the clone's stale `web/dist`, which that test reads and the journeys do not).
+
 ## Fixtures and journeys
 
 | What | Protects | Result |
