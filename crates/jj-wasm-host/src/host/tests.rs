@@ -1210,6 +1210,76 @@ fn a_held_throttle_survives_a_300_ms_sample_gap_and_a_closed_peer_is_neutral_at_
     assert_eq!(throttle(&h), 0, "a closed peer is neutral at once");
 }
 
+/// br-cjko.2: a phone joins and its link dies before its first input reaches the host. A source that has never sent a
+/// sample has no age, so it is never silent by the clock (`DROPOUT_MS` counts from the last sample); what hands its car
+/// over is the page saying the peer is gone (`PeerGone`: the browser reports the connection closed or failed), DROPOUT_MS
+/// after that. The phone's first pushed stick takes the car back. (Until then the car is its player's with nobody
+/// driving it: br-nfs9.)
+#[test]
+fn a_seat_that_never_sent_a_sample_goes_to_the_autopilot_once_its_peer_is_gone() {
+    let mut h = driving_host();
+    for c in [
+        ControllerCmd::Hello {
+            protocol: PROTOCOL_VERSION,
+            build: BuildId("t".into()),
+            endpoint: EndpointId("phone".into()),
+            resume: None,
+        },
+        ControllerCmd::Claim {
+            request: RequestId(1),
+            name: "Phone".into(),
+        },
+    ] {
+        h.schedule(0, &net("phone", Channel::Cmd, c.encode()))
+            .unwrap();
+    }
+    let ms = |t: u64| t * u64::from(TICK_HZ) / 1000;
+    let gone = MainToSim::PeerGone {
+        endpoint: EndpointId("phone".into()),
+    }
+    .encode();
+    h.schedule(ms(500), &gone).unwrap();
+    while h.tick() < ms(500 + DROPOUT_MS - 100) {
+        h.step_one();
+    }
+    assert!(
+        !h.sim().has_autopilot(CarId(0)),
+        "not before DROPOUT_MS after the peer went"
+    );
+    while h.tick() < ms(500 + DROPOUT_MS + 200) {
+        h.step_one();
+    }
+    assert!(
+        h.sim().has_autopilot(CarId(0)),
+        "a seat the host never heard a sample from is on the autopilot DROPOUT_MS after its peer went"
+    );
+    // Its first deliberate input takes the car back, as after any dropout.
+    let batch = StateBatch {
+        minor: STATE_MINOR,
+        batch_seq: 1,
+        sent_at_ms: 0,
+        records: vec![StateRecord {
+            source: SourceHandle(1),
+            seq: 1,
+            drive: [0, 32_767],
+            action: [0, 0],
+            flags: StateFlags(StateFlags::AVAILABLE | StateFlags::DRIVE_TOUCH),
+        }],
+    };
+    h.schedule(
+        ms(500 + DROPOUT_MS + 300),
+        &net("phone", Channel::State, batch.encode().unwrap()),
+    )
+    .unwrap();
+    while h.tick() < ms(500 + DROPOUT_MS + 1_500) {
+        h.step_one();
+    }
+    assert!(
+        !h.sim().has_autopilot(CarId(0)),
+        "a pushed stick takes the car back"
+    );
+}
+
 /// Council review 2026-11-15: a phone that's gone (`PeerGone`) looked like a live player in the Lobby. Its seat reads as
 /// unplugged in the room view (away in the Lobby, the waiting line, the tile chip) until a fresh sample from it arrives.
 #[test]

@@ -838,7 +838,13 @@ export class HostHub {
 
   /** Test hook: closes one controller's connection from the host side, as a network loss would. */
   dropPeer(endpointId: string): void {
-    this.peers.get(endpointId)?.pc.close();
+    const peer = this.peers.get(endpointId);
+    if (!peer) return;
+    peer.pc.close();
+    // Closing locally raises no connectionstatechange, and a network loss does (the browser reports the connection
+    // failed): say so, as for a `bye`. Without it the host page was never told, and a seat the sim had not yet heard a
+    // sample from kept its car for good (br-cjko.2: the c13 carrier drop on the fastest CI slots).
+    this.events.onPeerState?.(peer, 'closed');
   }
 
   /** The page is going away (reload, close, navigate; R84: a dead host ends the room): a best-effort `POST end` that

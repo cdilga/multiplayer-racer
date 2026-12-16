@@ -396,7 +396,10 @@ test('carrier drop: a phone (touch + pad) and a laptop (key cluster) lose their 
   for (const t0 = Date.now(); ; await host.waitForTimeout(400)) {
     const o = await obs(host);
     if (before.every((b) => carOf(o, b.n)?.autopilot != null)) break;
-    assert.ok(Date.now() - t0 < 40_000, 'every carried seat goes on autopilot');
+    // Which seat kept its car, and what the host had heard from it (never, or how long ago).
+    const kept = o.host.seats.filter((s) => before.some((b) => b.n === s.number) && carOf(o, s.number)?.autopilot == null)
+      .map((s) => ({ number: s.number, source: s.source, connected: s.connected, inputAgeMs: s.inputAgeMs, inputSeq: s.inputSeq, inputDropped: s.inputDropped }));
+    assert.ok(Date.now() - t0 < 40_000, `every carried seat goes on autopilot; still its player's: ${JSON.stringify(kept)}, pause mask ${o.host.pauseMask}`);
   }
   assert.equal((await hostSeats(host)).length, 3, 'no seat was lost');
   await shot(phone, 'c13-phone-carrier-dropped');
@@ -416,6 +419,45 @@ test('carrier drop: a phone (touch + pad) and a laptop (key cluster) lose their 
   await wait(lap, () => window.__jjSources.inspect().every((s) => s.phase === 'playing'), undefined, 120_000);
   const after = (await hostSeats(host)).map((s) => ({ n: s.number, car: s.car })).sort((x, y) => x.n - y.n);
   assert.deepEqual(after, before, 'the same seats in the same cars');
+});
+
+// br-cjko.2: the carrier drop above failed four batches on the fastest slots (CI 30252, 30514, 30753, 30892). It cuts
+// the laptop's connection a few round trips after its key cluster is seated. A source's silence is counted from its
+// last sample, so a seat the host has not yet heard a sample from is never silent by the clock: what hands its car over
+// is the host page hearing that the peer is gone, which a browser says of a failed link and `dropPeer` (a local close,
+// which raises no event) never said. With the laptop's sticks kept from the host on purpose, that assertion failed the
+// same way (45 s, seat 3, `inputAgeMs: null`). `dropPeer` now reports the close. Here it happens on purpose to a phone:
+// its lossy channel (the sticks) loses everything from the start and the join goes through on the reliable one, as on
+// a link that is dying; then the link goes. (The seconds between a real link dying and the browser saying so, when
+// such a seat is nobody's, are br-nfs9.)
+test('a phone whose link dies before its first input reaches the host keeps its seat, and its car goes to the autopilot', { timeout: 300_000 }, async () => {
+  const { host, joinUrl } = await openHost('drive');
+  const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } });
+  const phone = await ctx.newPage();
+  await phone.addInitScript(() => {
+    const send = RTCDataChannel.prototype.send;
+    RTCDataChannel.prototype.send = function (data) {
+      if (this.label !== 'state') send.call(this, data);
+    };
+  });
+  await phone.goto(joinUrl);
+  await wait(phone, () => window.__jjController?.inspect().phase === 'ready-to-join');
+  await phone.getByRole('button', { name: 'Join the race' }).click();
+  await wait(phone, () => window.__jjController.inspect().phase === 'playing');
+  await until(host, async () => (await hostSeats(host)).some((s) => s.car !== null), 'the phone has a seat and a car');
+  const phoneEp = await phone.evaluate(() => window.__jjController.inspect().link.endpointId);
+  await ctx.setOffline(true);
+  await host.evaluate((ep) => window.__jjNet.dropPeer(ep), phoneEp);
+  let seat;
+  for (const t0 = Date.now(); ; await host.waitForTimeout(250)) {
+    const o = await obs(host);
+    seat = o.host.seats.find((s) => s.presence !== 'Left' && s.car !== null);
+    if (seat && carOf(o, seat.number)?.autopilot != null) break;
+    assert.ok(Date.now() - t0 < 15_000, `a seat the host never heard a sample from goes on the autopilot once its link is gone (DROPOUT_MS is 2 s): ${JSON.stringify(seat ?? o.host.seats)}`);
+  }
+  assert.equal(seat.inputAgeMs, null, 'the host never heard a sample from this seat');
+  assert.equal(seat.inputDropped, true, 'the host took the car as it does any silent source\'s');
+  assert.equal((await hostSeats(host)).length, 1, 'the seat stays');
 });
 
 test('B/hub and ?hub are gone: one join journey remains', { timeout: 240_000 }, async () => {

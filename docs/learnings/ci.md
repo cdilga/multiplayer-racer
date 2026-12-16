@@ -866,3 +866,27 @@ Run 30940 (df082090) could not finish. Read from the job logs and `uptime` on th
 - The one real failure in that run was `c02-held-thumb` sideways on truenas-ci at 01:45Z ("the left thumb past the
   rim, strip taller, 0.3 s later: the sim applied throttle 0"), a fourth shape of the same journey reading the sim
   before a sample arrived.
+
+## Three journeys that turned main red, 14 to 16 Dec (br-ra58, br-cjko.2; VioletStone, 2026-12-16)
+
+Reproduced on eris under SwiftShader with each run pinned to 2 to 4 threads (`taskset`), as a starved CI slot is.
+
+- **c13 carrier drop (br-cjko.2), the game's test hook.** A source's silence is counted from its last sample, so a
+  seat the host has never heard a sample from is never silent by the clock; only the page saying the peer is gone
+  (`PeerGone`) hands its car over. `HostHub.dropPeer` closed the connection locally, which raises no
+  `connectionstatechange`, so the page was never told and the car stayed its player's for good. On a real network
+  loss the browser does report it, but tens of seconds later (br-nfs9). `dropPeer` now reports the close. A new c13
+  test kills a phone's link before its first sample on purpose: 0 of 1 before, 10 of 10 after.
+- **c02 held thumb, the race's stuck rule.** A car that has sat under 3 m/s for 6 s is put back on its anchor the
+  moment its driver presses to go, and is held there with no controls (R125). On a loaded slot the checks were 6 s
+  apart, so the thumb reaching the rim triggered a respawn between two readings: "0.3 s later: throttle 0". The
+  journey now reads the respawn hold (`race.held`) and waits it out, as it waits out a pause. Whether parked time
+  should count toward the stuck rule is br-kbxc. A second shape, 1 run in 10 on two threads: the stick base read
+  28 px off its thumb because the zone moved (the item chip's row went) and the read beat the ResizeObserver's
+  redraw. `atRest` now reads again across frames for up to 5 s; art still off after that fails as before.
+- **owner-lobby-settings, the game's input drawer.** The drawer rebuilt its buttons every 500 ms when anything
+  changed. A rebuild between a press and its release sends the click to the rows' common ancestor or nowhere, so
+  Leave did nothing and Add never came (CI 30845, WebKit). The redraw now waits for the release (as the Host menu's
+  does), and a click landing on an ancestor of the pressed button counts as that button. 10 of 10 after.
+- The neighbouring journeys passed once each; `c12-many-controllers`' Firefox case needs Xvfb, which eris has only
+  inside the CI image.

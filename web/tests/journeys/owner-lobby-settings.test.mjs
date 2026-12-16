@@ -251,15 +251,28 @@ for (const engine of [chromium, webkit]) test(`${engine.name()}: phone, keys and
     const oldLocal = await host.evaluate(()=>window.__jjRoom.view().seats.find(s=>s.localSource===1).seat);
     await host.getByRole('button',{name:'Pause',exact:true}).click();
     await host.getByRole('button',{name:'Controllers',exact:true}).click();
-    await localRow.getByRole('button',{name:'Leave',exact:true}).click();
-    await localRow.getByRole('button',{name:'Add',exact:true}).click();
+    // A press on Leave that is still down when the drawer has something new to draw still leaves. The pad is unplugged
+    // while the button is held, which rewrites the pad's row (the drawer redraws every 500 ms when its text changed).
+    // Before the fix the redraw replaced the pressed button, its click went nowhere and the row never offered Add (CI
+    // run 30845, WebKit: 'down:leave' then 'click:-', then 30 s waiting for Add). A person's press lasts a tenth of a
+    // second or more; a slow host makes the gap between a script's press and release as long.
+    const leave = localRow.getByRole('button',{name:'Leave',exact:true});
+    await leave.scrollIntoViewIfNeeded();
+    const at = await leave.boundingBox();
+    await host.mouse.move(at.x+at.width/2,at.y+at.height/2);
+    await host.mouse.down();
     await host.evaluate(()=>{
       const pad = window.__pads[0]; window.__pads[0]=null;
       const e = new Event('gamepaddisconnected');
       Object.defineProperty(e,'gamepad',{value:{...pad,connected:false}});
       window.dispatchEvent(e);
     });
-    await host.locator(`[data-jj-input-drawer] li[data-source="${padSource}"]`).getByRole('button',{name:'Remove',exact:true}).click();
+    const padRow = host.locator(`[data-jj-input-drawer] li[data-source="${padSource}"]`);
+    await host.waitForTimeout(1200);
+    assert.equal(await padRow.getAttribute('data-state'),'playing','the drawer holds its redraw while a button is pressed');
+    await host.mouse.up();
+    await localRow.getByRole('button',{name:'Add',exact:true}).click();
+    await padRow.getByRole('button',{name:'Remove',exact:true}).click();
     await shot(host,`${engine.name()}-controllers-paused-add-remove`);
     await host.keyboard.press('Escape');
     await wait(host,old=>{

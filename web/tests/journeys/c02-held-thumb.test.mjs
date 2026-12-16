@@ -111,7 +111,9 @@ const applied = (host) => host.evaluate(async () => {
   return {
     car: c.car, throttle: c.input.throttle, brake: c.input.brake, steer: c.input.steer, autopilot: !!c.autopilot, speed: c.speed,
     tick: o.tick, paused: o.host.pauseMask !== 0 || o.host.countdownMs > 0, pauseMask: o.host.pauseMask,
-    seat: { taken: seat.inputDropped, idleForMs: seat.idleForMs, inputAgeMs: seat.inputAgeMs, menuOpen: seat.menuOpen },
+    // A car that has just respawned waits at its anchor (R125) and gets no controls, whoever is driving.
+    respawning: c.race.held, wrecks: c.race.wrecks, recoveries: c.race.recoveries,
+    seat: { taken: seat.inputDropped, idleForMs: seat.idleForMs, inputAgeMs: seat.inputAgeMs, inputSeq: seat.inputSeq, menuOpen: seat.menuOpen },
   };
 });
 
@@ -131,6 +133,13 @@ const HOLD_MS = 1000;
  *  the sim applies from the phone while the room runs is read:
  *  - a paused room (and its count back in) is waited out and said in the test's output, and the check starts again once
  *    it runs: a pause neutralises every source, so what was applied across one says nothing of the stick;
+ *  - a car that has just respawned waits a second at its anchor and gets no controls from anyone (R125), so what was
+ *    applied then says nothing of the stick either: the hold is waited out and said in the output. This journey's car
+ *    respawns by the race's own rule: it sits or creeps under 3 m/s between checks, and a car that slow for 6 s is put
+ *    back on its anchor the moment its driver presses to go (`race.json` `recover.autoAfterS`), which here is the thumb
+ *    reaching the rim. When the checks before it took about six seconds between them (a loaded CI slot), the recovery
+ *    came a few ticks after the throttle did: one reading had the throttle, and the one 0.3 s later had a fresh sample,
+ *    a stick pushed 9 ms before, and no controls at all (CI run 30940);
  *  - a sample older than the host holds one (a phone page that got no turn for a second on a loaded machine) is not the
  *    stick's word either: the next one is waited for;
  *  - a car the host's own rules gave to the autopilot (nothing heard from the phone for 2 s, or no stick moved for
@@ -142,12 +151,13 @@ async function sim(host, t, ok, what, { car = null, takeBack = null } = {}) {
   if (car !== null) await pilot(host, car, false);
   try {
     const fresh = (a) => a.seat.inputAgeMs !== null && a.seat.inputAgeMs <= HOLD_MS;
-    const mine = (a) => !a.paused && !a.autopilot && fresh(a) && ok(a);
+    const mine = (a) => !a.paused && !a.respawning && !a.autopilot && fresh(a) && ok(a);
     const say = (a) => JSON.stringify(a);
     let a;
     let ran = 0;
     let at = Date.now();
     let pausedFor = null;
+    let respawnFor = null;
     let taken = 0;
     /** One reading; `ran` counts the time the room ran between readings. Returns whether a pause was met since the last. */
     const read = async () => {
@@ -162,10 +172,16 @@ async function sim(host, t, ok, what, { car = null, takeBack = null } = {}) {
         if (pausedFor) t.diagnostic(`${what}: the room was paused (${pausedFor.why}) for ${((now - pausedFor.since) / 1000).toFixed(1)} s or more; waited it out`);
         else if (stood) t.diagnostic(`${what}: the room stood still between two readings (${a.tick - before.tick} ticks in ${now - at} ms); read again`);
         pausedFor = null;
-        if (!stood) ran += now - at;
+        // The respawn's hold is not time the car could have been driven.
+        if (a.respawning) respawnFor ??= { since: now, wrecks: a.wrecks, recoveries: a.recoveries };
+        else if (respawnFor) {
+          t.diagnostic(`${what}: the race had put the car back on its anchor (recoveries ${respawnFor.recoveries}, wrecks ${respawnFor.wrecks}) and it waited there ${((now - respawnFor.since) / 1000).toFixed(1)} s or more with no controls from anyone; waited it out`);
+          respawnFor = null;
+        }
+        if (!stood && !a.respawning) ran += now - at;
       }
       at = now;
-      return a.paused || stood;
+      return a.paused || stood || a.respawning;
     };
     for (let again = 0; ; again++) {
       const wall = Date.now();
@@ -210,7 +226,17 @@ const nothing = (a) => a.throttle === 0 && a.brake === 0 && a.steer === 0;
  *  2.8 px on the diagonal; before the fix the base was drawn 47 px below the thumb once the item chip was up, with its
  *  knob pushed most of the way to the rim). */
 async function atRest(host, t, phone, thumbs, what, car = null) {
-  const v = await look(phone);
+  // What is drawn is read once the page has had a frame to draw it. A zone that moves under a held thumb (here the
+  // item chip's row going when the journey's autopilot uses the item) has its base redrawn by the zone's
+  // ResizeObserver, which runs with the next frame, before anything is painted; a measurement taken between the
+  // layout change and that frame forces the layout and sees the base where it was (28.3 px off upright, 1 run in 10 on
+  // two threads). Art still off after 5 s of frames is the fault this journey is for.
+  const off = (v) => Math.max(...[['drive', 0], ['action', 1]].flatMap(([name, i]) => ['base', 'knob'].map((part) => Math.hypot(v[name].art[part].x - thumbs.home[i].x, v[name].art[part].y - thumbs.home[i].y))));
+  let v = await look(phone);
+  for (const t0 = Date.now(); off(v) > 4 && Date.now() - t0 < 5000; ) {
+    await phone.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
+    v = await look(phone);
+  }
   for (const [name, i] of [['drive', 0], ['action', 1]]) {
     const s = v.sticks[name];
     assert.ok(s.x === 0 && s.y === 0 && s.touch === true, `${what}: the ${name} stick with its thumb where it landed reads ${JSON.stringify(s)}`);

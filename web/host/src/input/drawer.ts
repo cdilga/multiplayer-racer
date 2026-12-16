@@ -100,7 +100,11 @@ export function mountDrawer(root: HTMLElement, input: LocalInput, o: { everyMs?:
       .map((c) => controlsCard({ kind: 'keys', cluster: c.id }, data, { compact: true }))
       .join('')}</div>`;
     // Only when something changed: rebuilding every tick swaps the buttons out from under a pointer (or a
-    // Playwright click) on a host whose frames are slow.
+    // Playwright click) on a host whose frames are slow. And never under a press: a button replaced between its press
+    // and its release gets no click (the browser sends it to whatever the two have in common, or nowhere), so Leave,
+    // Sit out, Add or Remove did nothing and the row stayed as it was (CI run 30845: 'down:leave' then 'click:-', and
+    // no Add for 30 s). The redraw waits for the release, as the Host menu's does (chrome.ts, br-b2sv).
+    if (pressing) return;
     if (html !== last) {
       const open = el.querySelector<HTMLDetailsElement>('[data-keyboard-options]')?.open ?? false;
       // The pairing code being typed survives a re-render.
@@ -117,10 +121,28 @@ export function mountDrawer(root: HTMLElement, input: LocalInput, o: { everyMs?:
     }
   };
   let last = '';
+  // A press in flight (down, not yet up) holds the redraw; the button it began on answers a click that arrives on one of
+  // that button's ancestors (WebKit sends a click whose press and release landed on different nodes to what they have in
+  // common: the row moved under the pointer between the two).
+  let pressing = false;
+  let pressed: { el: HTMLButtonElement | null; at: number } = { el: null, at: 0 };
+  el.addEventListener('pointerdown', (e) => {
+    pressing = true;
+    pressed = { el: (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-act]') ?? null, at: performance.now() };
+  }, true);
+  // The click comes right after the release; with no click (dragged off the drawer) the redraw resumes a moment later.
+  const released = () => {
+    if (pressing) setTimeout(() => ((pressing = false), render()), 250);
+  };
+  window.addEventListener('pointerup', released, true);
+  window.addEventListener('pointercancel', released, true);
   // Sit out / Return and Leave act on that source's seat at the next tick boundary (plan §9).
   el.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest('button[data-act]') as HTMLButtonElement | null;
-    if (!b) return;
+    const from = pressed.el?.isConnected && (e.target as Node).contains(pressed.el) && performance.now() - pressed.at < 1500 ? pressed.el : null;
+    pressed = { el: null, at: 0 };
+    pressing = false;
+    const b = ((e.target as HTMLElement).closest('button[data-act]') as HTMLButtonElement | null) ?? from;
+    if (!b) return render();
     const source = Number(b.dataset.source);
     const act = b.dataset.act;
     if (act === 'sit-out') input.toggleSitOut(source);
@@ -149,7 +171,11 @@ export function mountDrawer(root: HTMLElement, input: LocalInput, o: { everyMs?:
   void loadDownloads().then(render);
   render();
   const t = setInterval(render, o.everyMs ?? 500);
-  return () => clearInterval(t);
+  return () => {
+    clearInterval(t);
+    window.removeEventListener('pointerup', released, true);
+    window.removeEventListener('pointercancel', released, true);
+  };
 }
 
 /** The native input helper's block (P1-C12.1): install it, connect, pair with its code, and its devices once paired. */
