@@ -536,6 +536,10 @@ impl Host {
         for input in self.inputs.values_mut() {
             input.car = None;
             input.dropped = false;
+            // br-nfs9: the new world's clock starts at 0; a seat still waiting for its first sample waits from here.
+            if input.unheard_since_ms.is_some() {
+                input.unheard_since_ms = Some(0);
+            }
         }
         self.round.bot_cars.clear();
         self.round.bot_ids.clear();

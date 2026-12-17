@@ -82,3 +82,17 @@ omits that header. A host-freshness age also omits upstream transport delay.
   across renders, or typing is lost on the next state change.
 - The helper's device list arrives before `LocalInput`'s next poll creates the sources: wait for drawer rows, don't
   assert them on the devices message.
+
+## Silence from the welcome (br-nfs9)
+
+- A seat's silence counts from its welcome until the controller's first sample (`SeatInput::unheard_since_ms`), so a
+  phone whose link dies before it ever sends goes to the autopilot DROPOUT_MS after the welcome, not ~30 s later when
+  the browser calls the link failed. Any sample clears it, car or not: the wire's `input_seat` and the host pad path
+  both drop samples for a seat without a car, so the flag is cleared before those filters (`seat_at`, `local_seat`).
+- **The sim's clock restarts at 0 with every world** (`reset_world`: each Countdown and Lobby builds a new `Sim`). An
+  absolute sim-ms stamp kept on a seat across worlds reads wrong: `saturating_sub` makes an old stamp "age 0". The
+  welcome stamp is rebased to 0 in `reset_world`; `SourceState`'s last-sample time and `unplugged_since_ms` are not
+  (br-c40o).
+- A test that seats a phone and then drives its car from the test surface (or leaves it "untouched" to model an idle
+  player) must send that phone's neutral refresh (`tests::neutral_refresh`, every 6 ticks = 20 Hz). A phone that sends
+  nothing is a dead link now, and its car goes to the autopilot 2 s after its welcome.

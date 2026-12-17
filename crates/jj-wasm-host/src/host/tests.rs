@@ -166,6 +166,28 @@ fn record(source: SourceHandle, seq: u16, drive: [i16; 2]) -> Vec<u8> {
     .unwrap()
 }
 
+/// br-nfs9: what a phone nobody touches still sends. A real controller refreshes its state at 20 Hz from its welcome, sticks
+/// at rest included, so a test's present-but-idle player sends this every 6 ticks rather than nothing: a phone that sends
+/// nothing is a dead link, and its car goes to the autopilot DROPOUT_MS after the welcome.
+pub(super) fn neutral_refresh(h: &mut Host, phones: &[&str], seq: u16) {
+    for p in phones {
+        let batch = StateBatch {
+            minor: STATE_MINOR,
+            batch_seq: seq,
+            sent_at_ms: 0,
+            records: vec![StateRecord {
+                source: SourceHandle(1),
+                seq,
+                drive: [0, 0],
+                action: [0, 0],
+                flags: StateFlags(StateFlags::AVAILABLE),
+            }],
+        };
+        h.handle(&net(p, Channel::State, batch.encode().unwrap()))
+            .unwrap();
+    }
+}
+
 /// Runs a host with the worker calling `advance` every `period_us` until `stop` ticks, with `script` (tick, message)
 /// scheduled; returns the final tick and hash.
 fn run(period_us: u64, stop: u64, script: &[(u64, Vec<u8>)]) -> (u64, [u8; 32]) {
@@ -1210,74 +1232,197 @@ fn a_held_throttle_survives_a_300_ms_sample_gap_and_a_closed_peer_is_neutral_at_
     assert_eq!(throttle(&h), 0, "a closed peer is neutral at once");
 }
 
-/// br-cjko.2: a phone joins and its link dies before its first input reaches the host. A source that has never sent a
-/// sample has no age, so it is never silent by the clock (`DROPOUT_MS` counts from the last sample); what hands its car
-/// over is the page saying the peer is gone (`PeerGone`: the browser reports the connection closed or failed), DROPOUT_MS
-/// after that. The phone's first pushed stick takes the car back. (Until then the car is its player's with nobody
-/// driving it: br-nfs9.)
+/// The car of a phone's seat, or a host pad's (`local:<id>`).
+fn car_of(h: &Host, endpoint: &str) -> Option<CarId> {
+    let conn = match endpoint.strip_prefix("local:") {
+        Some(id) => *h.locals.get(&LocalSourceId(id.parse().ok()?))?,
+        None => *h.conns.get(&EndpointId(endpoint.into()))?,
+    };
+    h.inputs.get(&h.seats.seat_of(conn)?)?.car
+}
+
+/// br-nfs9 (found in br-cjko.2): a phone joins and its link dies before its first input reaches the host. A source that
+/// has never sent has no sample age, so its silence counts from its welcome: its car goes to the autopilot DROPOUT_MS
+/// after the welcome with no word from the page (it used to wait for `PeerGone`, the browser calling the link failed,
+/// about 30 s). A neutral refresh doesn't take the car back; the phone's first pushed stick does. A slow phone whose
+/// first sample comes in under DROPOUT_MS (a loaded phone, a slow join) keeps its car throughout.
 #[test]
-fn a_seat_that_never_sent_a_sample_goes_to_the_autopilot_once_its_peer_is_gone() {
+fn a_seat_welcomed_and_never_heard_from_goes_to_the_autopilot_dropout_ms_after_its_welcome() {
     let mut h = driving_host();
-    for c in [
-        ControllerCmd::Hello {
-            protocol: PROTOCOL_VERSION,
-            build: BuildId("t".into()),
-            endpoint: EndpointId("phone".into()),
-            resume: None,
-        },
-        ControllerCmd::Claim {
-            request: RequestId(1),
-            name: "Phone".into(),
-        },
-    ] {
-        h.schedule(0, &net("phone", Channel::Cmd, c.encode()))
-            .unwrap();
+    for phone in ["phone", "slow"] {
+        for c in [
+            ControllerCmd::Hello {
+                protocol: PROTOCOL_VERSION,
+                build: BuildId("t".into()),
+                endpoint: EndpointId(phone.into()),
+                resume: None,
+            },
+            ControllerCmd::Claim {
+                request: RequestId(1),
+                name: phone.into(),
+            },
+        ] {
+            h.schedule(0, &net(phone, Channel::Cmd, c.encode()))
+                .unwrap();
+        }
     }
     let ms = |t: u64| t * u64::from(TICK_HZ) / 1000;
-    let gone = MainToSim::PeerGone {
-        endpoint: EndpointId("phone".into()),
-    }
-    .encode();
-    h.schedule(ms(500), &gone).unwrap();
-    while h.tick() < ms(500 + DROPOUT_MS - 100) {
-        h.step_one();
-    }
-    assert!(
-        !h.sim().has_autopilot(CarId(0)),
-        "not before DROPOUT_MS after the peer went"
-    );
-    while h.tick() < ms(500 + DROPOUT_MS + 200) {
-        h.step_one();
-    }
-    assert!(
-        h.sim().has_autopilot(CarId(0)),
-        "a seat the host never heard a sample from is on the autopilot DROPOUT_MS after its peer went"
-    );
-    // Its first deliberate input takes the car back, as after any dropout.
-    let batch = StateBatch {
-        minor: STATE_MINOR,
-        batch_seq: 1,
-        sent_at_ms: 0,
-        records: vec![StateRecord {
-            source: SourceHandle(1),
-            seq: 1,
-            drive: [0, 32_767],
-            action: [0, 0],
-            flags: StateFlags(StateFlags::AVAILABLE | StateFlags::DRIVE_TOUCH),
-        }],
+    // The slow phone's first sample comes 1.5 s after its welcome, then its 20 Hz refresh.
+    let slow = |h: &mut Host| {
+        let t = h.tick();
+        if t >= ms(1_500) && t.is_multiple_of(6) {
+            neutral_refresh(h, &["slow"], (t / 6) as u16);
+        }
     };
+    while h.tick() < ms(DROPOUT_MS - 100) {
+        slow(&mut h);
+        h.step_one();
+    }
+    let (dead, alive) = (car_of(&h, "phone").unwrap(), car_of(&h, "slow").unwrap());
+    assert!(
+        !h.sim().has_autopilot(dead),
+        "not before DROPOUT_MS after the welcome"
+    );
+    while h.tick() < ms(DROPOUT_MS + 200) {
+        slow(&mut h);
+        h.step_one();
+    }
+    assert!(
+        h.sim().has_autopilot(dead),
+        "a seat the host never heard a sample from is on the autopilot DROPOUT_MS after its welcome, no PeerGone"
+    );
+    // A neutral refresh is the phone back, but not its player driving: the autopilot keeps the car.
+    neutral_refresh(&mut h, &["phone"], 1);
+    while h.tick() < ms(DROPOUT_MS + 300) {
+        slow(&mut h);
+        h.step_one();
+    }
+    assert!(
+        h.sim().has_autopilot(dead),
+        "a stick at rest takes nothing back"
+    );
+    // Its first pushed stick takes the car back, as after any dropout.
     h.schedule(
-        ms(500 + DROPOUT_MS + 300),
-        &net("phone", Channel::State, batch.encode().unwrap()),
+        ms(DROPOUT_MS + 300),
+        &net(
+            "phone",
+            Channel::State,
+            record(SourceHandle(1), 2, [0, 32_767]),
+        ),
     )
     .unwrap();
-    while h.tick() < ms(500 + DROPOUT_MS + 1_500) {
+    while h.tick() < ms(DROPOUT_MS + 1_500) {
+        slow(&mut h);
         h.step_one();
     }
     assert!(
-        !h.sim().has_autopilot(CarId(0)),
+        !h.sim().has_autopilot(dead),
         "a pushed stick takes the car back"
     );
+    assert!(
+        !h.sim().has_autopilot(alive)
+            && !h.inputs.values().any(|i| i.car == Some(alive) && i.dropped),
+        "the slow phone's first sample came in time: it never lost its car"
+    );
+}
+
+/// br-nfs9: the join flow and the countdown. Seats claimed in the Lobby wait there with no car (R110) and get one on the
+/// Countdown's grid, in a new world whose clock starts at 0. A phone that sends (its first sample late, then its 20 Hz
+/// refresh) and a host pad joined from the input drawer (the page polls it, sticks at rest) keep their cars through the
+/// countdown and GO; a phone never heard from is on the autopilot by GO. Bots have no seat, so this rule never sees them:
+/// they stay on their own autopilot at their own pace.
+#[test]
+fn seats_that_send_keep_their_cars_through_the_countdown_and_a_never_heard_phone_is_on_the_autopilot_by_go()
+ {
+    use jj_session::director::Phase;
+    let mut h = Host::new(&init()).unwrap();
+    let ui = |ui: UiCommand| {
+        MainToSim::Ui {
+            command: CommandId(1),
+            ui,
+        }
+        .encode()
+    };
+    h.handle(&ui(UiCommand::SetBots { n: 1 })).unwrap();
+    for (k, phone) in ["late", "dead"].iter().enumerate() {
+        for c in [
+            ControllerCmd::Hello {
+                protocol: PROTOCOL_VERSION,
+                build: BuildId("t".into()),
+                endpoint: EndpointId((*phone).into()),
+                resume: Some(format!("s{k}")),
+            },
+            ControllerCmd::Claim {
+                request: RequestId(1),
+                name: (*phone).into(),
+            },
+        ] {
+            h.handle(&net(phone, Channel::Cmd, c.encode())).unwrap();
+        }
+    }
+    h.handle(&ui(UiCommand::LocalJoin {
+        source: LocalSourceId(7),
+    }))
+    .unwrap();
+    let ms = |t: u64| t * u64::from(TICK_HZ) / 1000;
+    // Each worker frame: the pad's poll every other tick, the late phone's refresh from 1.5 s on.
+    let mut frame = 0u64;
+    let mut step = |h: &mut Host| {
+        if frame.is_multiple_of(2) {
+            h.handle(&local(7, [0, 0])).unwrap();
+        }
+        if frame >= ms(1_500) && frame.is_multiple_of(6) {
+            neutral_refresh(h, &["late"], (frame / 6) as u16);
+        }
+        frame += 1;
+        h.step_one();
+        while h.next_message().is_some() {}
+    };
+    for _ in 0..ms(1_000) {
+        step(&mut h);
+    }
+    h.handle(&ui(UiCommand::StartRound)).unwrap();
+    let mut guard = 0;
+    while h.phase() != Phase::Running {
+        step(&mut h);
+        guard += 1;
+        assert!(guard < ms(30_000), "the round starts");
+        if h.phase() == Phase::Countdown
+            && let (Some(late), Some(pad)) = (car_of(&h, "late"), car_of(&h, "local:7"))
+        {
+            assert!(
+                !h.sim().has_autopilot(late) && !h.sim().has_autopilot(pad),
+                "the countdown never hands a seat that sends to the autopilot (tick {})",
+                h.tick()
+            );
+        }
+    }
+    for _ in 0..ms(1_000) {
+        step(&mut h);
+    }
+    let (late, pad, dead) = (
+        car_of(&h, "late").unwrap(),
+        car_of(&h, "local:7").unwrap(),
+        car_of(&h, "dead").unwrap(),
+    );
+    assert!(
+        !h.sim().has_autopilot(late),
+        "the late phone keeps its car after GO"
+    );
+    assert!(
+        !h.sim().has_autopilot(pad),
+        "the host pad keeps its car after GO"
+    );
+    assert!(
+        h.sim().has_autopilot(dead),
+        "the phone never heard from is on the autopilot"
+    );
+    assert!(
+        h.inputs.values().filter(|i| i.dropped).count() == 1,
+        "only the dead phone's seat is away"
+    );
+    let bot = h.round.bot_cars[0];
+    assert!(h.sim().has_autopilot(bot), "the bot drives itself");
 }
 
 /// Council review 2026-11-15: a phone that's gone (`PeerGone`) looked like a live player in the Lobby. Its seat reads as
@@ -2387,8 +2532,14 @@ fn finishing_the_race_on_demand_gives_intermission_with_standings_for_every_race
         .unwrap();
     }
     let mut now = 0u64;
+    // br-nfs9: the four phones send their sticks at rest at 20 Hz, as real ones do; nobody's link is dead.
+    let mut frame = 0u16;
     let mut step = |h: &mut Host, ticks: u64| {
         for _ in 0..ticks {
+            if frame.is_multiple_of(6) {
+                neutral_refresh(h, &["p1", "p2", "p3", "p4"], frame / 6);
+            }
+            frame = frame.wrapping_add(1);
             h.advance(now);
             now += 8_334;
             while h.next_message().is_some() {}
@@ -6443,6 +6594,10 @@ fn a_race_tells_the_tile_and_the_phone_its_laps_the_final_lap_each_place_held_an
     let mut guard = 0u64;
     let mut sunk = false;
     while h.phase() != Phase::Intermission {
+        // br-nfs9: Ava's phone sends its sticks at rest at 20 Hz, as a real one does.
+        if guard.is_multiple_of(6) {
+            neutral_refresh(&mut h, &["p1"], (guard / 6) as u16);
+        }
         h.step_one();
         guard += 1;
         assert!(guard < 600 * 120, "the race ends");
@@ -6817,6 +6972,10 @@ fn the_first_driven_seat_starts_the_clock_and_scores_though_an_untouched_phone_f
     let (mut waited, mut counted) = (0u32, 0u32);
     let mut guard = 0u64;
     while h.phase() != Phase::Intermission {
+        // br-nfs9: both phones send their sticks at rest at 20 Hz, Bo's untouched one too: Bo is there, not driving.
+        if guard.is_multiple_of(6) {
+            neutral_refresh(&mut h, &["p1", "p2"], (guard / 6) as u16);
+        }
         h.step_one();
         guard += 1;
         assert!(guard < 900 * 120, "the round ends");
@@ -6981,6 +7140,10 @@ fn a_derby_seat_nobody_touched_is_placed_by_its_points_and_scores_nothing() {
     let mut driven = None;
     let mut guard = 0u64;
     while h.phase() != Phase::Intermission {
+        // br-nfs9: both phones send their sticks at rest at 20 Hz, Bo's untouched one too: Bo is there, not driving.
+        if guard.is_multiple_of(6) {
+            neutral_refresh(&mut h, &["p1", "p2"], (guard / 6) as u16);
+        }
         h.step_one();
         while h.next_message().is_some() {}
         guard += 1;

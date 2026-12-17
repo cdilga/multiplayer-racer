@@ -144,6 +144,11 @@ struct SeatInput {
     /// R119: when (sim ms) this seat's source reported itself unplugged (unavailable); `None` while it is plugged. The seat is
     /// held with its car on the autopilot; nothing expires it, the TV and the page show how long.
     unplugged_since_ms: Option<u64>,
+    /// br-nfs9: from the welcome until the controller's first sample arrives, when (sim ms) the seat started waiting for
+    /// it. A source that has never sent has no sample age, so its silence counts from here: a phone whose link dies
+    /// before its first sample goes to the autopilot DROPOUT_MS after its welcome, not when the browser calls the link
+    /// failed (about 30 s). Any sample clears it, with a car or not; a new world (its clock starts at 0) restarts it.
+    unheard_since_ms: Option<u64>,
     /// The first-drive prompts (C06): which of the seven controls the host has seen this seat do.
     prompt: prompts::PromptTrack,
     /// The player's learner-assist level (R125, `SetAssist`): carried to this seat's car every tick, so it holds across
@@ -912,7 +917,10 @@ impl Host {
             let unplugged_for = input
                 .unplugged_since_ms
                 .map_or(0, |t| now_ms.saturating_sub(t));
-            if age.is_some_and(|a| a > DROPOUT_MS) || unplugged_for > DROPOUT_MS {
+            // br-nfs9: a source never heard from is silent since its welcome.
+            let silent_for =
+                age.or_else(|| input.unheard_since_ms.map(|t| now_ms.saturating_sub(t)));
+            if silent_for.is_some_and(|a| a > DROPOUT_MS) || unplugged_for > DROPOUT_MS {
                 if !input.dropped && !self.sim.has_autopilot(car) {
                     self.sim.set_autopilot(car, true);
                     self.sim.set_bot_pace(car, idle_pace);
@@ -1174,6 +1182,14 @@ impl Host {
                     return;
                 };
                 for r in batch.records {
+                    // br-nfs9: heard from, whether or not the seat has its car yet (the Lobby's seats wait for the grid).
+                    if let Some(input) = self
+                        .seats
+                        .seat_at(conn, r.source)
+                        .and_then(|s| self.inputs.get_mut(&s))
+                    {
+                        input.unheard_since_ms = None;
+                    }
                     let Some(seat) = self.seats.input_seat(conn, r.source) else {
                         continue;
                     };
@@ -1265,6 +1281,8 @@ impl Host {
                 // without a car.
                 if let Some(input) = seat.and_then(|s| self.inputs.get_mut(&s)) {
                     input.note_plug(buttons & LOCAL_UNAVAILABLE == 0, now_ms);
+                    // br-nfs9: a host pad or key cluster sends every poll once claimed, car or not: it is heard from.
+                    input.unheard_since_ms = None;
                 }
                 // Like the wire (`Seats::input_seat`), a sample only counts once the seat has a car.
                 if let Some(input) = seat
@@ -1788,6 +1806,7 @@ impl Host {
                     idle_cued: false,
                     menu_open: false,
                     unplugged_since_ms: None,
+                    unheard_since_ms: Some(tick_ms(self.sim.tick())),
                     assist: jj_sim::assist::AssistLevel::Off,
                     start_lock: false,
                     // P1-C14: a host pad, wheel or key cluster has no phone to turn the prompts on, so its seat starts with them on.

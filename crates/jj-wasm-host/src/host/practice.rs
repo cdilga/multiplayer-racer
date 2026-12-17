@@ -425,7 +425,11 @@ mod tests {
             send(&mut h, p, ControllerCmd::Ready { on: true });
         }
         let mut now = 0;
-        for _ in 0..(120 * 30) {
+        for i in 0..(120 * 30u16) {
+            // br-nfs9: the phones wait for GO as real ones do, sending their sticks at rest at 20 Hz.
+            if i.is_multiple_of(6) {
+                crate::host::tests::neutral_refresh(&mut h, &RACERS, i / 6);
+            }
             step(&mut h, &mut now);
             if h.phase() == Phase::Running {
                 break;
