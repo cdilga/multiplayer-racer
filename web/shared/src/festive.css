@@ -1,0 +1,105 @@
+/* The Christmas theme (br-jfcl): loaded only while it is on (festive.ts), and every rule hangs off
+   :root[data-theme='christmas']. Decoration only: pseudo-elements that take no pointer events and sit outside the flow
+   (absolute or fixed), colours and backgrounds. Nothing here moves, resizes or relabels a control, so a press lands
+   where it did without the theme. An Aussie Christmas is a summer one: bunting, Santa hats, and the sun in a hat and
+   sunnies rather than snow. Assets beside this file, self-hosted. */
+:root[data-theme='christmas'] {
+  --xm-red: #E5322D;
+  --xm-red-deep: #8E1B3F;
+  --xm-green: #17803A;
+  --xm-bunting: url('./festive/bunting.svg');
+  --xm-hat: url('./festive/hat.svg');
+  --xm-sun: url('./festive/sun.svg');
+}
+
+/* A sticker in the kit's tag language: ink outline, slanted, a hard shadow. Shared by the greetings below. */
+:root[data-theme='christmas'] :is(.lobby, .results)::after,
+:root[data-theme='christmas'] .card-screen:has(.join-card)::before,
+:root[data-theme='christmas'] .brand::after {
+  pointer-events: none; box-sizing: border-box; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1;
+  color: var(--c-paper); background: var(--xm-sun) left .1em center / auto 150% no-repeat, var(--xm-red);
+  border: 2px solid var(--c-ink); box-shadow: 0 3px 0 rgb(21 32 58 / .55);
+}
+
+/* ---------- Host: lobby, results and the Host menu ---------- */
+/* The paper's dot grid in red and green. */
+:root[data-theme='christmas'] .lobby {
+  background:
+    radial-gradient(circle at 1px 1px, rgb(229 50 45 / .16) 1.2px, transparent 1.5px) 0 0 / calc(28px * var(--k)) calc(28px * var(--k)),
+    radial-gradient(circle at 1px 1px, rgb(23 128 58 / .16) 1.2px, transparent 1.5px) calc(14px * var(--k)) calc(14px * var(--k)) / calc(28px * var(--k)) calc(28px * var(--k)),
+    var(--c-paper);
+}
+/* Bunting along the top margin; the screens' own slabs paint over it where they reach into it. */
+:root[data-theme='christmas'] :is(.lobby, .results)::before,
+:root[data-theme='christmas'] .jj-menu::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(30px * var(--k)); pointer-events: none;
+  background: var(--xm-bunting) calc(-18px * var(--k)) 0 / auto 100% repeat-x;
+}
+/* The greeting sits in the bottom margin, under the roster and the results, clear of both. */
+:root[data-theme='christmas'] :is(.lobby, .results)::after {
+  content: 'Merry Chrissy, ya legends!'; position: absolute; left: max(16px, 4vw); bottom: 3px;
+  padding: .12em .6em .14em 1.9em; font-size: max(12px, calc(20px * var(--k)));
+  transform: rotate(-1.5deg) skewX(-8deg);
+}
+/* On the results the left column is an ink panel to the margin, so the greeting takes the right-hand corner. */
+:root[data-theme='christmas'] .results::after { left: auto; right: max(14px, 3.5vmin); }
+/* The footer: a candy-cane edge and a hat on the wordmark. */
+:root[data-theme='christmas'] .jj-foot::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: max(3px, calc(var(--foot) * .08)); pointer-events: none;
+  background: repeating-linear-gradient(-45deg, var(--xm-red) 0 8px, var(--c-paper) 8px 16px);
+}
+:root[data-theme='christmas'] .foot-logo { position: relative; }
+:root[data-theme='christmas'] .foot-logo::before {
+  content: ''; position: absolute; left: -.42em; top: -.22em; width: .9em; height: .74em; pointer-events: none;
+  background: var(--xm-hat) center / contain no-repeat; transform: rotate(-22deg);
+}
+
+/* ---------- Phone controller ---------- */
+/* The header's saffron brush edge becomes a candy cane. */
+:root[data-theme='christmas'] .strip:has(> .who .seatno)::after {
+  background: repeating-linear-gradient(-45deg, var(--xm-red) 0 7px, var(--c-paper) 7px 14px);
+}
+/* A Santa hat on the big seat number (the number is masked, so the hat hangs off the header instead). */
+:root[data-theme='christmas'] .strip:has(> .who .seatno)::before {
+  content: ''; position: absolute; left: 2px; top: -6px; z-index: 2; width: 44px; height: 36px; pointer-events: none;
+  background: var(--xm-hat) center / contain no-repeat; transform: rotate(-24deg);
+}
+/* A landscape phone's header is short: a smaller hat, higher, so the number's # stays clear. */
+@media (orientation: landscape) {
+  :root[data-theme='christmas'] .strip:has(> .who .seatno)::before { left: -3px; top: -9px; width: 32px; height: 26px; }
+}
+/* The join card: a hat on its icon and, where the screen has room above the card, the greeting. */
+:root[data-theme='christmas'] .join-card .state-icon { position: relative; }
+:root[data-theme='christmas'] .join-card .state-icon::after {
+  content: ''; position: absolute; left: -14px; top: -20px; width: 50px; height: 40px; pointer-events: none;
+  background: var(--xm-hat) center / contain no-repeat; transform: rotate(-26deg);
+}
+@media (min-height: 640px) {
+  :root[data-theme='christmas'] .card-screen:has(.join-card)::before {
+    content: 'Merry Chrissy!'; position: fixed; left: 0; right: 0; top: max(20px, 7vh); width: max-content; margin-inline: auto;
+    padding: .14em .6em .16em 2em; font-size: 26px; transform: rotate(-3deg) skewX(-8deg);
+  }
+}
+
+/* ---------- Landing ---------- */
+:root[data-theme='christmas'] body:has(> main.stage > .brand)::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none;
+  background: var(--xm-bunting) -10px 0 / auto 100% repeat-x;
+}
+:root[data-theme='christmas'] :is(.wordmark, .brand) { position: relative; }
+:root[data-theme='christmas'] .wordmark::before {
+  content: ''; position: absolute; left: -3%; top: -9%; width: 17%; aspect-ratio: 64 / 52; pointer-events: none;
+  background: var(--xm-hat) center / contain no-repeat; transform: rotate(-20deg);
+}
+:root[data-theme='christmas'] .brand::after {
+  content: 'Merry Chrissy!'; position: absolute; right: 0; bottom: 8%;
+  padding: .14em .55em .16em 1.95em; font-size: clamp(14px, 4.2vw, 24px); transform: rotate(-5deg) skewX(-8deg);
+}
+/* Where the landing hides its car the brand has no spare corner, so the greeting goes too. */
+@media (max-width: 719px) and (max-height: 700px) and (orientation: portrait), (max-height: 480px) and (min-width: 720px) {
+  :root[data-theme='christmas'] .brand::after { content: none; }
+}
+@media (min-width: 720px) {
+  :root[data-theme='christmas'] body:has(> main.stage > .brand)::before { height: 34px; }
+}

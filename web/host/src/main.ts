@@ -580,4 +580,6 @@ function ownerTools(params: URLSearchParams): boolean {
 
 declare const __JJ_OWNER_TOOLS__: boolean;
 
+// The Christmas theme (br-jfcl, 1 Dec to 10 Jan): presentation only, and a theme that fails to load never stops the page.
+void import('../../shared/src/festive').then((m) => m.christmas()).catch(() => undefined);
 void boot();

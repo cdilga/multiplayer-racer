@@ -12,6 +12,8 @@ const base = basePath();
 const routes = { host: `${base}host`, join: (code: string) => `${base}j/${code}` };
 
 applyProfile();
+// The Christmas theme (br-jfcl, 1 Dec to 10 Jan): presentation only, and a theme that fails to load never stops the page.
+void import('../../shared/src/festive').then((m) => m.christmas()).catch(() => undefined);
 paintKit(); // the brushed Host and Join buttons (the kit paints their slab and keeps it through resizes)
 
 const $ = <T extends HTMLElement>(id: string) => {

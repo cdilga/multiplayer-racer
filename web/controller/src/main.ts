@@ -76,4 +76,6 @@ async function boot(root: HTMLElement): Promise<void> {
   document.documentElement.dataset.jjController = 'ready';
 }
 
+// The Christmas theme (br-jfcl, 1 Dec to 10 Jan): presentation only, and a theme that fails to load never stops the page.
+void import('../../shared/src/festive').then((m) => m.christmas()).catch(() => undefined);
 if (app) void boot(app);

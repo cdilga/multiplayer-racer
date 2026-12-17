@@ -93,3 +93,8 @@
   held did not register as input, and the host took the car at 18 s like an untouched phone's. The test surface's
   autopilot from GO stands for a player (the host does not count that seat away); `place` puts a car back to delay it.
 
+- **The Christmas theme (br-jfcl) is off under automation.** Between 1 Dec and 10 Jan a person's browser wears it
+  (`web/shared/src/festive.ts`, `festive.css`), but a Playwright page stays plain unless it asks: `?theme=christmas`
+  (kept for the tab in sessionStorage), `?theme=auto` (the date rule), `?theme=none`. A capture meant to show the
+  season must ask. Its decoration is pseudo-elements only; `web/tests/journeys/christmas-theme.test.mjs` compares
+  every control's box with and without it, so a new rule that moves a control fails there.
