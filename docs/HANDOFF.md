@@ -1,45 +1,48 @@
-# Handoff: br-kbxc, the race's automatic recoveries count only pressed ticks (CopperOrchid, 2026-12-17)
+# Handoff: br-nfs9, a seat never heard from is silent since its welcome (WildPond, 2026-12-17)
 
-Branch `main`. Fix commit **21615cc7**, handed off `batch_pending` with `scripts/beads/close.sh`. Not promoted.
+Branch `main`. Fix commit **2aa83130**, handed off `batch_pending` with `scripts/beads/close.sh`. Not promoted.
 
 ## What changed
 
-- `crates/jj-sim/src/race/mod.rs`: two counters beside `c.slow`. `pressed_slow` counts slow ticks while the driver
-  presses (throttle or reverse) after the start. `pressed_no_progress` counts pressed ticks since legal progress last
-  rose (after the first gate, not finished, past the hold). Letting go pauses both. Getting up to speed clears
-  `pressed_slow`; a progress gain clears `pressed_no_progress`; a respawn or `Race::start` clears both. The auto-recover
-  reads `pressed_slow` ≥ `autoAfterS`; the no-progress rule reads `pressed_no_progress` ≥ `noProgressAfterS`
-  (`Race::no_progress_ticks` now returns that, so the tile's `missedBackMs` countdown pauses while nobody presses).
-  Recover's 1 s and the stuck hint's 3 s still read `c.slow`. Hashed under tag `0x9e` only while either counter is
-  non-zero, so free-drive sims (e.g. `roster/mixed-host.json`'s pinned hash) keep their hashes.
-- `assets/profiles/race.json` `what` text, the module doc, `docs/learnings/sim.md` (new section), and the
-  c02-held-thumb comment (the wait stays: a wreck can still respawn the car).
+- `crates/jj-wasm-host/src/host.rs`: `SeatInput::unheard_since_ms` is set to the welcome's sim ms. The dropout rule
+  reads `age.or_else(|| now - unheard_since_ms)`, so a phone whose link dies before its first sample goes to the
+  autopilot DROPOUT_MS (2 s) after the welcome. It used to wait for `PeerGone`, about 30 s. Any sample clears the flag,
+  car or not: wire records through `seats.seat_at` (before `input_seat`'s has-car filter) and host pad or key samples
+  before their has-car filter. Handback is unchanged: a stick at rest doesn't take the car back, a pushed stick does.
+- `host/round.rs` `reset_world`: the flag is rebased to 0. Every Countdown or Lobby builds a new `Sim` whose clock starts at 0.
+- Bots have no seat, so the rule never sees them. A host pad sends every poll once claimed, so it is heard in the
+  Lobby and keeps its car through the countdown. Real phones start their 20 Hz refresh at the welcome
+  (`web/controller/src/app/session.ts` poll), so nothing changes for people.
 
-## Checked
+## Tests
 
-- AC1: new fixture `scenarios/affordances/parked-then-go.json` (parked 8 s after GO, then full throttle): forwardSpeed
-  5.6 m/s 0.5 s after the press, recoveries 0. On the old rule it fails (speed 0, recoveries 1).
-  New jj-sim tests in `crates/jj-sim/tests/race.rs`: parked 8 s on the grid; stopped 12 s mid-race past gate 1.
-- AC2: the existing barrier test still recovers at exactly 6 s; a new test presses 3 s, lets go 4 s, presses again
-  and is recovered 3 s later.
-- AC3: the no-progress rule is changed the same way; a new test lets go for 3 s part-way through a wrong-way drive
-  and the car is put back after 10 s of pressing, not 10 s of clock. The existing wrong-way test is unchanged.
-- AC4: via RCH: jj-sim (all), jj-wasm-host with and without `--features testing`, jj-tools (scenario bank incl. the
-  new fixture), jj-procgen all pass; clippy `-D warnings` clean on jj-sim and jj-wasm-host. No bank fixture or
-  envelope changed.
-- **One test changed:** jj-wasm-host `the_first_driven_seat_starts_the_clock_and_scores_though_an_untouched_phone_finished_ahead`,
-  Ava's slowed pace 450 → 350. Measured: under the old rule Bo's idle car was respawned at tick 2760 (GO + 18 s, the
-  host autopilot's first press) and rolled off at speed, finishing 6 ticks ahead of Ava; without that respawn it is
-  2.8 s behind. At 350 it is 3.9 s ahead. The assertions are unchanged.
-- c02-held-thumb on eris (SwiftShader, `taskset -c 0-1`, fresh WASM, 21615cc7): 3/3 pass. Steps 1–3 logged no
-  respawn in any run. Step 5 (the journey's autopilot racing the car) logged 1 wreck and 2 Recover respawns in
-  runs 2 and 3: ordinary racing, not the parked-then-press case. Logs in eris `~/Work/runs/kbxc-c02/`.
+- New: `a_seat_welcomed_and_never_heard_from_goes_to_the_autopilot_dropout_ms_after_its_welcome` (AC1, plus a slow
+  phone whose first sample comes at 1.5 s and keeps its car) and
+  `seats_that_send_keep_their_cars_through_the_countdown_and_a_never_heard_phone_is_on_the_autopilot_by_go`
+  (late phone, drawer-joined host pad, dead phone, bot).
+- Replaced: `a_seat_that_never_sent_a_sample_goes_to_the_autopilot_once_its_peer_is_gone`. It asserted the old rule
+  (no handover until PeerGone).
+- The five tests that model present players with silent phones now send `tests::neutral_refresh` every 6 ticks. They
+  are `practice::racing_room`, `finishing_the_race_on_demand…`, `a_race_tells_the_tile…`,
+  `the_first_driven_seat…` and `a_derby_seat_nobody_touched…`. No expected value changed.
+- Checked: `cargo test -p jj-wasm-host` through rch, plain 101 and `--features testing` 108, all passing; clippy
+  `-D warnings` and fmt clean.
+- Checked on eris (SwiftShader, fresh WASM, `taskset -c 0-5`): the 37 journey files that seat synthetic controllers.
+  At concurrency 3, 89 passed. wheel, fl19-takedown and g06-derby failed only under that load: solo they pass at both
+  the parent (edfe7bf1) and 2aa83130. The lap-lines fork test fails at the parent too (br-fahy). The c12 Firefox test
+  needs Xvfb, which eris doesn't have. c13-one-join passed 13 of 13 in the batch and 3 of 3 solo.
 
-## Left
+## Open
 
-- At the next bead boundary: `scripts/beads/close.sh br-kbxc --finalize --commit 21615cc75` once CI containing it
-  is green. The manager promotes.
-- Trap from this session: an RCH `cargo run` returned ELF artifacts into the Mac's `target/debug` (RCH-E327, e.g.
-  `target/debug/jj`). A local `cargo run -p jj-tools` there may hit "exec format error" until it rebuilds.
-- Uncommitted files not mine, left alone: `docs/evidence/P1-A04*`, `docs/evidence/P1-V02/*`,
-  `docs/evidence/P1-M-presets/workspace-matrix.txt`.
+- **br-c40o** (P3, filed): `SourceState`'s last-sample time and `unplugged_since_ms` are old-world sim ms after a
+  Countdown, so they read as age 0 until the new clock passes them. A phone that went quiet in the Lobby, or a pad
+  unplugged there, isn't handed to the autopilot on the grid; only the idle rule or PeerGone takes it.
+- The test surface's fakes (`__jjTest.join`) send only while `drive` is set. A journey that seats a fake, never drives
+  it and runs over 2 s now sees its car on the autopilot. None of the 37 files failed for that reason. A new journey
+  that needs an idle player should drive `[0, 0]` through `untilFact`.
+- Trap noted in `docs/learnings/controllers.md` ("Silence from the welcome").
+
+## Tree
+
+Uncommitted and not mine, left alone: `docs/evidence/P1-A04*`, `docs/evidence/P1-V02/*`,
+`docs/evidence/P1-M-presets/workspace-matrix.txt`. Nothing is left running. The eris scratch in `/tmp/nfs9-*` is removed.
