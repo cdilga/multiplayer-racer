@@ -4,6 +4,17 @@ This repository uses `br` (Beads Rust) for task tracking and `bv` for graph-awar
 
 > `CLAUDE.md` is a symlink to this file. Claude Code and other agent tools read the same instructions.
 
+## Session budget (Chris, 6 Dec 2026)
+
+One manager thread runs this project, one worker session at a time. Almost all token spend went on agents re-reading contexts of 200k to 1M tokens, so:
+
+- One task per worker session. When the task is done, or the context passes about 200k tokens, commit, write a handoff of at most 60 lines to `docs/HANDOFF.md` (what works and how it was checked, what is left, branch and uncommitted files, anything still running), and end. Never resume a finished worker for new work: start a fresh one from the handoff.
+- Start no sub-agents or parallel workers unless the manager's brief asks for them.
+- Keep command output out of context: send build, test and log output to a file, then read its tail or grep it. Cap file reads.
+- Wait on long jobs once. Start anything slow (`triton-run`, `scripts/remote-linux.sh`, `ci-status --wait`, renders, publishes) with Bash `run_in_background` and a timeout that covers the whole job, then make one `t3_background_wait` call (call again only if it times out) or do other work. Never poll in the foreground with `until grep`, `sleep` or `for i in $(seq ...)` loops: every check re-reads the whole context. Between 3 and 6 Dec 2026 such loops cost about 13% of all spend and 73 agent-hours.
+- For Triton runs use `triton-run --log /tmp/tr-$(basename "$PWD").log <command>`: the full output goes to the file, and stdout gets only a summary (phase timings, failing tests, tail) ending in `triton-run: exit N`. If another run holds the repo's lock, it says whose run and waits for it.
+
+
 ## ⚠️ Owner direction: read first, overrides everything below
 
 Joystick Jammers is being rebuilt as **0.2**, developed on `main` (the `v0.2-revamp` branch until 2026-10-21). Precedence:
