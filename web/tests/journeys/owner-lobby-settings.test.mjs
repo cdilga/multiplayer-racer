@@ -250,28 +250,52 @@ for (const engine of [chromium, webkit]) test(`${engine.name()}: phone, keys and
     await wait(host,()=>window.__jjRoom.view().seats.find(s=>s.localSource===1)?.presence==='Active');
     const oldLocal = await host.evaluate(()=>window.__jjRoom.view().seats.find(s=>s.localSource===1).seat);
     await host.getByRole('button',{name:'Pause',exact:true}).click();
+    // br-guz1: Leave holds still from the Controllers page's first draw. Its box is read every frame for 2 s from the
+    // frame it first appears, while the pointer leaves the drawer and comes back onto Leave, as a person's would. Before
+    // the fix a race's fold for the floating drawer reached this page: the bar and the helper's block above the rows showed
+    // only while the pointer was over the drawer, so Leave sat at y 313 or 406 (1366x768) by where the pointer was, and a
+    // press made just as the pointer arrived landed beside it (CI run 31242 and eris, 1 run in 10: 'down:-'). And the
+    // menu centred the panel above the announcer caption's reserved space, so a caption ending moved Leave 27 px.
+    await host.evaluate(()=>{
+      window.__leaveBoxes = null;
+      const boxes = [];
+      let t0 = null;
+      let was = '';
+      const frame = ()=>{
+        const b = document.querySelector('[data-controllers-view] [data-jj-input-drawer] li[data-source="1"] [data-act=leave]')?.getBoundingClientRect();
+        if (b && t0 === null) t0 = performance.now();
+        if (b) {
+          const box = [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)];
+          // Each frame's box, and with each new box what was on the page: the panel's top and height, and the rows.
+          const now = box.join(',');
+          const p = document.querySelector('[data-controllers-view]').getBoundingClientRect();
+          boxes.push([Math.round(performance.now()-t0), ...box, ...(now === was ? [] : [`panel ${Math.round(p.top)}+${Math.round(p.height)}`, [...document.querySelectorAll('[data-controllers-view] .dr-rows li')].map(li=>li.textContent).join(' | ')])]);
+          was = now;
+        }
+        if (t0 !== null && performance.now()-t0 >= 2000) window.__leaveBoxes = boxes; else requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
     await host.getByRole('button',{name:'Controllers',exact:true}).click();
+    const leave = localRow.getByRole('button',{name:'Leave',exact:true});
+    await leave.waitFor();
+    await host.mouse.move(2,2);
+    await host.waitForTimeout(500);
+    await leave.hover();
+    await wait(host,()=>window.__leaveBoxes !== null);
+    const boxes = await host.evaluate(()=>window.__leaveBoxes);
+    const where = new Set(boxes.map(b=>b.slice(1,5).join(',')));
+    assert.equal(where.size,1,`Leave held still for 2 s from the page's first draw (${boxes.length} frames): ${JSON.stringify(boxes.filter(b=>b.length>5))}`);
     // A press on Leave that is still down when the drawer has something new to draw still leaves. The pad is unplugged
     // while the button is held, which rewrites the pad's row (the drawer redraws every 500 ms when its text changed).
     // Before the fix the redraw replaced the pressed button, its click went nowhere and the row never offered Add (CI
     // run 30845, WebKit: 'down:leave' then 'click:-', then 30 s waiting for Add). A person's press lasts a tenth of a
     // second or more; a slow host makes the gap between a script's press and release as long.
-    // The press has to begin on Leave. Just after the Controllers page opens its rows can still move (a press read from a
-    // bounding box, and 1 in 10 after hover(), landed beside it: CI run 31242 and eris, chromium, 'down:-'), so a press
-    // that missed is let go (it hits no button, so nothing happens) and made again, and said in the output.
-    const leave = localRow.getByRole('button',{name:'Leave',exact:true});
-    // The menu's history (its last 24 entries) records each press with the button it hit.
-    const lastDown = ()=>host.evaluate(()=>(window.__jjChrome?.history ?? []).filter(h=>h.startsWith('down:')).at(-1));
-    for (let tries = 1; ; tries++) {
-      await leave.hover();
-      await host.mouse.down();
-      const hit = await lastDown();
-      if (hit?.startsWith('down:leave')) break;
-      assert.ok(tries < 5,`the press began on Leave: ${hit}`);
-      console.log(`# ${engine.name()}: press ${tries} landed beside Leave (${hit}); let go and pressed again`);
-      await host.mouse.up();
-      await host.waitForTimeout(400);
-    }
+    // The menu's history (its last 24 entries) records each press with the button it hit: one press, and it is on Leave.
+    await leave.hover();
+    await host.mouse.down();
+    const hit = await host.evaluate(()=>(window.__jjChrome?.history ?? []).filter(h=>h.startsWith('down:')).at(-1));
+    assert.ok(hit?.startsWith('down:leave'),`the press began on Leave: ${hit}`);
     await host.evaluate(()=>{
       const pad = window.__pads[0]; window.__pads[0]=null;
       const e = new Event('gamepaddisconnected');

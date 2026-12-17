@@ -86,16 +86,21 @@ export function mountDrawer(root: HTMLElement, input: LocalInput, o: { everyMs?:
     const data = controlsData();
     const padsHint = morePadsHint([...(navigator.getGamepads?.() ?? [])]);
     const legends = input.clusters().map((c) => `<li><b>${esc(c.label)}</b>: drive ${Object.values(c.drive).map(key).join(' / ')}, action ${Object.values(c.action).map(key).join(' / ')}, Identify ${key(c.identify)}, Ready ${key(c.ready)}</li>`).join('');
+    // The rows come straight after the head and the bar, which never change height. Everything whose height does (the
+    // no-pad line goes when a pad arrives, the more-pads hint comes with a fifth, the helper's block changes with its state,
+    // the keyboard options open) sits below them, so a pad plugged in or a helper pairing never moves a row under a tap
+    // (br-guz1).
     const html = `<div class="drawer-head" tabindex="0">Keys &amp; pads${seated ? ` · ${seated} playing` : ''}</div>
       <div class="dr-bar"><button type="button" data-act="keys-toggle" aria-pressed="${on}">Keyboard players: ${on ? 'on' : 'off'}</button><button type="button" data-act="controls">Controls</button></div>
+      <ul class="dr-rows">${rows.join('')}</ul>
+      ${input.list().some((s) => s.kind === 'pad' || s.kind === 'wheel') ? '' : '<p class="dr-nopad" data-no-pad>No pad found yet: plug one in (or pair it with this computer) and press any button on it.</p>'}
       ${padsHint && !input.helper.owns('pad') ? `<p class="dr-options" data-more-pads>${padsHint}</p>` : ''}
       ${helperPanel(input)}
       <details class="dr-options" data-keyboard-options><summary>Add another keyboard</summary>
         <p>Use a different cluster on each keyboard:</p><ul class="dr-legends">${legends}</ul>
         ${o.joinUrl ? `<p>Or plug it into a phone or laptop and <a href="${esc(o.joinUrl)}" target="_blank" rel="noopener">join this room there</a>.</p>${qr}` : ''}
       </details>
-      ${input.list().some((s) => s.kind === 'pad' || s.kind === 'wheel') ? '' : '<p class="dr-nopad" data-no-pad>No pad found yet: plug one in (or pair it with this computer) and press any button on it.</p>'}
-      <ul class="dr-rows">${rows.join('')}</ul><div class="dr-cards">${input
+      <div class="dr-cards">${input
       .clusters()
       .map((c) => controlsCard({ kind: 'keys', cluster: c.id }, data, { compact: true }))
       .join('')}</div>`;

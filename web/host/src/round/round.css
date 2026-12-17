@@ -589,6 +589,10 @@ body:has(#jj-caption .capt) .jj-drive-qr { bottom: calc(max(5vh, 30px) + 12px + 
 }
 /* The whole settings page scrolls. Shrinking a slot lets its buttons spill behind Back. */
 .mn-panel.controls:is([data-controllers-view], [data-display-sound], [data-advanced]) > * { flex-shrink: 0; }
+/* Controllers hangs from the top of the menu, not its middle: its rows change while it is open (a pad arrives, a row's
+   state or seat changes), and a centred panel that grows by one row moved every row above it by half a row under a
+   tap on Leave or Sit out (br-guz1). */
+.mn-panel[data-controllers-view] { align-self: start; }
 /* Race rules (council review 2026-11-15: one tall column overflowed 1080p and pushed Back below the scroll). The rule
    groups sit in as many columns as fit (two on a TV, one on a phone) and only they scroll; the title, the hint and Back
    stay in the panel, so Back is always on screen. */

@@ -897,3 +897,18 @@ Reproduced on eris under SwiftShader with each run pinned to 2 to 4 threads (`ta
   of the pressed button only within 1.5 s of the press, so a Leave held 1.2 s on a slow host, with its row shifted,
   was lost (a game bug: a person's long press too). The fallback now lasts until the release, however long the press.
   10 of 10 on three eris threads.
+- **Why the rows moved (br-guz1; AmberValley, 2026-12-17).** Not a redraw: CSS. The floating drawer's race-time fold
+  (`index.html` and `drawer.css`: in Countdown/Running the bar and the helper/keyboard blocks show only on `:hover` or
+  `:focus-within`; in Finalising/Intermission the rows too) out-specified the Controllers panel's overrides, so on
+  Host menu → Controllers in a paused race Leave sat at y 313 with the pointer off the drawer and at y 406 with it on
+  (1366x768, Chromium and WebKit alike). The pointer left where the Controllers button was usually lands on the drawer,
+  so a press mostly hit; when the hover state caught up after Playwright's stability check (or a person's pointer
+  arrived from outside), the rows jumped 93 px under it. Measured with Leave's box per frame and the pointer moved off
+  and on; the first async redraw and the 500 ms redraw moved nothing. Fix: the fold rules carry
+  `:not([data-controllers-panel] > *)`, and the blocks whose height changes (no-pad line, more-pads hint, helper,
+  keyboard options) sit below the rows. A second, rarer cause showed once in 10 runs after that (Leave 27 px lower at
+  1.6 s): the menu centres its panel and reserves the announcer caption's height in its bottom padding
+  (`--jj-caption-space`, 38 px caption + 16), so a caption appearing or ending moved the whole centred panel by half,
+  27 px (probe: Leave 242 → 215 → 242 as the space went 0 → 54 → 0, both engines). Controllers now hangs from the top
+  of the menu (`align-self: start`), which also keeps a growing row list from moving the rows above it. **Trap:** a rule written for a floating widget keeps matching after the
+  widget is re-homed into a page; scope it to the floating case rather than out-specifying it in the new home.
