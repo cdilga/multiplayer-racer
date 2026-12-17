@@ -1,0 +1,21 @@
+{
+ "scenario": "parked-then-go",
+ "what": "br-kbxc: a slow start. A Cruz Missile sits on the grid with no input for 8 s after GO (past recover.autoAfterS, 6 s, so the stuck hint shows), then its player pushes full throttle: it drives off from where it stood. The automatic recovery counts only the ticks its driver presses to go, so the first press is not a respawn to its anchor and a 1 s hold (before the fix it was: speed 0 for a second, recoveries 1).",
+ "map": "maps/greybox-loop.json",
+ "seed": 17,
+ "ticks": 1200,
+ "race": {"laps": 3, "atTick": 0},
+ "cars": [
+  {"routePoint": 30, "lateral": 0}
+ ],
+ "inputs": [
+  {"car": 0, "fromTick": 960, "toTick": 1200, "throttle": 1.0}
+ ],
+ "expect": [
+  {"car": 0, "atTick": 960, "metric": "travel", "min": 0, "max": 0.5},
+  {"car": 0, "atTick": 1020, "metric": "forwardSpeed", "min": 2, "max": 40},
+  {"car": 0, "metric": "recoveries", "min": 0, "max": 0},
+  {"car": 0, "metric": "travel", "min": 5, "max": 120},
+  {"car": 0, "metric": "forwardSpeed", "min": 5, "max": 40}
+ ]
+}

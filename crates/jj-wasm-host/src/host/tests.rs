@@ -6828,9 +6828,11 @@ fn the_first_driven_seat_starts_the_clock_and_scores_though_an_untouched_phone_f
             h.sim.set_autopilot(cars[0], true);
         }
         // Once the host has taken both idle seats (Bo's for real, Ava's on top of her own driving), Ava is slowed so
-        // Bo's untouched car comes home ahead of her.
+        // Bo's untouched car comes home ahead of her. br-kbxc: 350 (was 450). Bo's car used to be put back on its grid
+        // slot and rolled off at speed the moment the host's autopilot first pressed (it had sat 18 s, which the
+        // stuck rule counted), and came home 6 ticks ahead of Ava at 450; from a standing start it is 2.8 s behind.
         if !slowed && h.inputs.values().filter(|i| i.dropped).count() == 2 {
-            h.sim.set_bot_pace(driven.unwrap(), 450);
+            h.sim.set_bot_pace(driven.unwrap(), 350);
             slowed = true;
         }
         let phase = h.phase();

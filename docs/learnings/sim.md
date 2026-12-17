@@ -706,3 +706,20 @@ all new). Game time, so a loaded machine changes how long a run takes and not on
 - **Levels far apart are not a pack.** `jj balance --levels` (the host's levels, a third of the pack each) on the
   bank's four tracks: 1.25 lead changes a race and the last car 33 s behind, against the pace pack's envelopes (2.5
   and 27 s). `jj balance` keeps the pace pack by default for that reason: the item bands were chosen on it.
+
+## The automatic recoveries count only pressed ticks (br-kbxc, CopperOrchid, 2026-12-17)
+
+- **A clock that runs while nobody presses fires at the first press.** The stuck rule (`recover.autoAfterS`) read the
+  plain slow run and the no-progress rule a wall clock, and both only checked that the driver was pressing *now*: a
+  car parked 6 s (or 10 s past a gate) was put back on its anchor and held 1 s the moment its throttle went down. Both
+  now count `pressed_slow` / `pressed_no_progress`, which advance only on ticks the driver presses; letting go pauses
+  them, speed / a progress gain / a respawn / a new start clears them. `c.slow` still feeds Recover's 1 s and the stuck
+  hint's 3 s. `scenarios/affordances/parked-then-go.json` fails on the old rule (speed 0 half a second after the press,
+  recoveries 1).
+- **The bug's respawn was a rolling start, and a test leaned on it.** A respawn rolls off at 0.6 of the plan speed
+  (R125), so an idle seat the host's autopilot took at 18 s got put back on its grid slot and rolled off faster than a
+  standing start: jj-wasm-host's `the_first_driven_seat_starts_the_clock…` had its untouched car home 6 ticks ahead
+  only because of it. When a rule change moves a finishing order, compare the respawn events before and after first.
+- **New race state hashed only while it is non-zero** (tag `0x9e`), as bots and absent players are: sims that never
+  run a pressed clock (free drive, `roster/mixed-host.json`'s pinned hash) keep their hashes. Every race fixture's
+  state hash moves, but those are only compared live against replay.

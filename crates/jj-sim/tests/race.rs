@@ -1316,3 +1316,224 @@ fn a_wide_line_beside_the_road_still_takes_the_gate() {
         let _ = car;
     }
 }
+
+/// Places `car` where it is now, facing the same way, at rest: a car stopped mid-race.
+fn stop_where_it_is(s: &mut Sim, car: CarId) -> [f32; 3] {
+    let st = s.car_state(car).unwrap();
+    s.place_car(
+        car,
+        SpawnPose {
+            x: st.position[0],
+            y: st.position[1],
+            z: st.position[2],
+            heading: st.heading,
+        },
+        0.0,
+        [0.0; 3],
+    );
+    st.position
+}
+
+/// Holds `car`'s throttle for `ticks`, recording the first tick a Recover respawn shows up.
+fn press(s: &mut Sim, car: CarId, ticks: u64, throttle: i16, at: &mut Option<u64>) {
+    for _ in 0..ticks {
+        s.set_input(
+            car,
+            DriveInput {
+                throttle,
+                ..Default::default()
+            },
+        );
+        s.step();
+        if at.is_none() && respawns(s, car.0, Respawned::Recover) > 0 {
+            *at = Some(s.tick());
+        }
+    }
+}
+
+fn assert_replays(map: &LoadedMap, s: &Sim) {
+    let journal = Journal::from_bytes(&s.journal().to_bytes()).unwrap();
+    let replay = Sim::replay(
+        map,
+        &Registry::generic(),
+        VehicleProfile::cruz(),
+        &journal,
+        s.tick(),
+    );
+    assert_eq!(replay.state_hash(), s.state_hash());
+    assert_eq!(replay.race().events(), s.race().events());
+}
+
+/// br-kbxc: a car left on the grid for 8 s after GO with no input, then given full throttle, drives off from where it
+/// stood. The stuck rule counts only the ticks its driver presses, so the first press isn't a respawn and a 1 s hold.
+#[test]
+fn a_car_parked_8_s_after_go_drives_off_from_where_it_stood() {
+    let map = greybox();
+    let mut s = sim(&map, 13);
+    let car = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    steps(&mut s, S);
+    s.start_race(3);
+    steps(&mut s, 8 * S);
+    assert!(s.race().is_stuck(car.0, s.tick()), "the hint still shows");
+    let stood = s.car_state(car).unwrap().position;
+    let mut recovered = None;
+    press(&mut s, car, 1, 32_767, &mut recovered);
+    assert!(
+        !s.race().is_held(car.0, s.tick()),
+        "no hold at the first press"
+    );
+    press(&mut s, car, 2 * S, 32_767, &mut recovered);
+    assert_eq!(recovered, None, "not put back on its anchor");
+    assert_eq!(s.race().car(car.0).unwrap().recoveries, 0);
+    let st = s.car_state(car).unwrap();
+    let moved = (st.position[0] - stood[0]).hypot(st.position[2] - stood[2]);
+    assert!(
+        moved > 5.0 && st.forward_speed > 3.0,
+        "drove off: {moved} m, {} m/s",
+        st.forward_speed
+    );
+    assert_replays(&map, &s);
+}
+
+/// br-kbxc: the same mid-race, past the first gate, where the no-progress rule also applies: stopped for 12 s (past
+/// both `autoAfterS` and `noProgressAfterS`) with no input, the car drives on when its driver presses again.
+#[test]
+fn a_car_stopped_12_s_mid_race_drives_on_when_pressed() {
+    let map = greybox();
+    let mut s = sim(&map, 14);
+    let car = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    s.start_race(3);
+    steps(&mut s, S);
+    drive_through(&map, &mut s, car, 0);
+    assert_eq!(s.race().car(0).unwrap().gates_passed, 1);
+    let rules = s.race().rules;
+    stop_where_it_is(&mut s, car);
+    s.set_input(car, DriveInput::default());
+    steps(&mut s, 12 * S);
+    assert!(12 * S > rules.no_progress_ticks && 12 * S > rules.auto_recover_ticks);
+    assert_eq!(
+        s.race().no_progress_ticks(car.0, s.tick()),
+        0,
+        "nobody pressed"
+    );
+    let stood = s.car_state(car).unwrap().position;
+    let mut recovered = None;
+    press(&mut s, car, 1, 32_767, &mut recovered);
+    assert!(
+        !s.race().is_held(car.0, s.tick()),
+        "no hold at the first press"
+    );
+    press(&mut s, car, 2 * S, 32_767, &mut recovered);
+    assert_eq!(recovered, None, "not put back on its anchor");
+    let st = s.car_state(car).unwrap();
+    let moved = (st.position[0] - stood[0]).hypot(st.position[2] - stood[2]);
+    assert!(moved > 5.0, "drove on: {moved} m");
+    assert_replays(&map, &s);
+}
+
+/// br-kbxc: a wedged car whose driver lets go part-way is still recovered after `recover.autoAfterS` of pressing in all:
+/// letting go pauses the count, it doesn't restart it.
+#[test]
+fn a_wedged_car_is_recovered_after_6_s_of_pressing_with_a_pause_between() {
+    let map = greybox();
+    let mut s = sim(&map, 11);
+    let car = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    steps(&mut s, S);
+    // Nose to the hairpin's first barrier, as in the pinned test above.
+    s.place_car(
+        car,
+        SpawnPose {
+            x: 170.0,
+            y: 0.3,
+            z: -5.9,
+            heading: std::f32::consts::PI,
+        },
+        0.0,
+        [0.0; 3],
+    );
+    s.start_race(3);
+    let auto = s.race().rules.auto_recover_ticks;
+    let mut recovered = None;
+    press(&mut s, car, 3 * S, 32_767, &mut recovered);
+    s.set_input(car, DriveInput::default());
+    steps(&mut s, 4 * S);
+    assert_eq!(recovered, None);
+    let again = s.tick();
+    press(&mut s, car, 5 * S, 32_767, &mut recovered);
+    let at = recovered.expect("recovered by the race");
+    assert!(
+        (at - again).abs_diff(auto - 3 * S) <= 2,
+        "recovered {} ticks after pressing again, expected {}",
+        at - again,
+        auto - 3 * S
+    );
+    assert_replays(&map, &s);
+}
+
+/// br-kbxc: the no-progress clock likewise counts pressed ticks only. A car driving the wrong way, released for 3 s
+/// part-way, is put back once its driver has pressed for `noProgressAfterS` since its last gain, not 10 s of clock.
+#[test]
+fn the_no_progress_rule_counts_only_pressed_ticks() {
+    let map = greybox();
+    let mut s = sim(&map, 21);
+    let car = s.spawn_car(route_spawn(&map, 30, 0.0, 0.6));
+    s.start_race(3);
+    steps(&mut s, S);
+    drive_through(&map, &mut s, car, 0);
+    let rules = s.race().rules;
+    let st = s.car_state(car).unwrap();
+    s.place_car(
+        car,
+        SpawnPose {
+            x: st.position[0],
+            y: st.position[1],
+            z: st.position[2],
+            heading: st.heading + std::f32::consts::PI,
+        },
+        0.0,
+        [0.0; 3],
+    );
+    let (mut mark, mut pressed) = (s.race().car(0).unwrap().best_progress_tick, 0u64);
+    let mut at = None;
+    // 5 s pressed, 3 s released, then pressed until it is put back.
+    for i in 0..18 * S {
+        if at.is_some() {
+            break;
+        }
+        let throttle = if (5 * S..8 * S).contains(&i) {
+            0
+        } else {
+            9_000
+        };
+        s.set_input(
+            car,
+            DriveInput {
+                throttle,
+                ..Default::default()
+            },
+        );
+        s.step();
+        let m = s.race().car(0).unwrap().best_progress_tick;
+        if m != mark {
+            (mark, pressed) = (m, 0);
+        } else if throttle > 0 {
+            pressed += 1;
+        }
+        if respawns(&s, car.0, Respawned::Recover) > 0 {
+            at = Some((s.tick(), mark, pressed));
+        }
+    }
+    let (at, mark, pressed) = at.expect("put back on its anchor");
+    assert!(
+        pressed.abs_diff(rules.no_progress_ticks) <= 2,
+        "after {pressed} pressed ticks, expected {}",
+        rules.no_progress_ticks
+    );
+    assert!(
+        at - mark > rules.no_progress_ticks + 2 * S,
+        "the 3 s nobody pressed didn't count ({} ticks since the mark)",
+        at - mark
+    );
+    assert_eq!(respawns(&s, car.0, Respawned::Recover), 1);
+    assert_replays(&map, &s);
+}

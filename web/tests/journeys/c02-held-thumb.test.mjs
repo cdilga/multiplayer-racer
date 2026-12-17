@@ -135,11 +135,11 @@ const HOLD_MS = 1000;
  *    it runs: a pause neutralises every source, so what was applied across one says nothing of the stick;
  *  - a car that has just respawned waits a second at its anchor and gets no controls from anyone (R125), so what was
  *    applied then says nothing of the stick either: the hold is waited out and said in the output. This journey's car
- *    respawns by the race's own rule: it sits or creeps under 3 m/s between checks, and a car that slow for 6 s is put
- *    back on its anchor the moment its driver presses to go (`race.json` `recover.autoAfterS`), which here is the thumb
- *    reaching the rim. When the checks before it took about six seconds between them (a loaded CI slot), the recovery
- *    came a few ticks after the throttle did: one reading had the throttle, and the one 0.3 s later had a fresh sample,
- *    a stick pushed 9 ms before, and no controls at all (CI run 30940);
+ *    sits or creeps under 3 m/s between checks. Until br-kbxc a car that slow for 6 s was put back on its anchor the
+ *    moment its driver pressed to go (`race.json` `recover.autoAfterS`), here the thumb reaching the rim: with the
+ *    checks six seconds apart (a loaded CI slot), one reading had the throttle and the one 0.3 s later a fresh sample,
+ *    a stick pushed 9 ms before and no controls at all (CI run 30940). The race now counts only the ticks its driver
+ *    presses, so that no longer happens; a real wreck (a wall, a fall) can still respawn the car, so the wait stays;
  *  - a sample older than the host holds one (a phone page that got no turn for a second on a loaded machine) is not the
  *    stick's word either: the next one is waited for;
  *  - a car the host's own rules gave to the autopilot (nothing heard from the phone for 2 s, or no stick moved for

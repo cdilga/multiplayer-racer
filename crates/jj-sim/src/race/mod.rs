@@ -25,12 +25,16 @@
 //! - **Recover** is allowed after 1 s under 3 m/s, or when inverted. It respawns at the anchor and holds the car for the
 //!   2 s penalty.
 //! - **Stuck.** A racing car under 3 m/s for 3 s is flagged stuck ([`Race::is_stuck`]: the TV tile tells its player to
-//!   tap Recover), and from 6 s, while its driver is pressing to go (throttle or reverse: [`Race::set_driving`]), the race
-//!   recovers it itself (council review round 3: a wedged car sat at 0 m/s until the race ended). A car parked with no
-//!   input is left where it is (an idle player's car is the autopilot's, which presses Recover itself). The numbers are
-//!   `assets/profiles/race.json` `recover`.
-//! - **No progress.** A racing car whose legal progress has not risen for `recover.noProgressAfterS` (10 s), its driver
-//!   pressing to go, is put back on its anchor the same way (br-654o.2.9: a car can be moving and still going nowhere).
+//!   tap Recover), and once it has been under 3 m/s for 6 s *of its driver pressing to go* (throttle or reverse:
+//!   [`Race::set_driving`]), the race recovers it itself (council review round 3: a wedged car sat at 0 m/s until the
+//!   race ended). Only pressed ticks count towards those 6 s (br-kbxc): a car parked or creeping with no input is left
+//!   where it is, and drives off from there when its driver presses again, however long it sat (an idle player's car
+//!   is the autopilot's, which presses Recover itself). Letting go pauses the count; getting up to speed or a respawn
+//!   ends it. The numbers are `assets/profiles/race.json` `recover`.
+//! - **No progress.** A racing car whose legal progress has not risen for `recover.noProgressAfterS` (10 s) of its
+//!   driver pressing to go is put back on its anchor the same way (br-654o.2.9: a car can be moving and still going
+//!   nowhere). As with the stuck rule, only pressed ticks count (br-kbxc): a car stopped mid-race isn't moved the moment
+//!   its driver presses again.
 //! - **Carried past.** The `recover.carryAfterRespawns`-th respawn in a row on the same anchor (3: no gate passed in
 //!   between) puts the car on the next gate's anchor with that gate counted (br-654o.2.9: cars fell into the same gap for
 //!   the rest of the race). Never across the last finish line.
@@ -724,7 +728,14 @@ pub struct CarRace {
     /// Recent legal progress, for placing a drop-in behind this car.
     history: Vec<ProgressSample>,
     rest_inverted: u64,
+    /// Ticks in a row under `recover.speedBelowMps` (Recover's 1 s, the stuck hint's 3 s), pressed or not.
     slow: u64,
+    /// Of this slow run while racing, the ticks its driver pressed to go (br-kbxc): the automatic recovery's 6 s.
+    /// Letting go pauses it; the car's getting up to speed, a respawn or a new start clears it.
+    pressed_slow: u64,
+    /// Ticks its driver pressed to go since its legal progress last rose (or its hold ended, or the start): the
+    /// no-progress rule's clock (br-kbxc). Paused while nobody presses.
+    pressed_no_progress: u64,
     /// Ticks in a row over a pit it is racing (see [`Course::over_pit_for`]).
     over_pit: u64,
     /// The gate (race order) this car missed: it has since crossed one further round than the catch-up allows, so it
@@ -796,6 +807,8 @@ impl Race {
             history: Vec::new(),
             rest_inverted: 0,
             slow: 0,
+            pressed_slow: 0,
+            pressed_no_progress: 0,
             over_pit: 0,
             missed: None,
             last: None,
@@ -892,9 +905,10 @@ impl Race {
         }
     }
 
-    /// How long `car` has made no legal progress while racing (ticks): since its progress high-water mark last rose,
-    /// counted from no earlier than the start or the end of its last respawn's hold; zero before its first gate, once it
-    /// has finished, once the race is over and while it is held.
+    /// How long `car` has made no legal progress while racing and its driver pressing to go (ticks): pressed ticks since
+    /// its progress high-water mark last rose, counted from no earlier than the start or the end of its last respawn's
+    /// hold (br-kbxc: ticks nobody pressed don't count); zero before its first gate, once it has finished, once the race
+    /// is over and while it is held. The rule moves the car when this reaches `recover.noProgressAfterS`.
     pub fn no_progress_ticks(&self, car: u32, tick: u64) -> u64 {
         let (Some(start), None, Some(c)) =
             (self.started_at, self.over, self.cars.get(car as usize))
@@ -903,10 +917,10 @@ impl Race {
         };
         // Before its first gate (the start line) a car has no legal progress to gain: a long grid's back rows take as
         // long as they take to reach the line, and the rule waits for them.
-        if c.finished_at.is_some() || tick < c.hold_until || c.gates_passed == 0 {
+        if c.finished_at.is_some() || tick < c.hold_until || c.gates_passed == 0 || tick <= start {
             return 0;
         }
-        tick.saturating_sub(c.best_progress_tick.max(c.hold_until).max(start))
+        c.pressed_no_progress
     }
 
     /// How long `car` has been slow while racing (ticks): its slow run, counted from no earlier than the start, and zero
@@ -921,6 +935,19 @@ impl Race {
             return 0;
         }
         c.slow.min(tick.saturating_sub(start))
+    }
+
+    /// Of `car`'s racing slow run, the ticks its driver pressed to go (br-kbxc): what the automatic recovery counts.
+    /// Zero once it has finished, the race is over or while it is held.
+    fn pressed_slow_ticks(&self, car: u32, tick: u64) -> u64 {
+        let (Some(_), None, Some(c)) = (self.started_at, self.over, self.cars.get(car as usize))
+        else {
+            return 0;
+        };
+        if c.finished_at.is_some() || tick < c.hold_until {
+            return 0;
+        }
+        c.pressed_slow
     }
 
     /// The car has been under `recover.speedBelowMps` for `recover.stuckAfterS` while racing: its tile and phone tell its
@@ -1035,6 +1062,12 @@ impl Race {
     pub fn start(&mut self, tick: u64, laps: u32) {
         self.started_at = Some(tick);
         self.laps = laps.max(1);
+        // The pressed clocks count racing ticks only: a new start begins them again (the plain slow run is clamped to
+        // the start where it is read).
+        for c in &mut self.cars {
+            c.pressed_slow = 0;
+            c.pressed_no_progress = 0;
+        }
     }
 
     /// The absolute deadline: `max(180 s, 2 × laps × refLap)` after the start.
@@ -1110,6 +1143,8 @@ impl Race {
         c.assist_since = None;
         c.rest_inverted = 0;
         c.slow = 0;
+        c.pressed_slow = 0;
+        c.pressed_no_progress = 0;
         c.over_pit = 0;
         c.last = None;
         match why {
@@ -1198,12 +1233,29 @@ impl Race {
                 c.rest_inverted = 0;
             }
             let slow_below = self.rules.recover_speed;
+            let racing = self.started_at.is_some_and(|start| tick > start);
             let c = &mut self.cars[i];
-            c.slow = if v.speed < slow_below { c.slow + 1 } else { 0 };
-            // Stuck too long while racing, its driver still pressing to go: the race recovers it itself (deterministic:
-            // the slow run is race state, the controls journaled input).
+            let slow = v.speed < slow_below;
+            c.slow = if slow { c.slow + 1 } else { 0 };
+            // br-kbxc: the automatic rules count only the ticks its driver presses to go. Counting every slow tick put a
+            // car parked for 6 s back on its anchor, held, the moment its driver touched the throttle.
+            if !slow {
+                c.pressed_slow = 0;
+            } else if racing && c.driving && c.finished_at.is_none() {
+                c.pressed_slow += 1;
+            }
+            if racing
+                && c.driving
+                && c.gates_passed > 0
+                && c.finished_at.is_none()
+                && tick > c.hold_until
+            {
+                c.pressed_no_progress += 1;
+            }
+            // Slow for `recover.autoAfterS` of its driver pressing to go while racing: the race recovers it itself
+            // (deterministic: the pressed slow run is race state, the controls journaled input).
             if self.cars[i].driving
-                && self.racing_slow_ticks(car, tick) >= self.rules.auto_recover_ticks
+                && self.pressed_slow_ticks(car, tick) >= self.rules.auto_recover_ticks
             {
                 effects.push(self.respawn(tick, car, Respawned::Recover));
                 continue;
@@ -1230,6 +1282,7 @@ impl Race {
                 if mm > c.best_progress_mm {
                     c.best_progress_mm = mm;
                     c.best_progress_tick = tick;
+                    c.pressed_no_progress = 0;
                 }
                 if tick.is_multiple_of(HISTORY_EVERY_TICKS) {
                     let progress_m = self.progress_m(car);
@@ -1499,6 +1552,12 @@ impl Race {
             // Only a bot adds bytes, so sims without bots keep their hashes.
             if c.bot {
                 out.push(0xb0);
+            }
+            // br-kbxc: the pressed clocks, only while one runs, so sims that never count one keep their hashes.
+            if c.pressed_slow > 0 || c.pressed_no_progress > 0 {
+                out.push(0x9e);
+                out.extend(c.pressed_slow.to_le_bytes());
+                out.extend(c.pressed_no_progress.to_le_bytes());
             }
             // Likewise only a car whose player has been away.
             if c.absent || c.absent_ticks > 0 {
