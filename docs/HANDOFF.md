@@ -1,46 +1,45 @@
-# Handoff: the Christmas theme (br-jfcl), worker GreenOx, 2026-12-17
+# Handoff: br-kbxc, the race's automatic recoveries count only pressed ticks (CopperOrchid, 2026-12-17)
 
-Owner, 17 Dec 2026: "a Christmas theme that automatically stops Jan 10th, from Dec 1 to Jan 10". Shipped on `main`
-at 1b8a49165, handed off with `scripts/beads/close.sh` (batch_pending). **Not promoted**: the manager promotes after CI
-is green. CI's previous handoff (br-ra58, br-cjko.2, prod `v02-19d6da98`) is in git history (6fa0efae).
+Branch `main`. Fix commit **21615cc7**, handed off `batch_pending` with `scripts/beads/close.sh`. Not promoted.
 
-## What works and how it was checked
+## What changed
 
-- `web/shared/src/festive.ts`: on from 1 Dec 00:00 to 10 Jan 23:59 by the device's local calendar, every year.
-  `?theme=christmas|none|auto` overrides it and the tab keeps the choice (sessionStorage `jj.theme`, every access in
-  try/catch). `navigator.webdriver` stays plain unless a query or the tab asked. `christmas()` loads the stylesheet
-  first, then sets `data-theme="christmas"` on <html>.
-- The landing, host and controller entries load it through a guarded dynamic import (`.catch(() => undefined)`), so a
-  missing or failing theme never stops a page.
-- `web/shared/src/festive.css` (+ `festive/bunting.svg`, `hat.svg`, `sun.svg`, self-hosted): pseudo-elements only,
-  no pointer events, out of flow. Landing: bunting, a hat on the wordmark, "Merry Chrissy!" with the sun in a Santa
-  hat and sunnies by the car. Host: bunting in the lobby/results/Host menu top margin, red and green paper dots,
-  "Merry Chrissy, ya legends!" in the bottom margin, candy-cane footer edge, hat on the footer wordmark; race tiles
-  untouched. Phone: candy-cane header edge, a hat on the seat number, a hat on the join icon, greeting above the join
-  card on tall screens. No copy a control depends on changed; no in-world 3D touch.
-- AC1: `web/host/tests/festive.test.mjs` 7/7 (Mac, pure node).
-- AC2: `web/tests/journeys/christmas-theme.test.mjs` 4/4 on eris (SwiftShader, `taskset -c 0-5`): landing at 4 sizes,
-  host fixtures lobby/Host menu/race/results at 1920x1080 and 1366x768, phone join/lobby/race at 412x915 and 915x412,
-  a live room where a phone goes landing `?theme=christmas` → `/j/CODE` (no query) and keeps the theme. 0 page errors.
-  Each page is opened plain and themed and every control's box must match (render chip excluded: its text changes).
-- AC3: on eris, landing suite (bundle check), round-screens, c02-controller, bots-lplates, festive: 97/97. `tsc
-  --noEmit` in `web/` clean on the Mac.
-- AC4: live-check `--fullscreen` 20/20 at 4 sizes; every still looked at; 6 defects fixed over 3 loops.
-  `docs/evidence/br-jfcl/self-review.md` and 20 stills committed.
+- `crates/jj-sim/src/race/mod.rs`: two counters beside `c.slow`. `pressed_slow` counts slow ticks while the driver
+  presses (throttle or reverse) after the start. `pressed_no_progress` counts pressed ticks since legal progress last
+  rose (after the first gate, not finished, past the hold). Letting go pauses both. Getting up to speed clears
+  `pressed_slow`; a progress gain clears `pressed_no_progress`; a respawn or `Race::start` clears both. The auto-recover
+  reads `pressed_slow` ≥ `autoAfterS`; the no-progress rule reads `pressed_no_progress` ≥ `noProgressAfterS`
+  (`Race::no_progress_ticks` now returns that, so the tile's `missedBackMs` countdown pauses while nobody presses).
+  Recover's 1 s and the stuck hint's 3 s still read `c.slow`. Hashed under tag `0x9e` only while either counter is
+  non-zero, so free-drive sims (e.g. `roster/mixed-host.json`'s pinned hash) keep their hashes.
+- `assets/profiles/race.json` `what` text, the module doc, `docs/learnings/sim.md` (new section), and the
+  c02-held-thumb comment (the wait stays: a wreck can still respawn the car).
 
-## What is left
+## Checked
 
-- At the next bead boundary: `scripts/beads/close.sh br-jfcl --finalize --commit 1b8a49165` with the recorded tests
-  once CI containing it is green (CI runs every browser suite for web/ changes; the new journey is in the SwiftShader
-  journeys lane).
-- Not verified: a real phone, Safari/WebKit, a real TV. The theme turns itself on for people in December with no flag,
-  so the owner sees it on the next preview and on prod once promoted.
-- Off from 11 Jan 2027 with no redeploy; the code can stay for next December. Delete it only if the owner asks.
+- AC1: new fixture `scenarios/affordances/parked-then-go.json` (parked 8 s after GO, then full throttle): forwardSpeed
+  5.6 m/s 0.5 s after the press, recoveries 0. On the old rule it fails (speed 0, recoveries 1).
+  New jj-sim tests in `crates/jj-sim/tests/race.rs`: parked 8 s on the grid; stopped 12 s mid-race past gate 1.
+- AC2: the existing barrier test still recovers at exactly 6 s; a new test presses 3 s, lets go 4 s, presses again
+  and is recovered 3 s later.
+- AC3: the no-progress rule is changed the same way; a new test lets go for 3 s part-way through a wrong-way drive
+  and the car is put back after 10 s of pressing, not 10 s of clock. The existing wrong-way test is unchanged.
+- AC4: via RCH: jj-sim (all), jj-wasm-host with and without `--features testing`, jj-tools (scenario bank incl. the
+  new fixture), jj-procgen all pass; clippy `-D warnings` clean on jj-sim and jj-wasm-host. No bank fixture or
+  envelope changed.
+- **One test changed:** jj-wasm-host `the_first_driven_seat_starts_the_clock_and_scores_though_an_untouched_phone_finished_ahead`,
+  Ava's slowed pace 450 → 350. Measured: under the old rule Bo's idle car was respawned at tick 2760 (GO + 18 s, the
+  host autopilot's first press) and rolled off at speed, finishing 6 ticks ahead of Ava; without that respawn it is
+  2.8 s behind. At 350 it is 3.9 s ahead. The assertions are unchanged.
+- c02-held-thumb on eris (SwiftShader, `taskset -c 0-1`, fresh WASM, 21615cc7): 3/3 pass. Steps 1–3 logged no
+  respawn in any run. Step 5 (the journey's autopilot racing the car) logged 1 wreck and 2 Recover respawns in
+  runs 2 and 3: ordinary racing, not the parked-then-press case. Logs in eris `~/Work/runs/kbxc-c02/`.
 
-## State
+## Left
 
-- Commits: 1b8a49165 (the theme, tests, evidence, `docs/learnings/ui.md` note), then this handoff.
-- Uncommitted and not mine, left alone: `docs/evidence/P1-A04*`, `docs/evidence/P1-V02/*`,
+- At the next bead boundary: `scripts/beads/close.sh br-kbxc --finalize --commit 21615cc75` once CI containing it
+  is green. The manager promotes.
+- Trap from this session: an RCH `cargo run` returned ELF artifacts into the Mac's `target/debug` (RCH-E327, e.g.
+  `target/debug/jj`). A local `cargo run -p jj-tools` there may hit "exec format error" until it rebuilds.
+- Uncommitted files not mine, left alone: `docs/evidence/P1-A04*`, `docs/evidence/P1-V02/*`,
   `docs/evidence/P1-M-presets/workspace-matrix.txt`.
-- eris: run dir `~/Work/runs/greenox-xmas` (an overlay copy of the clone, about 2.3 GB, logs, stills). Nothing runs.
-  Safe to remove.
