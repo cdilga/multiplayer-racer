@@ -23,7 +23,8 @@ Each still checked for: the rows directly under the bar; the no-pad line, helper
 them; Control mappings and Back at the panel's foot; the panel clear of the Christmas bunting and the footer; nothing
 clipped, overlapping or blank; only Leave's hover colour differs between the pair.
 
-- `chromium-1920x1080-none-paused-race-pointer-off.jpg` / `-on-leave.jpg`: the TV in a paused race, identical but for
+- `chromium-1920x1080-none-paused-race-pointer-off.jpg` and
+  `chromium-1920x1080-none-paused-race-pointer-on-leave.jpg`: the TV in a paused race, identical but for
   Leave's saffron hover.
 - `chromium-1920x1080-christmas-lobby-pointer-on-leave.jpg`: TV, Christmas theme, Lobby behind the menu.
 - `chromium-1366x768-christmas-paused-race-pointer-on-leave.jpg`, `webkit-1366x768-christmas-paused-race-pointer-off.jpg`,
