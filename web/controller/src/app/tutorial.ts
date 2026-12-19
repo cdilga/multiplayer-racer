@@ -230,7 +230,7 @@ export class Tutorial {
       this.render();
     };
     if (this.step >= this.steps.length) {
-      this.card.innerHTML = `<div class="coach-top"><span class="tag"><span>Help</span></span><span>${controlsBtn}${identify}</span></div><h2 class="display italic">You're ready</h2><p>Driving help steers and brakes for bends. Lots helps with the throttle too.</p><div class="coach-actions"><button class="btn brush" data-act="driving-help">Driving help</button><button class="btn primary" data-act="done">Let's race</button></div>`;
+      this.card.innerHTML = `<div class="coach-top"><span class="tag"><span>Help</span></span><span>${controlsBtn}${identify}</span></div><h2 class="display italic">You're ready</h2><p>You're in Pro mode: it's all you. Want a hand? L-plater mode brakes for bends and steadies the car.</p><div class="coach-actions"><button class="btn brush" data-act="driving-help">L-plater mode</button><button class="btn primary" data-act="done">Let's race</button></div>`;
       this.card.querySelector('[data-act=driving-help]')!.addEventListener('click', () => {
         this.close(true);
         this.onDrivingHelp();

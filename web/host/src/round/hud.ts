@@ -246,7 +246,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
     const b = document.createElement('div');
     b.className = 'hud-tile';
     b.dataset.tile = String(tile);
-    b.innerHTML = `<div class="hud-top"><div class="hud-tl"><span class="badge hud-badge"></span><span class="hud-name"></span><span class="hud-lplate" data-lplate hidden aria-label="Driving help on" role="img">L</span></div>
+    b.innerHTML = `<div class="hud-top"><div class="hud-tl"><span class="badge hud-badge"></span><span class="hud-name"></span><span class="hud-lplate" data-lplate hidden aria-label="L-plater mode on" role="img">L</span></div>
       <div class="hud-tr"><span class="display hud-pos"></span><span class="hud-lap"></span></div></div>
       <div class="hud-bottom"><b class="hud-boost-tag display" aria-hidden="true">Boost</b><div class="hud-boost" hidden role="meter" aria-label="Boost"><i></i></div><span class="hud-item chip" data-hud-item hidden></span><div class="hud-status"></div></div>
       <div class="hud-derby" data-derby hidden><div class="hud-derby-car" data-derby-car></div><span class="display hud-hit" data-derby-hit hidden></span></div>
@@ -354,7 +354,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       const lp = box.querySelector<HTMLElement>('[data-lplate]')!;
       lp.hidden = !s.assist;
       lp.dataset.assist = String(s.assist ?? 0);
-      lp.title = s.assist === 2 ? 'Driving help: Lots' : s.assist === 1 ? 'Driving help: Some' : '';
+      lp.title = s.assist === 2 ? 'L-plater mode: Full L-plates' : s.assist === 1 ? 'L-plater mode: L-plates' : '';
       const posEl = box.querySelector<HTMLElement>('.hud-pos')!;
       if (pos === null) posEl.textContent = '–';
       else {

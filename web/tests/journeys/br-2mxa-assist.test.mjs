@@ -71,7 +71,7 @@ test('R125: the phone sets Off / Some / Lots, the host carries it per seat and s
   await page.evaluate(() => window.__jjTutorial.show(6));
   await completionFits(page);
   await shot(page, 'phone-tutorial-driving-help-844x390');
-  await page.getByRole('button', { name: 'Driving help', exact: true }).click();
+  await page.getByRole('button', { name: 'L-plater mode', exact: true }).click();
   await page.waitForSelector('[data-overlay=settings] [data-set=assist]');
   await page.getByRole('button', { name: 'Save and back to driving' }).click();
 
@@ -152,7 +152,7 @@ test('WebKit: completion offers Driving help with both actions visible on short 
       await completionFits(page);
       await shot(page, `webkit-tutorial-driving-help-${width}x${height}`);
     }
-    await page.getByRole('button', { name: 'Driving help', exact: true }).click();
+    await page.getByRole('button', { name: 'L-plater mode', exact: true }).click();
     await page.waitForSelector('[data-overlay=settings] [data-set=assist]');
     await page.locator('[data-set=assist][data-v=lots]').click();
     assert.ok(await page.locator('[data-set=assist][data-v=lots]').evaluate((button) => {
