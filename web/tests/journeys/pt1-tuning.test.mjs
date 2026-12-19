@@ -167,12 +167,12 @@ test('?tune: an input threshold changed mid-drive reaches a connected phone with
   await hold();
   await phone.waitForTimeout(800);
   await hold();
-  assert.deepEqual(await phoneView(), { rim: 0.9, tuned: false }, 'the shipped profile: the flick rim is 0.9');
+  assert.deepEqual(await phoneView(), { rim: 0.55, tuned: false }, 'the shipped profile: the flick travel is 0.55');
 
   await host.locator('.jj-tune-toggle').click();
   const rim = host.locator('[data-field="input.flick.rim"]');
   await rim.waitFor();
-  assert.equal(Number(await rim.inputValue()), 0.9);
+  assert.equal(Number(await rim.inputValue()), 0.55);
   if (CAPTURE) await host.screenshot({ path: `${CAPTURE}/tuning-input-1280x720.png` });
   const t0 = Date.now();
   await rim.fill('0.8');
@@ -199,9 +199,9 @@ test('?tune: an input threshold changed mid-drive reaches a connected phone with
   await arm.dispatchEvent('change');
   await host.locator('[data-tune-error]').getByText('armBelow').waitFor({ timeout: 5000 });
   await wait(host, () => !('input.flick.armBelow' in window.__jjTune.inspect().changed), undefined, 5000);
-  assert.equal(Number(await arm.inputValue()), 0.35, 'the row goes back to what the host holds');
+  assert.equal(Number(await arm.inputValue()), 0.3, 'the row goes back to what the host holds');
   await hold();
-  assert.equal((await phone.evaluate(() => window.__jjController.inspect().inputProfile.profile.flick.armBelow)), 0.35);
+  assert.equal((await phone.evaluate(() => window.__jjController.inspect().inputProfile.profile.flick.armBelow)), 0.3);
   const patch = (await host.evaluate(() => window.__jjTune.inspect())).patch;
   assert.deepEqual(patch, { contract: 'jj.tuning-patch.v1', profile: 'assets/profiles/cruz-missile.json', set: [], inputProfile: 'assets/profiles/input.json', inputSet: [['flick.rim', '0.8']] });
   const [download] = await Promise.all([host.waitForEvent('download'), host.locator('[data-tune-export]').click()]);
@@ -211,7 +211,7 @@ test('?tune: an input threshold changed mid-drive reaches a connected phone with
   await host.locator('[data-reset="input.flick.rim"]').click();
   for (const t1 = Date.now(); ; ) {
     await hold();
-    if ((await phoneView()).rim === 0.9) break;
+    if ((await phoneView()).rim === 0.55) break;
     assert.ok(Date.now() - t1 < 10_000, 'reset never reached the phone');
     await phone.waitForTimeout(30);
   }

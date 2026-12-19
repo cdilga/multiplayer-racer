@@ -246,11 +246,12 @@ export class Tutorial {
     else delete this.area.dataset.coachZone;
     const goals = st.goals.map(([k, label]) => `<span class="goal${this.goals[k] || won ? ' on' : ''}">${this.goals[k] || won ? '✓ ' : ''}${label}</span>`).join('');
     const dots = this.steps.map((_, i) => `<i class="${i < this.step ? 'done' : i === this.step ? 'on' : ''}"></i>`).join('');
-    this.card.innerHTML = `<div class="coach-top"><span class="tag"><span>Step ${this.step + 1} of ${this.steps.length}</span></span><span>${controlsBtn}<button class="btn quiet-ink" data-act="skip" aria-label="Skip tutorial">Skip</button></span></div>
+    this.card.innerHTML = `<div class="coach-top"><span class="tag"><span>Step ${this.step + 1} of ${this.steps.length}</span></span><span>${controlsBtn}${identify}<button class="btn quiet-ink" data-act="skip" aria-label="Skip tutorial">Skip</button></span></div>
       <h2 class="display italic">${st.title}</h2><p>${st.text}</p><div class="goals">${goals}</div>
       ${won ? '<span class="goodstrip"><span>Nice! On to the next one</span></span>' : `<div class="dots">${dots}</div>`}`;
     this.card.querySelector('[data-act=skip]')!.addEventListener('click', () => this.close(false));
     this.card.querySelector('[data-act=controls]')!.addEventListener('click', openControls);
+    this.card.querySelector('[data-act=menu-identify]')!.addEventListener('click', () => this.onIdentify());
     wirePractice();
   }
 
