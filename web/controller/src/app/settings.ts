@@ -210,7 +210,7 @@ export class SettingsSheet {
         ${p.controls === 'buttons' ? this.buttonsRows() : ''}
         <div class="row">Steering${seg('steering', 'Steering response', [['gentle', 'Gentle'], ['direct', 'Direct']], p.steering)}</div>
         <div class="row">Camera distance${seg('cameraDistance', 'Camera distance', [['near', 'Near'], ['host', "Host's"], ['far', 'Far']], p.cameraDistance)}</div>
-        <div class="row assist-row" data-row="assist"><span>L-plater mode<small>Pro is all you, and where every phone starts. L-plates brakes for bends and steadies the car (your tile shows an L-plate). Full L-plates works the throttle too.</small></span>${seg('assist', 'L-plater mode', [['off', 'Pro'], ['some', 'L-plates'], ['lots', 'Full L-plates']], p.assist)}</div>
+        <div class="row assist-row" data-row="assist"><span>L-plater mode<small>Pro is all you. L-plates brakes for bends; Lots works the throttle too.</small></span>${seg('assist', 'L-plater mode', [['off', 'Pro'], ['some', 'L-plates'], ['lots', 'Lots']], p.assist)}</div>
         ${toggle('vibration', 'Vibration', haptics && p.vibration, haptics ? '' : "This phone can't vibrate from a web page", !haptics)}
         ${toggle('reducedMotion', 'Reduced motion', p.reducedMotion, 'Fewer flashes, no shake')}
         ${this.fullscreenRow()}

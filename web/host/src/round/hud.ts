@@ -354,7 +354,7 @@ export function mountHud(parent: HTMLElement, kOf: () => number): Hud {
       const lp = box.querySelector<HTMLElement>('[data-lplate]')!;
       lp.hidden = !s.assist;
       lp.dataset.assist = String(s.assist ?? 0);
-      lp.title = s.assist === 2 ? 'L-plater mode: Full L-plates' : s.assist === 1 ? 'L-plater mode: L-plates' : '';
+      lp.title = s.assist === 2 ? 'L-plater mode: Lots' : s.assist === 1 ? 'L-plater mode: L-plates' : '';
       const posEl = box.querySelector<HTMLElement>('.hud-pos')!;
       if (pos === null) posEl.textContent = '–';
       else {

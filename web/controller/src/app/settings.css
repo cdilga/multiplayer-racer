@@ -13,6 +13,7 @@
 .assist-row { flex-wrap: wrap; }
 .assist-row > span { flex: 1 1 100%; }
 .assist-row .seg { margin-left: auto; }
+.assist-row .seg button { white-space: nowrap; }
 .seg { display: flex; border: 3px solid var(--c-ink); border-radius: 10px; overflow: hidden; }
 .seg button { flex: 1; min-height: 48px; padding: 0 12px; display: grid; place-items: center; font-weight: 700; color: var(--c-ink); background: var(--c-paper); border: 0; cursor: pointer; }
 .seg button.on { background: var(--c-cobalt); color: var(--c-paper); }
