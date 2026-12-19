@@ -1,6 +1,6 @@
 {
  "scenario": "utility-intent",
- "what": "§7.3a 'fire OI! and drop a cone only on purpose, never from a cancelled touch' (P1-S08). Four Cruz Missiles drive slowly down the greybox's back straight side by side, each player's sticks going through jj-input's source machine as a host pad's do. Car 0 flicks ACTION up, lets go, then flicks it down: one OI! and one cone. Car 1 holds ACTION up for 1.5 s: one OI! (the sector needs a neutral re-arm to fire again). Car 2 pushes ACTION most of the way up and down without reaching the sector: nothing. Car 3's touch heads up and is cancelled (a pointercancel) before it gets there, then sits on the exact diagonal between up and right: nothing. Baselines: no input and no ACTION stick fire nothing at all.",
+ "what": "§7.3a 'fire OI! and drop a cone only on purpose, never from a cancelled touch' (P1-S08). Four Cruz Missiles drive slowly down the greybox's back straight side by side, each player's sticks going through jj-input's source machine as a host pad's do. Car 0 flicks ACTION up, lets go, then flicks it down: one OI! and one cone. Car 1 holds ACTION up for 1.5 s: one OI! (the sector needs a neutral re-arm to fire again). Car 2 pushes ACTION slowly (a fifth of the stick every 10 ticks) most of the way up and down: nothing, since the flick is fast motion (br-8ttm, owner 2026-12-19). Car 3's touch heads up less than a flick's travel and is cancelled (a pointercancel), then sits on the exact diagonal between up and right: nothing. Baselines: no input and no ACTION stick fire nothing at all.",
  "map": "maps/greybox-loop.json",
  "seed": 61,
  "ticks": 300,
@@ -22,13 +22,17 @@
   {"car": 1, "fromTick": 204, "stick": [0, 0.3]},
 
   {"car": 2, "fromTick": 0, "toTick": 24, "stick": [0, 0.3]},
-  {"car": 2, "fromTick": 24, "toTick": 60, "stick": [0, 0.3], "action": [0, 0.6]},
+  {"car": 2, "fromTick": 24, "toTick": 34, "stick": [0, 0.3], "action": [0, 0.2]},
+  {"car": 2, "fromTick": 34, "toTick": 44, "stick": [0, 0.3], "action": [0, 0.4]},
+  {"car": 2, "fromTick": 44, "toTick": 60, "stick": [0, 0.3], "action": [0, 0.6]},
   {"car": 2, "fromTick": 60, "toTick": 120, "stick": [0, 0.3]},
-  {"car": 2, "fromTick": 120, "toTick": 150, "stick": [0, 0.3], "action": [0, -0.7]},
+  {"car": 2, "fromTick": 120, "toTick": 130, "stick": [0, 0.3], "action": [0, -0.25]},
+  {"car": 2, "fromTick": 130, "toTick": 140, "stick": [0, 0.3], "action": [0, -0.5]},
+  {"car": 2, "fromTick": 140, "toTick": 150, "stick": [0, 0.3], "action": [0, -0.7]},
   {"car": 2, "fromTick": 150, "stick": [0, 0.3]},
 
   {"car": 3, "fromTick": 0, "toTick": 24, "stick": [0, 0.3]},
-  {"car": 3, "fromTick": 24, "toTick": 32, "stick": [0, 0.3], "action": [0, 0.6]},
+  {"car": 3, "fromTick": 24, "toTick": 32, "stick": [0, 0.3], "action": [0, 0.4]},
   {"car": 3, "fromTick": 32, "toTick": 36, "cancel": true},
   {"car": 3, "fromTick": 36, "toTick": 120, "stick": [0, 0.3]},
   {"car": 3, "fromTick": 120, "toTick": 150, "stick": [0, 0.3], "action": [0.8, 0.8]},

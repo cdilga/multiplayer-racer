@@ -22,8 +22,9 @@ export const DEFAULT_BUTTONS: ButtonsLayout = {
   steer: 'left',
   slots: { gas: 5, brake: 4, boost: 2, fire: 1, drop: 0 },
 };
-/** Learner assist (R125): Off, Some (steering and brake help) or Lots (auto-throttle too). A new phone starts on Some
- *  (br-654o.3.2.1.1): held flat out with Off, a first-timer met the outside rail of the first fast bend. */
+/** Learner assist (R125): Off, Some (steering and brake help) or Lots (auto-throttle too). A new phone starts on Off
+ *  (owner playtest 2026-12-19, br-2zch: on Some the car braked by itself before bends and its steering was pulled toward
+ *  the line whenever the thumb was near centre). Help is one tap away: the tutorial's last card and Settings. */
 export type Assist = 'off' | 'some' | 'lots';
 export type CameraDistance = 'near' | 'host' | 'far';
 export type TiltDeadzone = 'small' | 'medium' | 'large';
@@ -36,6 +37,8 @@ export interface ControllerPreferences {
   /** The Buttons layout's arrangement (used when `controls` is `buttons`). */
   buttons: ButtonsLayout;
   steering: Steering;
+  /** The player picked the steering response themselves; until then the phone follows the default (as `assistChosen`). */
+  steeringChosen: boolean;
   cameraDistance: CameraDistance;
   assist: Assist;
   /** The player picked the Driving help level themselves. Until they do, the phone follows the default, so a default
@@ -59,9 +62,11 @@ export const DEFAULTS: ControllerPreferences = {
   layout: 'floating',
   controls: 'dual',
   buttons: DEFAULT_BUTTONS,
-  steering: 'gentle',
+  // Owner playtest 2026-12-19 (br-4l4n): steering felt terrible; Direct answers the thumb from the first millimetre.
+  steering: 'direct',
+  steeringChosen: false,
   cameraDistance: 'host',
-  assist: 'some',
+  assist: 'off',
   assistChosen: false,
   vibration: true,
   reducedMotion: false,
@@ -87,12 +92,15 @@ export function sanitise(raw: unknown): ControllerPreferences {
   const r = raw && typeof raw === 'object' && (raw as { v?: unknown }).v === 1 ? (raw as Record<string, unknown>) : {};
   // A record stored before `assistChosen` existed: Off was the default then, so only Some or Lots was a choice.
   const assistChosen = bool(r.assistChosen, r.assist === 'some' || r.assist === 'lots');
+  // A record stored before `steeringChosen` existed: Gentle was the default then, so only Direct was a choice.
+  const steeringChosen = bool(r.steeringChosen, r.steering === 'direct');
   return {
     v: 1,
     layout: oneOf(r.layout, ['floating', 'fixed'], DEFAULTS.layout),
     controls: oneOf(r.controls, ['dual', 'classic', 'buttons'], DEFAULTS.controls),
     buttons: sanitiseButtons(r.buttons),
-    steering: oneOf(r.steering, ['gentle', 'direct'], DEFAULTS.steering),
+    steering: steeringChosen ? oneOf(r.steering, ['gentle', 'direct'], DEFAULTS.steering) : DEFAULTS.steering,
+    steeringChosen,
     cameraDistance: oneOf(r.cameraDistance, ['near', 'host', 'far'], DEFAULTS.cameraDistance),
     assist: assistChosen ? oneOf(r.assist, ['off', 'some', 'lots'], DEFAULTS.assist) : DEFAULTS.assist,
     assistChosen,

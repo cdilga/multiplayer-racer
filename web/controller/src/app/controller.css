@@ -342,7 +342,7 @@ img.i { width: 22px; height: 22px; vertical-align: middle; }
    lights up; a goal not yet done is a plain ring and label, not a box. */
 .coach { pointer-events: none; }
 .coach .btn, .coach[data-page='controls'] { pointer-events: auto; }
-.coach .goal:not(.on) { border-color: transparent; background: transparent; padding: 0 6px; color: var(--c-ink-soft); }
+.coach .goal:not(.on) { -webkit-mask: none; mask: none; background: transparent !important; padding: 0 6px; color: var(--c-ink-soft); }
 .coach .goal:not(.on)::before { content: ''; width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 50%; }
 .sticks[data-coach-zone=drive] :is(.zone.drive, .zone.steer), .sticks[data-coach-zone=action] .zone.action { border: 3px solid #ffd24a; }
 .sticks[data-coach-zone=drive] :is(.zone.drive, .zone.steer) .base, .sticks[data-coach-zone=action] .zone.action .base {

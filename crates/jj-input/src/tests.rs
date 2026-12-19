@@ -215,13 +215,22 @@ fn r116_a_flick_up_or_down_fires_forward_or_back_and_hard_steering_never_does() 
         down.iter().map(|a| a.kind).collect::<Vec<_>>(),
         vec![ActionKind::UtilityRear]
     );
-    // Steering hard and wandering up and down within half range fires nothing.
+    // Steering hard while the thumb wanders up and down within half range (a 1 s swing) fires nothing.
     let mut h = SourceState::new(SourceHandle(2));
     h.sample([0, 0], [0, 0], DUAL, 0);
-    for i in 1..40u64 {
-        let y = if i % 2 == 0 { 15000 } else { -15000 };
-        assert!(h.sample([0, 0], [32767, y], DUAL, i * 20).is_empty());
+    for i in 1..200u64 {
+        let y = (15000.0 * (i as f64 * 16.0 / 1000.0 * std::f64::consts::TAU).sin()) as i16;
+        assert!(h.sample([0, 0], [32767, y], DUAL, i * 16).is_empty(), "{i}");
     }
+    // Steering hard, a quick flick up still fires (br-8ttm: by motion, wherever the thumb sits).
+    let mut m = SourceState::new(SourceHandle(3));
+    m.sample([0, 0], [32767, 0], DUAL, 0);
+    m.sample([0, 0], [32767, 0], DUAL, 400);
+    let fired = m.sample([0, 0], [30000, 22000], DUAL, 450);
+    assert_eq!(
+        fired.iter().map(|a| a.kind).collect::<Vec<_>>(),
+        vec![ActionKind::UtilityForward]
+    );
 }
 
 #[test]
@@ -233,7 +242,7 @@ fn r116_changing_a_profile_value_changes_the_behaviour_with_no_code_change() {
     s.sample([0, 0], [0, 0], DUAL, 0);
     assert_eq!(s.sample([0, 0], [0, 32767], DUAL, 30).len(), 1);
     s.sample([0, 0], [0, 0], DUAL, 700);
-    // 700 ms later the default 350 ms cooldown would have re-armed; this profile's 2 s has not.
+    // 700 ms later the default 300 ms cooldown is over; this profile's 2 s is not.
     assert!(s.sample([0, 0], [0, 32767], DUAL, 730).is_empty());
     let mut d = SourceState::new(SourceHandle(2));
     d.sample([0, 0], [0, 0], DUAL, 0);

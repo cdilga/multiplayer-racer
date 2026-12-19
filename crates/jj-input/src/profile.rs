@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 pub const DEFAULT_JSON: &str = include_str!("../../../assets/profiles/input.json");
 
 /// Fixed point for the angle tangents (compared in integers: `|x| * ONE >= tan_q * |y|`).
-const ONE: i64 = 4096;
+pub(crate) const ONE: i64 = 4096;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -48,19 +48,20 @@ pub struct LaunchProfile {
     pub cooldown_ms: u32,
 }
 
-/// The right stick's forward/back flick: fast travel to the rim near vertical, then a cooldown and a re-arm.
+/// The right stick's forward/back flick, by motion: the thumb moving fast up or down from anywhere (owner, 2026-12-19).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct FlickProfile {
-    /// |y| the stick must reach to fire.
+    /// How far the thumb must move along y (a share of the stick's reach) to fire, from wherever it starts (br-8ttm).
     pub rim: f32,
-    /// The flick starts from below this |y| (the stick is armed only after it has been this low).
+    /// The flick must end at least this far out from centre in its direction: a stick springing back to centre when the
+    /// thumb lifts is not a flick.
     pub arm_below: f32,
-    /// The stick must go from below `armBelow` to the rim within this many ms.
+    /// That travel must happen within this many ms.
     pub max_travel_ms: u32,
-    /// Only near vertical: at most this many degrees off the up/down axis (hard steering never fires).
+    /// Only near vertical: the motion at most this many degrees off the up/down axis (a fast sideways steer never fires).
     pub max_angle_deg: f32,
-    /// After a fire the flick is dead for this long (ms), and then needs the stick back below `armBelow`.
+    /// After a fire the flick is dead for this long (ms), and the next one needs fresh travel.
     pub cooldown_ms: u32,
 }
 
@@ -258,11 +259,6 @@ impl Default for Resolved {
     }
 }
 
-/// True when `|x| / |y| <= tan` (the stick is within that angle of the vertical axis), in integers.
-pub(crate) fn within_of_vertical(x: i16, y: i16, tan_q: i64) -> bool {
-    i64::from(x).abs() * ONE <= tan_q * i64::from(y).abs()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -333,9 +329,9 @@ mod tests {
     fn a_changed_value_changes_the_resolved_thresholds_without_code() {
         let mut p = InputProfile::standard();
         let before = p.resolve();
-        // Both move above the shipped 0.9 and 30 degrees, so the resolved flick must widen.
+        // Both move above the shipped values (0.55 of travel, 40 degrees), so the resolved flick must widen.
         p.flick.rim = 0.95;
-        p.flick.max_angle_deg = 40.0;
+        p.flick.max_angle_deg = 50.0;
         let after = p.resolve();
         assert!(after.flick_rim > before.flick_rim);
         assert!(after.flick_tan > before.flick_tan);

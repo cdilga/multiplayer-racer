@@ -11,10 +11,10 @@
     "cooldownMs": 4000
   },
   "flick": {
-    "rim": 0.9,
-    "armBelow": 0.35,
-    "maxTravelMs": 250,
-    "maxAngleDeg": 38,
-    "cooldownMs": 350
+    "rim": 0.55,
+    "armBelow": 0.3,
+    "maxTravelMs": 150,
+    "maxAngleDeg": 40,
+    "cooldownMs": 300
   }
 }

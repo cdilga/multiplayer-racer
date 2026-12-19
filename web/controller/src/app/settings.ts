@@ -75,7 +75,10 @@ export class Preferences {
   /** Changes some settings: applied now, saved if the player lets this device remember. */
   update(patch: Partial<ControllerPreferences>): void {
     // Picking a Driving help level is a choice the phone keeps, whatever the default becomes (a reset is not one).
-    const chose = patch.assist !== undefined && patch.assistChosen === undefined ? { assistChosen: true } : {};
+    const chose = {
+      ...(patch.assist !== undefined && patch.assistChosen === undefined ? { assistChosen: true } : {}),
+      ...(patch.steering !== undefined && patch.steeringChosen === undefined ? { steeringChosen: true } : {}),
+    };
     this.value = sanitise({ ...this.value, ...patch, ...chose, v: 1 });
     this.persist();
     this.apply();

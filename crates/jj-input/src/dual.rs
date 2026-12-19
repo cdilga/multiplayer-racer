@@ -7,14 +7,14 @@
 //!   profile's window. That is `WheelieDetector::sample_with` with the profile's snap line and window, and the cooldown in
 //!   [`crate::source::SourceState`]; speed arming and the lift and burst are the sim's.
 //! - **Right stick** `x` steers (analog, a small radial deadzone and a response curve); `y` fires **forward** (up) or
-//!   **back** (down) only on a deliberate flick: fast travel from the stick's rest to the rim, near vertical, then a cooldown
-//!   and a re-arm below the arm level, so hard steering never fires.
+//!   **back** (down) on a flick: the thumb moving fast up or down from wherever it is, near vertical, then a cooldown
+//!   ([`FlickMachine`]), so steering, even hard steering, never fires and a flick works mid-steer.
 //!
 //! Every threshold is [`crate::profile`] data. The old one-stick layout is [`crate::action`] plus `drive.x` steering, kept
 //! as a personal setting.
 
 use crate::intent::{DriveIntent, drive_intent};
-use crate::profile::{Resolved, within_of_vertical};
+use crate::profile::{ONE, Resolved};
 use crate::source::SourceSemantics;
 use jj_types::axis::{dequantise_axis, sanitise_axis};
 
@@ -25,35 +25,76 @@ pub enum Flick {
     Back,
 }
 
-/// The right stick's flick detector.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// How many recent samples the flick looks back over. A flick lasts at most `maxTravelMs` (a few hundred ms); this many
+/// samples cover that at any input rate a phone or pad sends (240 Hz raw pointer updates fill 64 in 266 ms). Not a cap
+/// on anything a player has: older samples simply can't be part of a flick that fast.
+const HISTORY: usize = 64;
+
+/// The right stick's flick detector, by **motion** (owner playtest 2026-12-19, br-8ttm): the thumb moving fast up or down
+/// fires, wherever on the stick it starts. A flick is the stick moving at least `flick.rim` (a share of the stick's reach)
+/// along y inside `flick.maxTravelMs`, the motion within `flick.maxAngleDeg` of vertical (a fast sideways steer never
+/// fires), ending at least `flick.armBelow` out from centre in the flick's direction (a stick springing back to centre
+/// when the thumb lifts is not a flick). After a fire the history is cleared, so the next flick needs fresh travel, and
+/// nothing fires for `flick.cooldownMs`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FlickMachine {
-    /// Seen below the arm level since the last fire (and the cooldown is over): a flick may start.
-    armed: bool,
-    /// The last time (ms) the stick was below the arm level: where a flick's travel starts.
-    below_at_ms: u64,
+    /// Recent samples `(x, y, ms)`, a ring; `len` of them are valid.
+    seen: [(i16, i16, u64); HISTORY],
+    head: usize,
+    len: usize,
     cooldown_until_ms: u64,
+}
+
+impl Default for FlickMachine {
+    fn default() -> Self {
+        Self {
+            seen: [(0, 0, 0); HISTORY],
+            head: 0,
+            len: 0,
+            cooldown_until_ms: 0,
+        }
+    }
 }
 
 impl FlickMachine {
     /// Feeds one right-stick sample at monotonic `now_ms`; returns the flick it completed, if any.
     pub fn sample(&mut self, action: [i16; 2], now_ms: u64, p: &Resolved) -> Option<Flick> {
         let (x, y) = (sanitise_axis(action[0]), sanitise_axis(action[1]));
-        if !p.flick_arm.met_by(y) {
-            self.below_at_ms = now_ms;
-            if now_ms >= self.cooldown_until_ms {
-                self.armed = true;
-            }
-            return None;
-        }
-        if self.armed
-            && p.flick_rim.met_by(y)
-            && within_of_vertical(x, y, p.flick_tan)
-            && now_ms.saturating_sub(self.below_at_ms) <= p.flick_travel_ms
-        {
-            self.armed = false;
+        let fired = if now_ms >= self.cooldown_until_ms && !(x == 0 && y == 0) {
+            self.find(x, y, now_ms, p)
+        } else {
+            None
+        };
+        if fired.is_some() {
+            self.len = 0;
             self.cooldown_until_ms = now_ms.saturating_add(p.flick_cooldown_ms);
-            return Some(if y > 0 { Flick::Forward } else { Flick::Back });
+        }
+        self.seen[self.head] = (x, y, now_ms);
+        self.head = (self.head + 1) % HISTORY;
+        self.len = (self.len + 1).min(HISTORY);
+        fired
+    }
+
+    /// The flick ending at `(x, y)` now, if a recent sample is far enough back along y, quickly enough and near vertical.
+    fn find(&self, x: i16, y: i16, now_ms: u64, p: &Resolved) -> Option<Flick> {
+        let dir = if p.flick_arm.met_by(y) {
+            if y > 0 { 1 } else { -1 }
+        } else {
+            return None;
+        };
+        let travel = i32::from(p.flick_rim.0);
+        for i in 1..=self.len {
+            let (sx, sy, at) = self.seen[(self.head + HISTORY - i) % HISTORY];
+            if now_ms.saturating_sub(at) > p.flick_travel_ms {
+                break;
+            }
+            let dy = i32::from(y) - i32::from(sy);
+            let dx = i32::from(x) - i32::from(sx);
+            // Near vertical: the motion's |dx| / |dy| within tan(maxAngleDeg), exact in integers.
+            if dy * dir >= travel && i64::from(dx).abs() * ONE <= p.flick_tan * i64::from(dy).abs()
+            {
+                return Some(if dir > 0 { Flick::Forward } else { Flick::Back });
+            }
         }
         None
     }
@@ -147,37 +188,64 @@ mod tests {
     }
 
     #[test]
-    fn the_flick_needs_fast_travel_to_the_rim_near_vertical_then_a_cooldown_and_a_rearm() {
+    fn a_flick_is_fast_vertical_motion_from_anywhere_then_a_cooldown() {
         let p = p();
         let mut f = FlickMachine::default();
         assert_eq!(f.sample([0, 0], 0, &p), None);
         // A quick flick up fires forward once.
-        assert_eq!(f.sample([0, q(0.5)], 40, &p), None);
-        assert_eq!(f.sample([0, AXIS_MAX], 80, &p), Some(Flick::Forward));
+        assert_eq!(f.sample([0, q(0.3)], 40, &p), None);
+        assert_eq!(f.sample([0, q(0.8)], 80, &p), Some(Flick::Forward));
         assert_eq!(
             f.sample([0, AXIS_MAX], 100, &p),
             None,
             "held at the rim: no repeat"
         );
-        // Back to rest inside the cooldown: not yet armed; after it, armed again.
-        assert_eq!(f.sample([0, 0], 200, &p), None);
-        assert_eq!(
-            f.sample([0, -AXIS_MAX], 300, &p),
-            None,
-            "still cooling down"
-        );
-        assert_eq!(f.sample([0, 0], 500, &p), None);
-        assert_eq!(f.sample([0, -AXIS_MAX], 540, &p), Some(Flick::Back));
+        // Inside the cooldown nothing fires, however fast.
+        assert_eq!(f.sample([0, q(-0.6)], 200, &p), None, "still cooling down");
+        // After it, a flick down from wherever the thumb sits.
+        assert_eq!(f.sample([0, q(0.4)], 500, &p), None);
+        assert_eq!(f.sample([0, q(-0.4)], 540, &p), Some(Flick::Back));
         // A slow push to the rim is steering, not a flick.
         let mut s = FlickMachine::default();
         s.sample([0, 0], 0, &p);
         assert_eq!(s.sample([0, q(0.5)], 400, &p), None);
         assert_eq!(s.sample([0, AXIS_MAX], 800, &p), None, "too slow");
-        // The rim off to the side is hard steering: never fires.
-        let mut a = FlickMachine::default();
-        a.sample([0, 0], 0, &p);
-        assert_eq!(a.sample(polar(1.0, 60.0), 40, &p), None);
-        assert_eq!(a.sample([AXIS_MAX, 0], 80, &p), None);
+    }
+
+    #[test]
+    fn a_flick_fires_mid_steer_and_a_fast_steer_never_fires() {
+        let p = p();
+        // Owner playtest 2026-12-19: steering hard left, a quick flick up still fires, wherever the stick sits.
+        let mut f = FlickMachine::default();
+        f.sample([q(-0.9), 0], 0, &p);
+        f.sample([q(-0.9), q(0.05)], 300, &p);
+        assert_eq!(f.sample([q(-0.85), q(0.65)], 360, &p), Some(Flick::Forward));
+        // Whipping the steer from full left to full right is sideways motion: never a flick.
+        let mut s = FlickMachine::default();
+        s.sample([-AXIS_MAX, 0], 0, &p);
+        assert_eq!(s.sample(polar(1.0, 70.0), 30, &p), None);
+        assert_eq!(s.sample([AXIS_MAX, 0], 60, &p), None);
+        // Diagonal motion, mostly sideways: no.
+        let mut d = FlickMachine::default();
+        d.sample([q(-0.6), q(-0.3)], 0, &p);
+        assert_eq!(d.sample([q(0.6), q(0.4)], 40, &p), None);
+    }
+
+    #[test]
+    fn letting_go_is_not_a_flick() {
+        let p = p();
+        // The thumb lifts at the top: the stick springs to centre, a fast fall, and nothing fires.
+        let mut f = FlickMachine::default();
+        f.sample([0, q(0.9)], 0, &p);
+        assert_eq!(f.sample([0, 0], 16, &p), None);
+        // Nor does a pad's stick springing back near (not exactly at) centre.
+        let mut g = FlickMachine::default();
+        g.sample([0, AXIS_MAX], 0, &p);
+        assert_eq!(g.sample([q(0.02), q(-0.1)], 16, &p), None);
+        // A floating stick's touch-down reads centre, and the flick from there fires.
+        let mut t = FlickMachine::default();
+        t.sample([0, 0], 1000, &p);
+        assert_eq!(t.sample([0, q(-0.7)], 1060, &p), Some(Flick::Back));
     }
 
     #[test]
@@ -210,10 +278,11 @@ mod tests {
             prop_assert!(s.drive.throttle >= 0.89);
         }
 
-        /// Hard steering with y wandering up to 0.5 never fires, however fast the stick moves.
+        /// Steering anywhere across the stick while y wanders less than a flick's travel (0.55) never fires, however fast
+        /// the stick moves (br-8ttm: a flick is vertical motion, so steering alone can't make one).
         #[test]
         fn hard_steering_never_fires(
-            run in prop::collection::vec((-1.0f32..1.0, -0.5f32..0.5), 2..60),
+            run in prop::collection::vec((-1.0f32..1.0, -0.27f32..0.27), 2..60),
             step_ms in 1u64..60,
         ) {
             let p = p();

@@ -35,7 +35,7 @@
     "trackSeed": 3,
     "bendAtM": 824,
     "seeds": 3,
-    "newcomer": "some"
+    "newcomer": "off"
   },
   "targets": [
     { "metric": "launch.to20S", "max": 2.5, "from": "Mario Kart 8: a kart is at racing pace a couple of seconds after GO" },
@@ -80,12 +80,6 @@
     { "metric": "thumb.bend.through", "min": 6, "from": "Mario Kart Tour: a first-time thumb gets round a fast bend every time" },
     { "metric": "thumb.bend.slipMaxDeg", "max": 8, "from": "Mario Kart Tour: lifting in a bend with the stick wound on does not throw a first-timer into a drift" },
     { "metric": "thumb.bend.exitSwings", "max": 4, "from": "Mario Kart Tour: out of the bend a first-timer straightens up in a wobble or two, not a weave down the road" },
-    { "metric": "road.newcomer.through", "min": 3, "from": "Mario Kart Tour: a first-timer holding the stick up gets round the first fast bend of a real track, every time (the reference road, on the help a new phone starts with)" },
-    { "metric": "road.newcomer.offMaxM", "max": 6.0, "from": "Mario Kart Tour: a first-timer who arrives too fast stays on the road. Half the reference road's width; this replaces the skidpad bend's 11 m, which a car in the guard rail passed (br-654o.3.2.1.1)" },
-    { "metric": "road.newcomer.overEdgeM", "max": 0, "from": "the same: not a metre past the road's edge, whatever its width" },
-    { "metric": "road.newcomer.rail", "max": 0, "from": "the same: the outside guard rail is not touched" },
-    { "metric": "road.newcomer.putBack", "max": 0, "from": "the same: never put back on the road" },
-    { "metric": "road.newcomer.lostS", "max": 2.5, "from": "Mario Kart 8's auto-accelerate and smart steering: the help costs a little pace, it does not park the kart (a Normal bot through the same 150 m in, bend and 100 m out)" },
     { "metric": "road.comfortable.onRoad", "min": 3, "from": "br-654o.3.6, OutRun 2: a player who sees a fast bend coming and keeps to a comfortable thumb gets round it on the road without the brake (the comfortable thumb, Driving help off, the reference road: 72 degrees at 51 m radius after an 820 m straight; every one of its three thumbs)" },
     { "metric": "road.comfortable.lifted", "max": 0, "only": ["cruz-missile", "postie-bike", "pig-catcher"], "from": "the same: these three take the reference bend flat out from their top speed inside 0.7 of the thumb (on the plain share the Cruz and the Pig Catcher had to lift 100 m out)" },
     { "metric": "road.comfortable.lowestMps", "min": 38, "only": ["cruz-missile", "postie-bike", "pig-catcher"], "from": "the same: the reference bend is carried at 38 m/s or more (measured 41.0, 39.3 and 43.9; 37 on the plain share; the bots plan it at 23 to 26)" },

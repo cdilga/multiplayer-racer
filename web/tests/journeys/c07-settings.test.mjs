@@ -112,7 +112,7 @@ test('settings persist across reloads, camera distance included; remember off fo
   await page.goto(joinUrl);
   await wait(page, () => window.__jjController?.inspect().phase === 'playing');
   const d = await prefs(page);
-  assert.deepEqual([d.layout, d.steering, d.cameraDistance, d.remember], ['floating', 'gentle', 'host', true]);
+  assert.deepEqual([d.layout, d.steering, d.cameraDistance, d.remember], ['floating', 'direct', 'host', true]);
 });
 
 test('invalid stored values use the defaults, field by field', { timeout: 120_000 }, async () => {

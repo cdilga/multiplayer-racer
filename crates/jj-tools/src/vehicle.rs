@@ -532,8 +532,8 @@ mod tests {
         assert_eq!(after.flick.rim, 0.8);
         assert_eq!(after.flick.cooldown_ms, 500);
         assert_eq!(
-            after.flick.max_angle_deg, 38.0,
-            "the rest is kept (38 since br-pz5a.3 widened the flick)"
+            after.flick.max_angle_deg, 40.0,
+            "the rest is kept (40 since br-8ttm made the flick motion-based)"
         );
     }
 
