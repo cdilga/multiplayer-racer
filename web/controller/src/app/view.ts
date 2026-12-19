@@ -369,7 +369,10 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
 
   /** Settings (C07): neutral first, then `Menu{open:true}` (the host's autopilot drives); closing is neutral, then `Menu{open:false}`. */
   const openSettings = (host: HTMLElement) => {
-    if (sheet?.open || tutorial?.open || !session.you) return;
+    // Owner playtest 2026-12-19: Settings did nothing while the tutorial card was up. It steps aside (not a skip: Help
+    // and the next visit still offer it) and Settings opens.
+    if (tutorial?.open) tutorial.close(false, true);
+    if (sheet?.open || !session.you) return;
     const you = session.you;
     sheet = new SettingsSheet(host, {
       prefs: prefsNow(),

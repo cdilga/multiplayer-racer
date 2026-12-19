@@ -124,12 +124,10 @@ test('End mid-round voids the round, the Lobby has no cars and nobody ready, and
   await wait(host, () => document.querySelector('[data-act=start]') !== null);
   await shot(host, 'tv-end-lobby');
 
-  // The room goes on. End disarms the all-ready auto-start (the director's `end` sets armed = false), so the host
-  // starts the next round with Start race, after both ready up again.
+  // The room goes on. End keeps the all-ready auto-start (owner, 2026-12-19): both phones ready up again and the next
+  // round starts with no host press.
   await frame(host, 'syn1', { ready: true });
   await frame(host, 'syn2', { ready: true });
-  await wait(host, () => window.__jjRoom.view().seats.every((s) => s.ready));
-  await host.locator('[data-act=start]').click();
   await wait(host, () => ['Countdown', 'Running'].includes(window.__jjRoom.view().phase), undefined, 180_000);
   assert.equal(await cars(host), 2, 'the next round puts both on the grid');
   await wait(host, () => window.__jjRoom.view().phase === 'Running', undefined, 90_000);

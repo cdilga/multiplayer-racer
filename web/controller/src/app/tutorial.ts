@@ -25,6 +25,8 @@ interface Step {
   goals: Array<[string, string]>;
   /** Buttons layout: the inputs the step needs a button for. */
   input?: ButtonInput[];
+  /** The stick the step asks for: it lights up while the step shows (owner playtest 2026-12-19: the card hid the stick). */
+  zone?: 'drive' | 'action';
   stick?: (kind: 'drive' | 'action', v: Stick, g: Goals) => void;
   action?: (kind: number, g: Goals) => void;
 }
@@ -36,45 +38,45 @@ const CONE = 2;
 
 /** The default layout (R116): the right stick steers and flicks; the left stick drives and launches (the boost). */
 export const STEPS: Step[] = [
-  { title: 'Steer', text: 'Push the right stick right, then left.', goals: [['right', 'Right'], ['left', 'Left']], stick: (k, v, g) => {
+  { title: 'Steer', text: 'Push the right stick right, then left.', zone: 'action', goals: [['right', 'Right'], ['left', 'Left']], stick: (k, v, g) => {
     if (k === 'action' && v.x > 0.7) g.right = true;
     if (k === 'action' && v.x < -0.7) g.left = true;
   } },
-  { title: 'Go and stop', text: 'Push the left stick up to drive, then pull it back to brake.', goals: [['go', 'Go'], ['stop', 'Brake']], stick: (k, v, g) => {
+  { title: 'Go and stop', text: 'Push the left stick up to drive, then pull it back to brake.', zone: 'drive', goals: [['go', 'Go'], ['stop', 'Brake']], stick: (k, v, g) => {
     if (k === 'drive' && v.y < -0.7) g.go = true;
     if (k === 'drive' && g.go && v.y > 0.7) g.stop = true;
   } },
-  { title: 'Launch', text: 'From a stop, pull the left stick all the way back, hold a moment, then snap it forward to launch. Nail it on GO for a flying start.', goals: [['launch', 'Launch']], action: (a, g) => {
+  { title: 'Launch', text: 'From a stop, pull the left stick all the way back, hold a moment, then snap it forward to launch. Nail it on GO for a flying start.', zone: 'drive', goals: [['launch', 'Launch']], action: (a, g) => {
     if (a === WHEELIE) g.launch = true;
   } },
-  { title: 'OI!', text: 'Flick the right stick up: your headlights flash and everyone hears it.', goals: [['oi', 'OI!']], action: (a, g) => {
+  { title: 'OI!', text: 'Flick the right stick up: your headlights flash and everyone hears it.', zone: 'action', goals: [['oi', 'OI!']], action: (a, g) => {
     if (a === OI) g.oi = true;
   } },
-  { title: 'Cone', text: 'Flick the right stick down to drop a cone behind you.', goals: [['cone', 'Cone']], action: (a, g) => {
+  { title: 'Cone', text: 'Flick the right stick down to drop a cone behind you.', zone: 'action', goals: [['cone', 'Cone']], action: (a, g) => {
     if (a === CONE) g.cone = true;
   } },
 ];
 
 /** The old one-stick layout (a personal setting): the left stick steers, the right stick's sectors boost and fire. */
 export const STEPS_CLASSIC: Step[] = [
-  { title: 'Steer', text: 'Push the left stick right, then left.', goals: [['right', 'Right'], ['left', 'Left']], stick: (k, v, g) => {
+  { title: 'Steer', text: 'Push the left stick right, then left.', zone: 'drive', goals: [['right', 'Right'], ['left', 'Left']], stick: (k, v, g) => {
     if (k === 'drive' && v.x > 0.7) g.right = true;
     if (k === 'drive' && v.x < -0.7) g.left = true;
   } },
-  { title: 'Go and stop', text: 'Push the left stick up to drive, then pull it back to brake and reverse.', goals: [['go', 'Go'], ['stop', 'Brake']], stick: (k, v, g) => {
+  { title: 'Go and stop', text: 'Push the left stick up to drive, then pull it back to brake and reverse.', zone: 'drive', goals: [['go', 'Go'], ['stop', 'Brake']], stick: (k, v, g) => {
     if (k === 'drive' && v.y < -0.7) g.go = true;
     if (k === 'drive' && g.go && v.y > 0.7) g.stop = true;
   } },
-  { title: 'Boost', text: 'Hold the right stick to the right.', goals: [['boost', 'Boost']], stick: (k, v, g) => {
+  { title: 'Boost', text: 'Hold the right stick to the right.', zone: 'action', goals: [['boost', 'Boost']], stick: (k, v, g) => {
     if (k === 'action' && v.x > 0.7) g.boost = true;
   } },
-  { title: 'OI!', text: 'Flick the right stick up: your headlights flash and everyone hears it.', goals: [['oi', 'OI!']], action: (a, g) => {
+  { title: 'OI!', text: 'Flick the right stick up: your headlights flash and everyone hears it.', zone: 'action', goals: [['oi', 'OI!']], action: (a, g) => {
     if (a === OI) g.oi = true;
   } },
-  { title: 'Cone', text: 'Flick the right stick down to drop a cone behind you.', goals: [['cone', 'Cone']], action: (a, g) => {
+  { title: 'Cone', text: 'Flick the right stick down to drop a cone behind you.', zone: 'action', goals: [['cone', 'Cone']], action: (a, g) => {
     if (a === CONE) g.cone = true;
   } },
-  { title: 'Wheelie', text: 'Pull the left stick all the way back, hold until the ring fills, then let go.', goals: [['wheelie', 'Wheelie']], action: (a, g) => {
+  { title: 'Wheelie', text: 'Pull the left stick all the way back, hold until the ring fills, then let go.', zone: 'drive', goals: [['wheelie', 'Wheelie']], action: (a, g) => {
     if (a === WHEELIE) g.wheelie = true;
   } },
 ];
@@ -82,7 +84,7 @@ export const STEPS_CLASSIC: Step[] = [
 /** The Buttons layout (R130): the steer stick steers, the buttons drive, boost and fire (the one-stick layout's inputs, so
  *  the same goals). A step for an input the player gave no button is left out. */
 export const STEPS_BUTTONS: Step[] = [
-  { title: 'Steer', text: 'Push the steer stick right, then left.', goals: [['right', 'Right'], ['left', 'Left']], stick: (k, v, g) => {
+  { title: 'Steer', text: 'Push the steer stick right, then left.', zone: 'drive', goals: [['right', 'Right'], ['left', 'Left']], stick: (k, v, g) => {
     if (k === 'drive' && v.x > 0.7) g.right = true;
     if (k === 'drive' && v.x < -0.7) g.left = true;
   } },
@@ -186,6 +188,7 @@ export class Tutorial {
     this.card?.remove();
     this.card = null;
     this.area.classList.remove('coaching');
+    delete this.area.dataset.coachZone;
     if (!interrupted) {
       remember();
       this.onWanted(false);
@@ -204,6 +207,7 @@ export class Tutorial {
   private render(won = false): void {
     if (!this.card) return;
     const identify = `<button class="btn quiet-ink" data-act="menu-identify" aria-label="Identify: flash my number on the TV">Identify</button>`;
+    if (this.controls || this.step >= this.steps.length) delete this.area.dataset.coachZone;
     if (this.controls) {
       this.card.dataset.page = 'controls';
       this.card.innerHTML = `<div class="coach-top"><span class="tag"><span>Controls</span></span><button class="btn quiet-ink" data-act="back">Back to Help</button></div><div class="coach-controls">${controlsPage(controlsData, { compact: true })}</div>`;
@@ -238,13 +242,14 @@ export class Tutorial {
       return;
     }
     const st = this.steps[this.step]!;
+    if (st.zone) this.area.dataset.coachZone = st.zone;
+    else delete this.area.dataset.coachZone;
     const goals = st.goals.map(([k, label]) => `<span class="goal${this.goals[k] || won ? ' on' : ''}">${this.goals[k] || won ? '✓ ' : ''}${label}</span>`).join('');
     const dots = this.steps.map((_, i) => `<i class="${i < this.step ? 'done' : i === this.step ? 'on' : ''}"></i>`).join('');
-    this.card.innerHTML = `<div class="coach-top"><span class="tag"><span>Step ${this.step + 1} of ${this.steps.length}</span></span><span>${controlsBtn}${identify}<button class="btn quiet-ink" data-act="skip">Skip tutorial</button></span></div>
+    this.card.innerHTML = `<div class="coach-top"><span class="tag"><span>Step ${this.step + 1} of ${this.steps.length}</span></span><span>${controlsBtn}<button class="btn quiet-ink" data-act="skip" aria-label="Skip tutorial">Skip</button></span></div>
       <h2 class="display italic">${st.title}</h2><p>${st.text}</p><div class="goals">${goals}</div>
       ${won ? '<span class="goodstrip"><span>Nice! On to the next one</span></span>' : `<div class="dots">${dots}</div>`}`;
     this.card.querySelector('[data-act=skip]')!.addEventListener('click', () => this.close(false));
-    this.card.querySelector('[data-act=menu-identify]')!.addEventListener('click', () => this.onIdentify());
     this.card.querySelector('[data-act=controls]')!.addEventListener('click', openControls);
     wirePractice();
   }

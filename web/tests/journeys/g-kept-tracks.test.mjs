@@ -91,7 +91,7 @@ test('keep a track at Round complete, pick it from the Tracks page, and race the
   await shot(host, 'tv-lobby-kept-next-1920x1080');
 
   // The next race: the same seed and recipe, and the same route point for point.
-  // (Returning to the lobby disarms the automatic start: the host starts it.)
+  // (Everyone Ready starts it on its own; the host's Start here just skips the countdown.)
   await frames(host, seats.map((e) => [e, { ready: true }]));
   await host.evaluate(() => window.__jjTest.input({ type: 'ui', ui: 'start' }));
   await wait(host, () => window.__jjRoom.view().phase === 'Running' && window.__jjRoom.view().round === 2);

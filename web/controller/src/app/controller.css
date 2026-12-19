@@ -336,8 +336,28 @@ img.i { width: 22px; height: 22px; vertical-align: middle; }
 .dots i.done { background: var(--c-success); }
 .btn.quiet-ink { min-height: 48px; padding: 0 12px; background: transparent; border-color: var(--c-ink-soft); box-shadow: none; font-size: 15px; }
 .sticks.coaching .pod { visibility: hidden; }
+/* Owner playtest 2026-12-19: the card hid both sticks, swallowed the thumbs meant for them, and its goal chips read as
+   buttons ("Right" and "Left" did nothing when tapped). The card now takes no touches (only its buttons do), so a thumb
+   anywhere on it drives the stick underneath; in landscape it sits between the two sticks; the stick the step asks for
+   lights up; a goal not yet done is a plain ring and label, not a box. */
+.coach { pointer-events: none; }
+.coach .btn, .coach[data-page='controls'] { pointer-events: auto; }
+.coach .goal:not(.on) { border-color: transparent; background: transparent; padding: 0 6px; color: var(--c-ink-soft); }
+.coach .goal:not(.on)::before { content: ''; width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 50%; }
+.sticks[data-coach-zone=drive] :is(.zone.drive, .zone.steer), .sticks[data-coach-zone=action] .zone.action { border: 3px solid #ffd24a; }
+.sticks[data-coach-zone=drive] :is(.zone.drive, .zone.steer) .base, .sticks[data-coach-zone=action] .zone.action .base {
+  border-color: #ffd24a; box-shadow: 0 0 0 4px rgb(255 210 74 / .3), 0 0 24px rgb(255 210 74 / .45); animation: coach-glow 1.2s ease-in-out infinite alternate; }
+.sticks[data-coach-zone=drive] :is(.zone.drive, .zone.steer) .tag, .sticks[data-coach-zone=action] .zone.action .tag { color: #ffd24a; }
+@keyframes coach-glow { to { box-shadow: 0 0 0 10px rgb(255 210 74 / .12), 0 0 36px rgb(255 210 74 / .6); } }
+@media (prefers-reduced-motion: reduce) { .sticks[data-coach-zone] .base { animation: none !important; } }
 @media (orientation: landscape) {
-  .coach { left: 50%; width: min(520px, 58%); }
+  .coach { left: 50%; top: 6px; width: min(400px, 40%); max-height: calc(100% - 12px); padding: 10px 14px 12px; gap: 6px; }
+  .coach h2 { font-size: 26px; }
+  .coach p { font-size: 16px; }
+  .coach-top .btn.quiet-ink { min-height: 40px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
+  .coach-top > span:last-child { display: flex; gap: 6px; }
+  .coach .goal { min-height: 34px; font-size: 15px; }
+  .coach[data-page='controls'] { width: min(760px, calc(100% - 32px)); }
 }
 /* Portrait (br-lks5): the card sits at the top of the screen, over the strip and the toolbar (nothing a step asks for),
    so the sticks' homes and the Buttons pad below stay in sight while a step asks for them; on a 375x667 phone the

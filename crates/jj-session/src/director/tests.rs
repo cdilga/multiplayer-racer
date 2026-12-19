@@ -197,7 +197,10 @@ fn end_during_preparation_cancels_the_job_and_returns_to_lobby() {
         "no round had started"
     );
     assert_eq!(d.phase(), Phase::Lobby);
-    assert!(!d.armed(), "End disarms the automatic start");
+    assert!(
+        d.armed(),
+        "End keeps the phones' all-Ready start (owner, 2026-12-19)"
+    );
     // The old job's completion can't start anything.
     let out = d.apply(Input::PrepareFinished { id, ok: true });
     assert_eq!(out, vec![Output::StalePreparation { id }]);
@@ -514,10 +517,10 @@ fn an_emptied_party_settles_in_lobby_and_never_auto_starts() {
         d.apply(Input::StartNow).is_empty(),
         "Start now with nobody seated does nothing"
     );
-    // Someone joining an empty, disarmed lobby waits for the host.
+    // Someone joining the emptied lobby starts it from the phone alone (owner, 2026-12-19): no host press needed.
     join(&mut d, &[C]);
     ready(&mut d, C, true);
-    assert_eq!(d.phase(), Phase::Lobby);
+    assert_eq!(d.phase(), Phase::Preparing);
 }
 
 #[test]

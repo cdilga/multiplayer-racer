@@ -23,8 +23,8 @@
 //!   don't restart it; an original seat un-readying cancels a ready-based start and returns where it came from.
 //! - **Preparation IDs:** every request (start, intermission, reroll, fallback) takes a new [`PreparationId`]; a
 //!   completion for any other id is stale and can't commit. End cancels the pending job and voids an unfinished round.
-//! - **No zero-player loop:** a round never starts with no eligible seats; an empty party settles in Lobby and disarms
-//!   the automatic start. Nothing here counts or caps seats (R36).
+//! - **No zero-player loop:** a round never starts with no eligible seats; an empty party settles in Lobby, where
+//!   everyone Ready still starts the next round from the phones alone (owner, 2026-12-19). Nothing here counts or caps seats (R36).
 //!
 //! Known gaps (later beads): voting and its close deadline, replay visibility, finite events (EventEnd) and the 30-minute
 //! idle End. The wire `RoomPhase`/`PauseReason` mapping lands with the browser wiring (G01).
@@ -239,7 +239,7 @@ pub enum Output {
     ReadyCleared {
         revision: u32,
     },
-    /// The party emptied (or the fallback map failed): back in Lobby, automatic start disarmed.
+    /// The party emptied (or the fallback map failed): back in Lobby; everyone Ready still starts the next race.
     Settled,
     Ended,
     Disbanded,
@@ -811,13 +811,13 @@ impl Director {
         });
     }
 
-    /// Back to Lobby with the automatic start disarmed (an emptied party or a failed fallback).
+    /// Back to Lobby (an emptied party or a failed fallback). The ready-based start stays armed: the phones alone start the
+    /// next race when everyone is Ready, never the host (owner, 2026-12-19).
     fn settle(&mut self, out: &mut Vec<Output>) {
         self.cancel_prep(out);
         self.prep = None;
         self.start = None;
         self.deadline = None;
-        self.armed = false;
         self.clear_ready(out);
         self.set_phase(Phase::Lobby, out);
         out.push(Output::Settled);
@@ -833,7 +833,6 @@ impl Director {
         }
         self.start = None;
         self.deadline = None;
-        self.armed = false;
         self.clear_ready(out);
         self.set_phase(Phase::Lobby, out);
         out.push(Output::Ended);
