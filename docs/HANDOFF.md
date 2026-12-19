@@ -25,6 +25,11 @@ Branch `main`. Owner asked for these fixed and pushed to production.
 
 ## Open
 
+- **br-gu7a** (P0, ci:flake): race-calls red on the CI runner three times (32128, 32136 twice) but 5/5 on eris
+  (`taskset -c 0-2`) and green in 32112. 7a8487cf (L-plater wording, text/CSS only past green 12e73f6f) was promoted on
+  that basis. Find the runner-only cause.
+- Assists are now presented as **L-plater mode** (Pro default | L-plates | Lots), owner 2026-12-19.
+
 - **br-o0x2** (P1): shortcut jumps crash the car; big jumps should be easy. Not started.
 - **br-8ju5** (P1): Pig Catcher LEDs sit outside the model; emissive look bad. Not started. Lamps:
   `art/vehicles/pig-catcher/model.js` ~L214-222; check the host's lamp/emissive placement against the model.
