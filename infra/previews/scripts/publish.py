@@ -507,10 +507,10 @@ async def main():
     secrets = {k: env(k) for k in ("TRUENAS_APPS_WRITE_KEY", "SOURCE_READ_TOKEN", "JJ_ROOM_KEY_MASTER", "TURN_STATIC_AUTH_SECRET")}
     if os.environ.get("JJ_BROKER_KEY"):
         secrets["JJ_BROKER_KEY"] = os.environ["JJ_BROKER_KEY"]
-    reg = load_register()
+    fast = "--fast" in sys.argv
+    reg = record.load(include_retired_status=not fast)
     refresh_ci(reg, secrets["SOURCE_READ_TOKEN"])
     published = {p["sha"] for p in reg["previews"]}
-    fast = "--fast" in sys.argv
     if arg("--from-run"):
         # Owner 2026-10-17: a preview from a CI run whose image is built even while its tests are red or still running,
         # so work reaches the couch without waiting for green. The smoke still decides "playable".

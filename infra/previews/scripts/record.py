@@ -101,7 +101,7 @@ def apply_status(row: dict, st: dict | None):
         row["status"], row["reason"] = "not playable", (desc.removeprefix("smoke: ") or "no smoke result recorded")
 
 
-def load() -> dict:
+def load(*, include_retired_status: bool = True) -> dict:
     rows, pins, labels = {}, [], {}
     for t in tags():
         kind, _, pid = t["name"].partition("/")
@@ -121,6 +121,8 @@ def load() -> dict:
                 pins.append(pid)
     by_sha: dict[str, dict] = {}
     for row in rows.values():
+        if row.get("retired") and not include_retired_status:
+            continue
         if row["sha"] not in by_sha:
             by_sha[row["sha"]] = statuses(row["sha"])
         apply_status(row, by_sha[row["sha"]].get(f"preview/smoke/{row['id']}"))

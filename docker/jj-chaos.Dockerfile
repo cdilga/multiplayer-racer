@@ -27,9 +27,14 @@ RUN node ../node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --s
  && node ../node_modules/vite/bin/vite.js build
 
 FROM caddy:2.11.4-alpine
+# The upstream binary carries a low-port file capability. Copy it without
+# extended attributes so it can exec with every capability dropped on 8080.
+RUN cp /usr/bin/caddy /usr/local/bin/chaos-http
 COPY docker/chaos.Caddyfile /etc/caddy/Caddyfile
 COPY --from=web /app/web/chaos/dist /srv/game
 ENV JJ_BASE_PATH=/ JJ_BUILD=dev JJ_REALM=preview
 USER 10001
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s CMD wget -q -O /dev/null "http://127.0.0.1:8080${JJ_BASE_PATH}healthz"
+ENTRYPOINT ["/usr/local/bin/chaos-http"]
+CMD ["run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
