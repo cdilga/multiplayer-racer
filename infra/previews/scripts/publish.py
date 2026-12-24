@@ -269,8 +269,13 @@ def smoke(preview_id: str, steps: list[str], others: list[str], *, fast: bool = 
 
 
 def is_chaos(base: str) -> bool:
-    with urllib.request.urlopen(f"{base}version", timeout=10) as response:
-        return json.load(response).get("game") == "chaos"
+    try:
+        with urllib.request.urlopen(f"{base}assets/chaos-build.json", timeout=10) as response:
+            return json.load(response).get("game") == "chaos"
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return False
+        raise
 
 
 def chaos_smoke(base: str) -> tuple[bool, str]:

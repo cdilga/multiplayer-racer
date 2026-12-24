@@ -11,30 +11,37 @@ ENV CARGO_TARGET_DIR=/src/target
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY crates crates
 COPY vendor vendor
+COPY assets/profiles/input.json assets/profiles/
 COPY scripts/chaos-wasm.sh scripts/
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/src/target,sharing=locked \
-    cargo test --locked -p jj-chaos && scripts/chaos-wasm.sh release
+    cargo test --locked -p jj-chaos \
+ && scripts/chaos-wasm.sh release \
+ && cargo build --locked --release -p jj-server --bin jj-server \
+ && cargo build --locked --release --target wasm32-unknown-unknown -p jj-wasm-input \
+ && wasm-bindgen --target web --out-dir web/controller/src/pkg /src/target/wasm32-unknown-unknown/release/jj_wasm_input.wasm \
+ && cp /src/target/release/jj-server /usr/local/bin/jj-server
 
 FROM node AS web
 WORKDIR /app/web
 COPY web ./
+COPY art/ui /app/art/ui
+COPY assets/promo /app/assets/promo
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY --from=wasm /src/web/chaos/pkg chaos/pkg
-WORKDIR /app/web/chaos
-RUN node ../node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2024 \
-      --module ESNext --moduleResolution bundler --lib ES2024,DOM,WebWorker main.ts sim.worker.ts \
- && node ../node_modules/vite/bin/vite.js build
+COPY --from=wasm /src/web/controller/src/pkg controller/src/pkg
+RUN node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2024 \
+      --module ESNext --moduleResolution bundler --lib ES2024,DOM,DOM.Iterable,WebWorker \
+      --resolveJsonModule --types vite/client,node chaos/main.ts chaos/sim.worker.ts controller/src/main.ts \
+ && JJ_CHAOS_PARTY=1 JJ_COMMIT=chaos node node_modules/vite/bin/vite.js build \
+ && printf '{"game":"chaos"}\n' > dist/assets/chaos-build.json
 
-FROM caddy:2.11.4-alpine
-# The upstream binary carries a low-port file capability. Copy it without
-# extended attributes so it can exec with every capability dropped on 8080.
-RUN cp /usr/bin/caddy /usr/local/bin/chaos-http
-COPY docker/chaos.Caddyfile /etc/caddy/Caddyfile
-COPY --from=web /app/web/chaos/dist /srv/game
-ENV JJ_BASE_PATH=/ JJ_BUILD=dev JJ_REALM=preview
+FROM debian:trixie-slim
+WORKDIR /app
+COPY --from=wasm /usr/local/bin/jj-server /app/jj-server
+COPY --from=web /app/web/dist /app/web
+ENV JJ_BIND=0.0.0.0:8080 JJ_DIST=/app/web JJ_BASE_PATH=/ JJ_BUILD=dev JJ_REALM=preview
 USER 10001
 EXPOSE 8080
-HEALTHCHECK --interval=15s --timeout=5s CMD wget -q -O /dev/null "http://127.0.0.1:8080${JJ_BASE_PATH}healthz"
-ENTRYPOINT ["/usr/local/bin/chaos-http"]
-CMD ["run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+HEALTHCHECK --interval=15s --timeout=5s CMD ["/app/jj-server", "--healthcheck"]
+ENTRYPOINT ["/app/jj-server"]

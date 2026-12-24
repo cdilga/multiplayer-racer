@@ -193,9 +193,9 @@ def open_html(p: dict) -> str:
     links = []
     if p.get("game") == "chaos" and not p.get("retired"):
         if p.get("status") == "playable":
-            links.append(f'<a class="btn" href="{base}">Drive Copper Creek</a>')
+            links.append(f'<a class="btn" href="{base}host">Drive Copper Creek</a><a class="btn alt" href="{base}">Join</a>')
         else:
-            links.append(f'<a class="ev" href="{base}">Try Copper Creek anyway</a>')
+            links.append(f'<a class="ev" href="{base}host">Try Copper Creek anyway</a>')
     elif p.get("status") == "playable" and not p.get("retired"):
         links.append(f'<a class="btn" href="{base}host">Host</a><a class="btn alt" href="{base}">Join</a>')
         # The full debug list lives once, in Jump in (the 64 kB page limit); each card keeps the one most used.
@@ -266,7 +266,8 @@ def jump_in(p: dict | None, green: dict | None = None) -> str:
     if p.get("game") == "chaos":
         return (f'<section class="play" aria-label="Play the latest build"><span class="tag t">Latest build</span>'
                 f'<div><h2>Copper Creek</h2><p class="ttl">{html.escape(title_text(p.get("title", "")))}</p></div>'
-                f'<div class="acts"><a class="btn" href="{base}">Drive Copper Creek</a></div></section>')
+                f'<div class="acts"><a class="btn" href="{base}host">Drive Copper Creek</a>'
+                f'<a class="btn alt" href="{base}">Join</a></div></section>')
     also = ""
     if p.get("ci") != "green" and green and green["id"] != p["id"]:
         gb = f"/p/{html.escape(green['id'])}/"
