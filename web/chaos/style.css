@@ -54,3 +54,14 @@ meter::-moz-meter-bar{background:var(--orange)}
 .tile-hud b,.tile-hud span{background:#211914d9;padding:4px 7px}
 .tile-hud b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile-hud span{flex-shrink:0}
+#board{position:absolute;margin:0;padding:0;list-style:none;top:clamp(72px,11vh,110px);right:clamp(14px,4vw,52px);display:grid;gap:2px;font-size:12px;counter-reset:place}
+#board li{counter-increment:place;display:flex;gap:10px;justify-content:space-between;min-width:128px;background:#251d18a8;padding:2px 7px}
+#board li::before{content:counter(place);color:var(--orange);width:1.1em}
+#board li b{flex:1;text-align:left}
+#board li.me{background:#7a3416d9}
+#board span{font-variant-numeric:tabular-nums}
+.tile-hud p{position:absolute;margin:0;left:50%;bottom:14%;transform:translateX(-50%) rotate(-2deg);background:#381e14e8;color:#ffcf71;padding:4px 10px;font-style:italic;text-transform:uppercase;white-space:nowrap}
+.tile-hud p:empty{display:none}
+.tile-hud p small{margin-left:8px;color:#fff5d6}
+#hud:not(.solo) #board{display:none}
+@media(max-width:640px),(max-height:520px){#board{display:none}}

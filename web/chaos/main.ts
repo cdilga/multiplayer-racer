@@ -17,7 +17,9 @@ let rank = 0;
 let pending = false;
 let keyboardUsed = false;
 let party: Awaited<ReturnType<typeof openParty>> | undefined;
-const panels = new Map<number, { root: HTMLElement; name: HTMLElement; stats: HTMLElement }>();
+const panels = new Map<number, { root: HTMLElement; name: HTMLElement; stats: HTMLElement; call: HTMLElement; until: number; rank: number }>();
+const roster: string[] = [];
+let board = '';
 
 const driveKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','ShiftLeft','ShiftRight','Space']);
 
@@ -34,6 +36,12 @@ function send() {
 }
 
 window.addEventListener('keydown', e => {
+  if (e.code === 'KeyC' && !e.repeat && frame && roster.length) {
+    const next = roster[(roster.indexOf(frame.cars[0]!.vehicle) + 1) % roster.length]!;
+    worker.postMessage({ vehicle: next });
+    say(0, next.replace(/-/g, ' '), '', 3);
+    return;
+  }
   if (!driveKeys.has(e.code)) return;
   e.preventDefault();
   if (!keys.has(e.code)) { keys.add(e.code); send(); }
@@ -76,32 +84,76 @@ function reset() {
   send();
 }
 
-function callout(event: GameEvent, state: Frame) {
-  let text = '', suffix = '', priority = 0;
-  if (event.kind === 'crash' && event.car === 0) {
-    text = event.by === null ? 'STACKED IT' : `${state.names[event.by] ?? 'A rival'} put you in`;
-    priority = 4;
-  } else if (event.kind === 'crash' && event.by === 0) {
-    text = `You sent ${state.names[event.car] ?? 'a rival'} flying`; suffix = '+180 TAKEDOWN'; priority = 4;
-  } else if (event.car === 0 && event.kind === 'shortcut') {
-    text = 'DIRT CUT'; priority = 2;
-  } else if (event.car === 0 && event.kind === 'air') {
-    text = 'BIG AIR'; suffix = `+${event.points}`; priority = 2;
-  } else if (event.car === 0 && event.kind === 'flip') {
-    text = 'FULL SEND'; suffix = `+${event.points} FLIP`; priority = 3;
-  } else if (event.car === 0 && event.kind === 'break') {
-    text = 'CRATE EXPECTATIONS'; suffix = `+${event.points}`; priority = 1;
+/** What this player is told about an event, if anything, and how much it matters. */
+function words(me: number, event: GameEvent, state: Frame): [string, string, number] | undefined {
+  const { kind, car, by, points, power } = event;
+  const them = (i: number) => state.names[i] ?? 'A rival';
+  if (car === me) {
+    switch (kind) {
+      case 'crash': return [by === null ? 'STACKED IT' : `${them(by)} put you in`, '', 5];
+      case 'train': return [by === null ? 'Cleaned up by the road train' : `${them(by)} fed you to the road train`, '', 6];
+      case 'willy': return [by === null ? 'Into the willy-willy' : `${them(by)} put you in the willy-willy`, '', 4];
+      case 'rider': return ['OVER THE BARS', '', 4];
+      case 'detach': return ['BITS OFF', '', 2];
+      case 'air': return points > 60 ? ['BIG AIR', `+${points}`, 2] : undefined;
+      case 'flip': return ['FULL SEND', `+${points} FLIP`, 4];
+      case 'shortcut': return ['DIRT CUT', '', 2];
+      case 'smash': return power >= 8 ? ['DEMOLITION', `+${points}`, 3] : power >= 3 ? ['SMASHED IT', `+${points}`, 1] : undefined;
+    }
   }
-  const now=performance.now();
-  if (!text || (now<shownUntil && priority<rank)) return;
-  call.textContent=text;
+  if (by === me) {
+    if (kind === 'crash') return [`You put ${them(car)} in`, '+180 TAKEDOWN', 5];
+    if (kind === 'train') return [`You fed ${them(car)} to the road train`, '+180', 6];
+    if (kind === 'willy') return [`You fed ${them(car)} to the willy-willy`, '', 4];
+  }
+  return undefined;
+}
+
+let shownRank = 0;
+/** Big letters in the middle for a lone player; a strip in their own tile when the screen is shared. */
+function say(me: number, text: string, suffix: string, priority: number) {
+  const now = performance.now();
+  const panel = panels.get(me);
+  if (!panel && me !== 0) return;
+  const target = panel?.call ?? call;
+  if (now < (panel?.until ?? shownUntil) && priority < (panel?.rank ?? shownRank)) return;
+  target.textContent = text;
   if (suffix) {
-    const detail=document.createElement('small');
-    detail.textContent=suffix;
-    call.append(detail);
+    const detail = document.createElement('small');
+    detail.textContent = suffix;
+    target.append(detail);
   }
-  shownUntil=now+(priority===4?2000:1250);
-  rank=priority;
+  const until = now + (priority >= 4 ? 2000 : 1250);
+  if (panel) { panel.until = until; panel.rank = priority; }
+  else { shownUntil = until; shownRank = priority; }
+}
+
+function callout(event: GameEvent, state: Frame) {
+  for (const me of panels.size ? [...panels.keys()] : [0]) {
+    const line = words(me, event, state);
+    if (line) say(me, ...line);
+  }
+  // A heartbeat of slow motion when a lone player is in a big one.
+  const big = (event.kind === 'crash' || event.kind === 'train') && event.power > 11;
+  if (big && !panels.size && (event.car === 0 || event.by === 0)) worker.postMessage({ slow: 650 });
+}
+
+function leaderboard(state: Frame) {
+  const rows = state.cars.map((car, i) => ({ car, i })).filter(r => r.car.active)
+    .sort((a, b) => a.car.place - b.car.place);
+  const next = rows.map(({ car, i }) => `${i}:${car.score}`).join();
+  if (next === board) return;
+  board = next;
+  ui('board').replaceChildren(...rows.map(({ car, i }) => {
+    const row = document.createElement('li');
+    const name = document.createElement('b');
+    const score = document.createElement('span');
+    name.textContent = state.names[i] ?? `Car ${i + 1}`;
+    score.textContent = String(car.score);
+    row.classList.toggle('me', i === 0 || i in state.drivers);
+    row.append(name, score);
+    return row;
+  }));
 }
 
 const events: { tick: number; event: GameEvent }[] = [];
@@ -120,6 +172,7 @@ worker.onmessage = async ({ data }: MessageEvent<{ course?: Course; frame?: Fram
   }
   if (data.course && !pending) {
     pending=true;
+    roster.push(...data.course.vehicles.map(v => v.id));
     const room = ui('join');
     void openParty(worker, room, data.course.spawn.length).then(value => { party = value; }).catch(() => {
       room.textContent = 'Local drive · room server unavailable';
@@ -148,8 +201,9 @@ function draw(now: number) {
     ui('hud').classList.toggle('solo', solo);
     updatePanels(frame, solo ? [] : tiles);
     const car=frame.cars[0]!;
+    leaderboard(frame);
     ui('speed').textContent=Math.round(Math.hypot(car.vx,car.vz)*3.6).toString();
-    ui('lap').textContent=`LAP ${car.lap}`;
+    ui('lap').textContent=`LAP ${car.lap} · ${car.place}/${frame.cars.filter(c => c.active).length}`;
     ui('score').textContent=`${car.score} PTS`;
     ui<HTMLMeterElement>('boost').value=car.boost;
     if (now>shownUntil) call.replaceChildren();
@@ -188,22 +242,26 @@ function updatePanels(state: Frame, tiles: Tile[]) {
       const name = document.createElement('b');
       const stats = document.createElement('span');
       root.className = 'tile-hud';
-      root.append(name, stats);
+      const line = document.createElement('p');
+      root.append(name, stats, line);
       ui('hud').append(root);
-      panels.set(tile.car, panel = { root, name, stats });
+      panels.set(tile.car, panel = { root, name, stats, call: line, until: 0, rank: 0 });
     }
     const car = state.cars[tile.car]!;
     const { x, y, w, h } = tile;
     panel.root.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
     panel.name.style.color = state.drivers[tile.car] ? `rgb(${state.drivers[tile.car]!.rgb.join(' ')})` : '';
     panel.name.textContent = state.names[tile.car] ?? 'Keyboard';
-    panel.stats.textContent = `LAP ${car.lap} · ${car.score} PTS · ${Math.round(Math.hypot(car.vx, car.vz) * 3.6)} KM/H`;
+    if (performance.now() > panel.until) panel.call.replaceChildren();
+    panel.stats.textContent = `${car.place}${['ST','ND','RD'][car.place - 1] ?? 'TH'} · LAP ${car.lap} · ${car.score} PTS · ${Math.round(Math.hypot(car.vx, car.vz) * 3.6)} KM/H`;
   }
 }
 
 Object.assign(window, { chaos: {
   state: () => frame,
   room: () => party?.inspect(),
+  place: (...place: [number, number, number, number, number]) => worker.postMessage({ place }),
+  vehicle: (vehicle: string) => worker.postMessage({ vehicle }),
   events: () => events.slice(),
   exportReplay: () => new Promise<Replay>(resolve => { resolveReplay=resolve; worker.postMessage({ export: true }); }),
   playReplay: (playback: Replay) => worker.postMessage({ playback }),

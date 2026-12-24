@@ -980,6 +980,7 @@ dependencies = [
  "jj-protocol",
  "jj-types",
  "libm",
+ "rapier3d",
  "serde",
  "serde_json",
  "wasm-bindgen",

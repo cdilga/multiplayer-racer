@@ -1,5 +1,5 @@
 import init, { Chaos } from './pkg/jj_chaos';
-import { neutral, type Driver, type DriverChange, type Frame, type Input, type Replay, type ReplayChange } from './types';
+import { neutral, type Driver, type DriverChange, type Frame, type Input, type Place, type Replay, type ReplayChange } from './types';
 
 await init();
 let sim = new Chaos();
@@ -14,9 +14,12 @@ let playback: Replay | null = null;
 let nextChange = 0;
 let next = performance.now();
 let published = 0;
+let slowUntil = 0;
+let car0 = 'cruz-missile';
 
 function snapshot() {
   const frame: Frame = JSON.parse(sim.snapshot());
+  frame.moved = sim.moved();
   frame.drivers = Object.fromEntries(drivers);
   frame.playback = playback !== null;
   for (const [car, driver] of drivers) frame.names[car] = driver.name;
@@ -26,7 +29,7 @@ function snapshot() {
 postMessage({ course: JSON.parse(Chaos.course()), frame: snapshot() });
 
 function setDriver(change: DriverChange) {
-  sim.set_driver(change.car, change.name !== null);
+  sim.set_driver(change.car, change.name !== null, change.name === null ? '' : change.vehicle ?? '');
   if (change.name === null) {
     drivers.delete(change.car);
     inputs.delete(change.car);
@@ -36,7 +39,24 @@ function setDriver(change: DriverChange) {
   }
 }
 
+function setVehicle(vehicle: string) {
+  car0 = vehicle;
+  sim.set_driver(0, true, vehicle);
+}
+
 onmessage = ({ data }) => {
+  // A moment of slow motion to sell a big hit; replays are unaffected because they count ticks.
+  if (data.slow) slowUntil = performance.now() + data.slow;
+  if (data.vehicle && !playback) {
+    setVehicle(data.vehicle);
+    journal.push({ tick, vehicle: data.vehicle });
+    postMessage({ frame: snapshot() });
+  }
+  if (data.place && !playback) {
+    sim.place(...data.place as Place);
+    journal.push({ tick, place: data.place });
+    started = true;
+  }
   if (data.driver) {
     const change: DriverChange = data.driver;
     if (change.name === null) liveDrivers.delete(change.car);
@@ -72,6 +92,10 @@ onmessage = ({ data }) => {
     playback = data.playback ?? null;
     nextChange = 0;
     started = playback !== null;
+    if (!playback) {
+      setVehicle(car0);
+      journal.push({ tick, vehicle: car0 });
+    }
     if (!playback) for (const [car, driver] of liveDrivers) {
       const change = { car, ...driver };
       setDriver(change);
@@ -92,6 +116,8 @@ setInterval(() => {
       while (playback.changes[nextChange]?.tick === tick) {
         const change = playback.changes[nextChange++]!;
         if ('driver' in change) setDriver(change.driver);
+        else if ('vehicle' in change) setVehicle(change.vehicle);
+        else if ('place' in change) sim.place(...change.place);
         else inputs.set(change.car ?? 0, change.input);
       }
       if (tick >= playback.ticks) { started = false; break; }
@@ -102,7 +128,7 @@ setInterval(() => {
     }
     sim.step_players(axes);
     tick++;
-    next += dt;
+    next += now < slowUntil ? dt / 0.35 : dt;
   }
   if (tick - published >= 2 || (tick !== published && tick === playback?.ticks) || (!started && playback?.ticks === 0)) {
     published = tick;

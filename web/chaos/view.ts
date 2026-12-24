@@ -1,13 +1,14 @@
 import * as T from 'three/webgpu';
 import { color, exp, float, mix, mx_noise_float, positionLocal, smoothstep, uv, vec2, vec3 } from 'three/tsl';
-import { buildCourse, cargoPaint } from './course';
-import { Roster, rosterIds, rosterVehicle, type VehiclePose } from './vehicles';
-import type { Car, Course, Frame, GameEvent } from './types';
+import { buildCourse } from './course';
+import { Hazards } from './hazards';
+import { Pieces } from './pieces';
+import { Roster, rosterIds } from './vehicles';
+import type { Car, Course, Frame, GameEvent, VehiclePart } from './types';
 
 const sunDirection = new T.Vector3(-0.60, 0.20, 0.77).normalize();
 const paints = ['#d73621', '#45a398', '#e8a738', '#627dd0'];
-const cube = new T.BoxGeometry(1, 1, 1);
-const mat = (color: string, roughness = 0.8) => new T.MeshStandardNodeMaterial({ color, roughness });
+const one = new T.Vector3(1, 1, 1);
 
 type Speck = {
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
@@ -28,7 +29,7 @@ export type Tile = { car: number; x: number; y: number; w: number; h: number };
 function chaseCamera() {
   return {
     camera: new T.PerspectiveCamera(59, 1, 0.2, 1800),
-    aim: new T.Vector3(), heading: 0, kick: 0, age: 0, ready: false,
+    aim: new T.Vector3(), heading: 0, kick: 0, age: 0, punch: 0, ready: false,
     tags: [] as HTMLSpanElement[],
   };
 }
@@ -39,9 +40,18 @@ export class View {
   private readonly sky: T.Mesh;
   private readonly roster = new Roster(this.scene);
   private readonly sun = new T.DirectionalLight('#ffd39a', 3.45);
-  private readonly cars: { group: T.Group; flare: T.Mesh }[] = [];
-  private readonly cargo: T.Mesh[];
-  private readonly debris = new Map<number, T.Mesh>();
+  private readonly cars: { group: T.Group; flare: T.Mesh; paint: T.Color; lean: number; yaw: number;
+    swing: number; swinging: number; velocity: T.Vector3 }[] = [];
+  private readonly pieces: Pieces;
+  private readonly hazards: Hazards;
+  private readonly parts = new Map<string, VehiclePart[]>();
+  private readonly loose = new Map<number, T.Matrix4>();
+  private readonly sprung = new T.Matrix4();
+  private readonly partMatrix = new T.Matrix4();
+  private readonly turn = new T.Matrix4();
+  private readonly scratch = new T.Vector3();
+  private readonly quaternion = new T.Quaternion();
+  private readonly tint = new T.Color();
   private readonly dustMaterial = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
   private dustMesh: T.InstancedMesh | null = null;
   private readonly particleQuad = new T.PlaneGeometry();
@@ -52,7 +62,6 @@ export class View {
   private lastTick = -1;
   private seed = 331;
   private readonly dustTint = new T.Color();
-  private readonly chunkMaterials = cargoPaint.map(c => mat(c));
   private readonly anchor = new T.Vector3();
 
   private switching = false;
@@ -96,7 +105,10 @@ export class View {
     this.sun.shadow.normalBias = 0.22;
     this.sun.shadow.bias = -0.00015;
     this.scene.add(this.sun, this.sun.target);
-    this.cargo = buildCourse(this.scene, course);
+    buildCourse(this.scene, course);
+    this.pieces = new Pieces(this.scene, course.pieces);
+    this.hazards = new Hazards(this.scene);
+    for (const vehicle of course.vehicles) this.parts.set(vehicle.id, vehicle.parts);
     this.sky = this.makeSky();
     this.scene.add(this.sky);
     const clouds = mx_noise_float(vec3(uv().mul(5.2),0.4));
@@ -156,14 +168,21 @@ export class View {
 
   event(e: GameEvent) {
     const rig = this.cameras.get(e.car);
-    if (e.kind === 'crash' && rig) rig.kick = 1;
-    if (e.kind === 'crash' || e.kind === 'break') {
-      const n = e.kind === 'break' ? 22 : 34;
+    const hit = e.kind === 'crash' || e.kind === 'train' || e.kind === 'rider' || e.kind === 'willy';
+    const weight = Math.min(1, e.power / 16);
+    if (rig && (hit || e.kind === 'detach')) { rig.kick = Math.max(rig.kick, 0.4 + weight * 0.8); rig.punch = weight; }
+    if (rig && (e.kind === 'air' || e.kind === 'flip' || e.kind === 'smash')) rig.kick = Math.max(rig.kick, weight * 0.55);
+    if (e.by !== null && hit) {
+      const theirs = this.cameras.get(e.by);
+      if (theirs) theirs.kick = Math.max(theirs.kick, 0.45);
+    }
+    if (hit || e.kind === 'smash' || e.kind === 'air' || e.kind === 'flip') {
+      const n = e.kind === 'smash' ? 14 + Math.min(30, e.power * 3) : 30;
       for(let i=0; i<n; i++){
         const a = this.random()*Math.PI*2, power=2+this.random()*7.0;
         this.puff(e.x+Math.cos(a)*0.7,e.y*0.55+this.random()*0.8,e.z+Math.sin(a)*0.7,
-          Math.cos(a)*power,1.2+this.random()*2.3,Math.sin(a)*power,0.68+this.random()*0.9,
-          0.8+this.random()*1.3,i%3===0 ? '#61535a' : '#ac724b');
+          Math.cos(a)*power,0.8+this.random()*2.3,Math.sin(a)*power,0.68+this.random()*0.9,
+          0.7+this.random()*1.3,i%3===0 ? '#61535a' : '#ac724b');
       }
     }
   }
@@ -172,36 +191,20 @@ export class View {
     const newFrame = this.lastTick !== frame.tick;
     const reset = this.lastTick > frame.tick;
     this.lastTick = frame.tick;
-    for (const model of this.cars) if (model) model.group.visible = false;
-    const poses: VehiclePose[] = [];
-    frame.cars.forEach((car, i) => {
-      if (!car.active) return;
-      this.drawCar(car, i, newFrame, reset, dt);
-      const model = this.cars[i]!.group;
-      model.updateMatrix();
-      const driver = frame.drivers[i];
-      poses.push({ id: driver?.vehicle ?? rosterVehicle(i), matrix: model.matrix,
-        paint: driver?.rgb ?? paints[i % paints.length]! });
-    });
-    this.roster.update(poses);
-    frame.broken.forEach((broken,i) => { this.cargo[i]!.visible = !broken; });
-    if (reset || frame.chunks.length < this.debris.size) {
-      for (const mesh of this.debris.values()) this.scene.remove(mesh);
-      this.debris.clear();
+    if (reset) {
+      this.pieces.reset();
+      this.loose.clear();
       this.specks.length=0;
     }
-    frame.chunks.forEach((chunk,i) => {
-      let mesh=this.debris.get(i);
-      if (!mesh) {
-        mesh=new T.Mesh(cube,this.chunkMaterials[chunk.kind]);
-        mesh.castShadow=true;
-        this.scene.add(mesh);
-        this.debris.set(i,mesh);
-      }
-      mesh.position.set(chunk.x,chunk.y,chunk.z);
-      mesh.scale.set(chunk.size,chunk.size*0.48,chunk.size*1.15);
-      mesh.rotation.set(chunk.angle*0.6,chunk.angle,chunk.angle*0.85);
+    if (newFrame) this.pieces.update(frame.moved);
+    this.roster.begin();
+    for (const model of this.cars) if (model) model.group.visible = false;
+    frame.cars.forEach((car, i) => {
+      if (car.active) this.drawCar(frame, car, i, newFrame, reset, dt);
     });
+    this.drawLoose(frame);
+    this.roster.end();
+    this.hazards.update(frame, dt);
     this.advanceDust(dt);
     for (const [car, rig] of this.cameras) {
       if (tiles.some(tile => tile.car === car)) continue;
@@ -221,31 +224,40 @@ export class View {
   }
 
   private drawTile(frame: Frame, tile: Tile, reset: boolean, dt: number) {
-    const car = frame.cars[tile.car]!;
+    const car = frame.cars[tile.car];
+    if (!car) return;
     let rig = this.cameras.get(tile.car);
     if (!rig) this.cameras.set(tile.car, rig = chaseCamera());
     const { camera, aim } = rig;
     const speed = Math.hypot(car.vx, car.vz);
-    const yaw = car.yaw + (car.tumble > 0 ? rig.kick * 0.65 : 0);
-    const turn = Math.atan2(Math.sin(yaw - rig.heading), Math.cos(yaw - rig.heading));
-    rig.heading = rig.ready && !reset ? rig.heading + turn * (1 - Math.exp(-dt * 6)) : yaw;
+    // Follow where it's going, not where it points, so a slide or a spin shows the car's side.
+    const travel = speed > 7 && car.vx * Math.sin(car.yaw) + car.vz * Math.cos(car.yaw) > -speed * 0.3
+      ? Math.atan2(car.vx, car.vz) : car.tumble > 0 || !car.grounded ? rig.heading : car.yaw;
+    const turn = Math.atan2(Math.sin(travel - rig.heading), Math.cos(travel - rig.heading));
+    rig.heading = rig.ready && !reset ? rig.heading + turn * (1 - Math.exp(-dt * 5)) : car.yaw;
     const dx = Math.sin(rig.heading), dz = Math.cos(rig.heading);
     const pos = this.cars[tile.car]!.group.position;
-    const range = 8.5 + speed * 0.10 + (car.tumble > 0 ? 1.6 : 0);
-    rig.age += dt * 18;
-    this.eyeGoal.set(pos.x - dx * range + rig.kick * Math.cos(rig.age) * 0.24,
-      Math.max(2, pos.y + 3.2 + speed * 0.037 + rig.kick * Math.sin(rig.age) * 0.2), pos.z - dz * range);
-    this.aimGoal.set(pos.x + dx * (4.2 + speed * 0.046), pos.y + 0.8, pos.z + dz * (4.2 + speed * 0.046));
-    if (!rig.ready || reset) {
+    rig.punch *= Math.exp(-dt * 1.4);
+    const flying = !car.grounded && car.tumble === 0;
+    const range = 8.0 + speed * 0.09 + (car.tumble > 0 ? 3.4 : 0) + (flying ? 1.8 : 0);
+    const height = 3.0 + speed * 0.03 + (car.tumble > 0 ? 1.6 : 0) - (flying ? 1.1 : 0);
+    rig.age += dt * 38;
+    const shake = rig.kick * rig.kick;
+    this.eyeGoal.set(pos.x - dx * range, Math.max(1.6, pos.y + height), pos.z - dz * range);
+    this.aimGoal.set(pos.x + dx * (3.6 + speed * 0.04), pos.y + 0.9, pos.z + dz * (3.6 + speed * 0.04));
+    if (!rig.ready || reset || camera.position.distanceTo(this.eyeGoal) > 45) {
       camera.position.copy(this.eyeGoal);
       aim.copy(this.aimGoal);
     }
     rig.ready = true;
-    camera.position.lerp(this.eyeGoal, 1 - Math.exp(-dt * 9));
-    aim.lerp(this.aimGoal, 1 - Math.exp(-dt * 11));
+    camera.position.lerp(this.eyeGoal, 1 - Math.exp(-dt * 8));
+    aim.lerp(this.aimGoal, 1 - Math.exp(-dt * 12));
+    this.scratch.copy(camera.position);
+    camera.position.x += Math.cos(rig.age) * shake * 0.55;
+    camera.position.y += Math.sin(rig.age * 1.3) * shake * 0.45;
     camera.lookAt(aim);
     camera.aspect = tile.w / tile.h;
-    camera.fov += (57 + speed * 0.17 + (car.flame ? 4 : 0) - camera.fov) * (1 - Math.exp(-dt * 3));
+    camera.fov += (57 + speed * 0.19 + (car.flame ? 6 : 0) - rig.punch * 14 - camera.fov) * (1 - Math.exp(-dt * 4));
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     this.sky.position.copy(camera.position);
@@ -258,29 +270,125 @@ export class View {
     this.renderer.setViewport(tile.x, tile.y, tile.w, tile.h);
     this.renderer.setScissor(tile.x, tile.y, tile.w, tile.h);
     this.renderer.render(this.scene, camera);
+    camera.position.copy(this.scratch);
   }
 
-  private drawCar(car: Car, i: number, newFrame: boolean, reset: boolean, dt: number) {
+  private drawCar(frame: Frame, car: Car, i: number, newFrame: boolean, reset: boolean, dt: number) {
     let model = this.cars[i];
     if (!model) {
       const group=new T.Group();
       const flare=boostFlare(group);
       this.scene.add(group);
-      model={group,flare};
-      this.cars[i] = model;
+      model = this.cars[i] = { group, flare, paint: new T.Color(), lean: 0, yaw: car.yaw,
+        swing: 0, swinging: 0, velocity: new T.Vector3() };
       model.group.position.set(car.x, car.y, car.z);
     }
+    const driver = frame.drivers[i];
+    if (driver) model.paint.setRGB(driver.rgb[0] / 255, driver.rgb[1] / 255, driver.rgb[2] / 255, T.SRGBColorSpace);
+    else model.paint.set(paints[i % paints.length]!);
     model.group.visible = true;
     const { group,flare }=model;
     this.anchor.set(car.x,car.y,car.z);
-    if (reset || this.lastTick===0 || group.position.distanceTo(this.anchor)>10) group.position.copy(this.anchor);
-    else group.position.lerp(this.anchor,1-Math.exp(-dt*36));
-    group.rotation.set(car.pitch,car.yaw,car.roll,'YXZ');
+    this.quaternion.set(...car.q);
+    if (reset || group.position.distanceTo(this.anchor)>8) {
+      group.position.copy(this.anchor);
+      group.quaternion.copy(this.quaternion);
+    } else {
+      group.position.lerp(this.anchor,1-Math.exp(-dt*34));
+      group.quaternion.slerp(this.quaternion,1-Math.exp(-dt*28));
+    }
+    group.updateMatrix();
     flare.visible=car.flame;
     flare.scale.setScalar(0.85+0.22*Math.sin(this.lastTick*2.1));
-    if (newFrame && car.grounded && Math.hypot(car.vx,car.vz)>8 && this.lastTick%4===0) {
-      this.puff(car.x-Math.sin(car.yaw)*1.7,0.22,car.z-Math.cos(car.yaw)*1.7,-car.vx*0.08,0.45,-car.vz*0.08,0.75,0.58,
-        car.x>7 && car.z>48 && car.z<111 ? '#ab7950' : '#a9927a');
+
+    // Loose panels swing on whatever the car is doing.
+    const jolt = this.scratch.set(car.vx, car.vy, car.vz).sub(model.velocity).length();
+    if (newFrame) { model.velocity.set(car.vx, car.vy, car.vz); model.swinging += jolt * 0.9; }
+    model.swinging += (-model.swing * 60 - model.swinging * 3.5) * dt;
+    model.swing += model.swinging * dt;
+
+    const speed = Math.hypot(car.vx, car.vz);
+    const spin = Math.atan2(Math.sin(car.yaw - model.yaw), Math.cos(car.yaw - model.yaw));
+    model.yaw = car.yaw;
+    const bike = car.wheels.length === 2;
+    // The body leans on its springs further than the physics alone shows; bikes lay into the corner.
+    const drop = car.wheels.map(w => w[0]);
+    let pitch = 0, roll = 0;
+    if (bike) {
+      const want = car.grounded ? -Math.max(-0.65, Math.min(0.65, (spin / Math.max(dt, 0.008)) * speed / 28)) : 0;
+      model.lean += (want - model.lean) * (1 - Math.exp(-dt * 7));
+      roll = model.lean;
+      pitch = (drop[0]! - drop[1]!) * 0.25;
+    } else {
+      pitch = ((drop[0]! + drop[1]!) - (drop[2]! + drop[3]!)) * 0.28;
+      roll = ((drop[1]! + drop[3]!) - (drop[0]! + drop[2]!)) * 0.42;
+    }
+    const pivot = bike ? 0.15 : 0.55;
+    this.sprung.copy(group.matrix)
+      .multiply(this.turn.makeTranslation(0, pivot, 0))
+      .multiply(this.turn.makeRotationFromEuler(new T.Euler(pitch, 0, roll)))
+      .multiply(this.turn.makeTranslation(0, -pivot, 0));
+
+    const parts = this.parts.get(car.vehicle) ?? [];
+    let wheel = 0;
+    parts.forEach((part, k) => {
+      const isWheel = part.name.startsWith('wheel');
+      const pose = isWheel ? car.wheels[wheel++] : undefined;
+      const state = car.damage[k] ?? 0;
+      if (state === 2) return;
+      const [px, py, pz] = part.pivot;
+      if (pose) {
+        const [dy, turned, steer] = pose;
+        this.partMatrix.copy(bike ? this.sprung : group.matrix)
+          .multiply(this.turn.makeTranslation(px, py + dy, pz))
+          .multiply(this.turn.makeRotationY(steer));
+        if (state === 1) this.partMatrix.multiply(this.turn.makeRotationZ(Math.sin(turned) * 0.14));
+        this.partMatrix.multiply(this.turn.makeRotationX(turned)).multiply(this.turn.makeTranslation(-px, -py, -pz));
+      } else {
+        this.partMatrix.copy(this.sprung);
+        if (state === 1 && part.hinge) {
+          const [axis, min, max] = part.hinge;
+          const open = (Math.abs(max) > Math.abs(min) ? max : min) * Math.PI / 180;
+          const angle = open * Math.max(0.06, Math.min(1, 0.4 + model.swing * 0.35));
+          this.partMatrix.multiply(this.turn.makeTranslation(px, py, pz))
+            .multiply(this.turn.makeRotationAxis(this.anchor.set(...axis), angle))
+            .multiply(this.turn.makeTranslation(-px, -py, -pz));
+        }
+      }
+      this.roster.draw(car.vehicle, part.name, this.partMatrix, model.paint);
+    });
+
+    if (!newFrame) return;
+    const sideways = Math.abs(car.vx * Math.cos(car.yaw) - car.vz * Math.sin(car.yaw));
+    if (car.grounded && speed > 6 && (this.lastTick % 4 === 0 || sideways > 5)) {
+      const smoke = sideways > 5;
+      this.puff(car.x-Math.sin(car.yaw)*1.7,0.22+car.y,car.z-Math.cos(car.yaw)*1.7,-car.vx*0.08,0.45,-car.vz*0.08,
+        smoke ? 1.1 : 0.75, smoke ? 0.95 : 0.55, smoke ? '#d8cfc4' : '#b08a66');
+    }
+    if (car.damage.some((s, k) => s === 2 && parts[k]?.name === 'front') && this.lastTick % 6 === 0) {
+      this.puff(car.x+Math.sin(car.yaw)*1.4,car.y+1,car.z+Math.cos(car.yaw)*1.4,0,1.8,0,1.3,0.6,'#3c3a3c');
+    }
+  }
+
+  /** Parts that have come off keep their car's paint and lie where they fell. */
+  private drawLoose(frame: Frame) {
+    const rows = frame.moved;
+    for (let i = 0; i < rows.length; i += 8) {
+      const id = rows[i]!;
+      if (!frame.spawned.some(s => s.id === id)) continue;
+      let matrix = this.loose.get(id);
+      if (!matrix) this.loose.set(id, matrix = new T.Matrix4());
+      matrix.compose(this.scratch.set(rows[i + 1]!, rows[i + 2]!, rows[i + 3]!),
+        this.quaternion.set(rows[i + 4]!, rows[i + 5]!, rows[i + 6]!, rows[i + 7]!), one);
+    }
+    for (const part of frame.spawned) {
+      const matrix = this.loose.get(part.id);
+      const model = this.cars[part.car];
+      if (!matrix || !model) continue;
+      const [x, y, z] = part.origin;
+      this.tint.copy(model.paint);
+      this.partMatrix.copy(matrix).multiply(this.turn.makeTranslation(-x, -y, -z));
+      this.roster.draw(part.vehicle, part.part, this.partMatrix, this.tint);
     }
   }
 
