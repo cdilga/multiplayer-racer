@@ -43,6 +43,9 @@ export class View {
   private readonly cars: { group: T.Group; flare: T.Mesh; paint: T.Color; lean: number; yaw: number;
     swing: number; swinging: number; velocity: T.Vector3 }[] = [];
   private readonly pieces: Pieces;
+  private readonly buildings: Course['buildings'];
+  /** Look at the car from beside it, to inspect its springs. */
+  side = false;
   private readonly hazards: Hazards;
   private readonly parts = new Map<string, VehiclePart[]>();
   private readonly loose = new Map<number, T.Matrix4>();
@@ -107,6 +110,7 @@ export class View {
     this.scene.add(this.sun, this.sun.target);
     buildCourse(this.scene, course);
     this.pieces = new Pieces(this.scene, course.pieces);
+    this.buildings = course.buildings;
     this.hazards = new Hazards(this.scene);
     for (const vehicle of course.vehicles) this.parts.set(vehicle.id, vehicle.parts);
     this.sky = this.makeSky();
@@ -244,6 +248,7 @@ export class View {
     rig.age += dt * 38;
     const shake = rig.kick * rig.kick;
     this.eyeGoal.set(pos.x - dx * range, Math.max(1.6, pos.y + height), pos.z - dz * range);
+    this.eyeGoal.y = Math.max(this.eyeGoal.y, this.clearance(pos, this.eyeGoal));
     this.aimGoal.set(pos.x + dx * (3.6 + speed * 0.04), pos.y + 0.9, pos.z + dz * (3.6 + speed * 0.04));
     if (!rig.ready || reset || camera.position.distanceTo(this.eyeGoal) > 45) {
       camera.position.copy(this.eyeGoal);
@@ -252,6 +257,11 @@ export class View {
     rig.ready = true;
     camera.position.lerp(this.eyeGoal, 1 - Math.exp(-dt * 8));
     aim.lerp(this.aimGoal, 1 - Math.exp(-dt * 12));
+    if (this.side) {
+      camera.position.set(pos.x + dz * 7.5, pos.y + 1.1, pos.z - dx * 7.5);
+      aim.set(pos.x, pos.y + 0.6, pos.z);
+      camera.lookAt(aim);
+    }
     this.scratch.copy(camera.position);
     camera.position.x += Math.cos(rig.age) * shake * 0.55;
     camera.position.y += Math.sin(rig.age * 1.3) * shake * 0.45;
@@ -413,6 +423,18 @@ export class View {
         tag.style.transform = `translate(${tile.x + (x + 1) * tile.w / 2}px,${tile.y + (1 - y) * tile.h / 2}px) translate(-50%,-100%)`;
       }
     }
+  }
+
+  /** The height a camera needs to see over any building between it and its car. */
+  private clearance(car: T.Vector3, eye: T.Vector3) {
+    let need = 0;
+    for (const [x, z, w, h, d] of this.buildings) {
+      for (let t = 0.2; t <= 1; t += 0.2) {
+        const px = car.x + (eye.x - car.x) * t, pz = car.z + (eye.z - car.z) * t;
+        if (Math.abs(px - x) < w / 2 + 1 && Math.abs(pz - z) < d / 2 + 3.4) need = Math.max(need, h + 4.5);
+      }
+    }
+    return need;
   }
 
   private random() {

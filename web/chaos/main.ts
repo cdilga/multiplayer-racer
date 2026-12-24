@@ -260,6 +260,8 @@ function updatePanels(state: Frame, tiles: Tile[]) {
 Object.assign(window, { chaos: {
   state: () => frame,
   room: () => party?.inspect(),
+  side: (on: boolean) => { if (view) view.side = on; },
+  slow: (ms: number) => worker.postMessage({ slow: ms }),
   place: (...place: [number, number, number, number, number]) => worker.postMessage({ place }),
   vehicle: (vehicle: string) => worker.postMessage({ vehicle }),
   events: () => events.slice(),

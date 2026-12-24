@@ -128,10 +128,15 @@ impl Simulation {
         let (vertices, indices) = road.mesh();
         world.insert(
             RigidBodyBuilder::fixed(),
-            ColliderBuilder::trimesh(vertices, indices)
-                .expect("road mesh")
-                .collision_groups(groups::terrain())
-                .friction(0.7),
+            // Without this a sliding chassis catches on the seams between triangles.
+            ColliderBuilder::trimesh_with_flags(
+                vertices,
+                indices,
+                TriMeshFlags::FIX_INTERNAL_EDGES,
+            )
+            .expect("road mesh")
+            .collision_groups(groups::terrain())
+            .friction(0.7),
         );
         let route = Loop::new(&road);
         let train = Train::new(&mut world, &route);
@@ -383,7 +388,8 @@ impl Simulation {
                     self.cars[attacker].profile.tuning.mass / self.cars[victim].profile.tuning.mass,
                 )
                 .clamp(0.5, 2.2);
-                let big = closing > 8.5;
+                // Off the line everyone is bunched up: shoving yes, launches not yet.
+                let big = closing > 8.5 && self.tick > 240;
                 let handle = self.cars[victim].body;
                 let body = &mut self.world.bodies[handle];
                 let kick = if big {
@@ -1178,10 +1184,12 @@ mod tests {
         let mut sim = Simulation::new();
         alone(&mut sim, 1);
         sim.place(0, 0.0, -4.0, 0.0, 22.0);
+        let mut crashed = false;
         let (mut peak, mut air, mut most) = (0.0f32, 0, 0);
         let mut travel: (f32, f32) = (1.0, -1.0);
         for _ in 0..300 {
             sim.step_players(&[GO]);
+            crashed |= sim.cars[0].tumble > 0.0;
             let b = body(&sim, 0);
             peak = peak.max(b.translation().y);
             air = if sim.cars[0].grounded { 0 } else { air + 1 };
@@ -1189,10 +1197,15 @@ mod tests {
             for w in sim.cars[0].wheel_poses() {
                 travel = (travel.0.min(w[0]), travel.1.max(w[0]));
             }
-            if b.translation().z > 110.0 {
+            if b.translation().z > 70.0 {
                 break;
             }
         }
+        assert!(!crashed, "the run-up, lip and landing are all drivable");
+        assert!(
+            body(&sim, 0).translation().z > 70.0,
+            "it carried on down the road"
+        );
         assert!(peak > 5.0, "peak {peak}");
         assert!(most > 50, "airborne ticks {most}");
         assert!(travel.1 - travel.0 > 0.3, "suspension travel {travel:?}");
@@ -1235,6 +1248,7 @@ mod tests {
         sim.place(0, 40.0, -80.0, 0.0, 30.0);
         sim.place(1, 40.0, -71.0, core::f32::consts::FRAC_PI_2, 0.0);
         let mut credited = false;
+        sim.tick = 300;
         for _ in 0..120 {
             sim.rams();
             sim.world.step();
