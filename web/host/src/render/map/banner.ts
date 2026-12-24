@@ -16,7 +16,6 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint } from '../kit/shapes';
-import { toon } from '../look';
 import type { MapJson } from './map';
 
 const GANTRY = 'wayfinding/finish-gantry';
@@ -107,7 +106,7 @@ export function finishBanner(map: MapJson): Object3D[] | null {
   // The back reads correctly from the other side: its own flipped texture is a rotation by a half turn, so nothing mirrors.
   const truss = paint(new BoxGeometry(span + 0.6, 0.12, 0.12), '#d6dae0');
   const rail = paint(new BoxGeometry(span + 0.6, 0.05, 0.5).translate(0, 0.2, 0), '#2b3a67');
-  const bar = new Mesh(merge2(truss, rail), toon(new MeshLambertMaterial({ vertexColors: true }), {}));
+  const bar = new Mesh(merge2(truss, rail), new MeshLambertMaterial({ vertexColors: true }));
   bar.position.copy(mid);
   bar.position.y -= 0.08;
   bar.rotation.y = yaw;

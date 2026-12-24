@@ -28,7 +28,7 @@ import { colliderSize, ENTRIES, MODULES, withDefaults } from '../kit/registry';
 import { COARSE_LAYER, DETAIL_LAYER } from '../vehicles/vehicles';
 import type { Params } from '../kit/types';
 import type { Frame } from '../snapshot';
-import { InkHull, toon } from '../look';
+import { InkHull, surface } from '../look';
 import { finishBanner } from './banner';
 import { bowlDesign, bowlQuads } from './bowl';
 import { bridgeIndices, bridgeMesh } from './bridge';
@@ -154,7 +154,7 @@ export class MapRenderer {
   /** Ink hulls of the outlined kit types (one draw per type). */
   readonly hulls: InkHull[] = [];
   readonly stats: MapStats;
-  private material = toon(new MeshLambertMaterial({ vertexColors: true }), { halftone: true, grit: true });
+  private material = surface(new MeshLambertMaterial({ vertexColors: true }));
   /** Printed sign faces (`decor.face`): unlit, in the haze like everything else. */
   private faceMaterial = new MeshBasicMaterial({ vertexColors: true });
   private railInstances = new Map<number, { index: number; rest: Matrix4; normal: Vector3 }[]>();
@@ -876,7 +876,7 @@ export class MapRenderer {
 /** Draws the snapshot's dynamic props (map props, dropped cones, spawned debris) with the kit modules. */
 export class PropRenderer {
   private meshes = new Map<string, InstancedMesh>();
-  private material = toon(new MeshLambertMaterial({ vertexColors: true }), { halftone: true });
+  private material = surface(new MeshLambertMaterial({ vertexColors: true }));
   private m = new Matrix4();
   private local = new Matrix4();
   private q = new Quaternion();

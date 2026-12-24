@@ -36,7 +36,7 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Fx } from '../fx';
 import type { Sampled } from '../interp';
-import { followSun, InkHull, toon } from '../look';
+import { followSun, InkHull } from '../look';
 import { PART_DETACHED, PART_LOOSE, PIECE_HUSK, isPractice, type Frame } from '../snapshot';
 import type { VehicleSource } from './registry';
 import { identityPaint, numberData, patternData, patternGeometry } from './identity-paint';
@@ -110,8 +110,8 @@ function paintKey(src: MeshStandardMaterial, roof?: number[]): MeshStandardMater
     metalness: 0,
   });
   identityPaint(m, roof);
-  // The toon ramp on the sun (P1-R10); no halftone or grit on a car, so the identity paint stays true (POC2-13, R108).
-  return toon(m);
+  // No ground detail on a car, so the identity paint stays true (POC2-13, R108).
+  return m;
 }
 
 async function loadLods(urls: string[]): Promise<(Map<string, BufferGeometry> & { material?: Material })[]> {
