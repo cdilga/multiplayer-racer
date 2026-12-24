@@ -7,7 +7,7 @@ const browser = await chromium.launch({
 });
 let step = 'open the host';
 const t0 = Date.now();
-const at = (next) => { console.error(`smoke: ${step} took ${Date.now() - t0}ms total`); step = next; };
+const at = (next) => { console.error(`timing: ${step} took ${Date.now() - t0}ms total`); step = next; };
 try {
   const page = await browser.newPage({ viewport: { width: 800, height: 450 } });
   const errors = [];
