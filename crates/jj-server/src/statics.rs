@@ -133,7 +133,12 @@ impl Bundle {
             }
         }
         for page in [Page::Landing, Page::Host, Page::Controller, Page::Credits] {
-            let path = dist.join(page.file());
+            let chaos = dist.join("chaos/index.html");
+            let path = if page == Page::Host && chaos.is_file() {
+                chaos
+            } else {
+                dist.join(page.file())
+            };
             if path.is_file() {
                 let html = std::fs::read_to_string(&path)?;
                 bundle

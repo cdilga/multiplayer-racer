@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
+mod room_wire;
 mod sim;
 use sim::Simulation;
 
@@ -50,13 +51,21 @@ impl Chaos {
         COURSE.into()
     }
 
-    pub fn step(&mut self, steer: f32, throttle: f32, boost: bool, handbrake: bool) {
-        self.0.step(Input {
-            steer,
-            throttle,
-            boost,
-            handbrake,
-        });
+    pub fn set_driver(&mut self, index: usize, active: bool) {
+        self.0.set_driver(index, active);
+    }
+
+    pub fn step_players(&mut self, axes: &[f32]) {
+        let inputs: Vec<_> = axes
+            .chunks_exact(4)
+            .map(|axis| Input {
+                steer: axis[0],
+                throttle: axis[1],
+                boost: axis[2] != 0.0,
+                handbrake: axis[3] != 0.0,
+            })
+            .collect();
+        self.0.step_players(&inputs);
     }
 
     pub fn snapshot(&mut self) -> String {

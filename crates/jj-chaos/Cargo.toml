@@ -12,6 +12,8 @@ repository.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+jj-protocol = { path = "../jj-protocol" }
+jj-types = { path = "../jj-types" }
 libm.workspace = true
 serde.workspace = true
 serde_json.workspace = true

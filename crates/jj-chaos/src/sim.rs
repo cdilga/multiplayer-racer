@@ -14,6 +14,7 @@ const NAMES: &[&str] = &["You", "Macca", "Taz", "Roo"];
 
 #[derive(Clone, Serialize)]
 struct Car {
+    active: bool,
     x: f32,
     y: f32,
     z: f32,
@@ -36,6 +37,36 @@ struct Car {
     air_time: f32,
     bot_edge: usize,
     player_edge: usize,
+}
+
+impl Car {
+    fn at_spawn([x, z, yaw, speed]: [f32; 4]) -> Self {
+        Self {
+            active: true,
+            x,
+            y: RIDE,
+            z,
+            yaw,
+            pitch: 0.0,
+            roll: 0.0,
+            vx: speed * sinf(yaw),
+            vy: 0.0,
+            vz: speed * cosf(yaw),
+            grounded: true,
+            boost: 1.0,
+            flame: false,
+            tumble: 0.0,
+            life: 0,
+            score: 0,
+            lap: 1,
+            shortcut: false,
+            pitch_rate: 0.0,
+            roll_rate: 0.0,
+            air_time: 0.0,
+            bot_edge: 0,
+            player_edge: 0,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -75,34 +106,7 @@ pub struct Simulation {
 impl Simulation {
     pub fn new() -> Self {
         let course: Course = serde_json::from_str(COURSE).expect("authored course");
-        let cars = course
-            .spawn
-            .iter()
-            .map(|&[x, z, yaw, speed]| Car {
-                x,
-                y: RIDE,
-                z,
-                yaw,
-                pitch: 0.0,
-                roll: 0.0,
-                vx: speed * sinf(yaw),
-                vy: 0.0,
-                vz: speed * cosf(yaw),
-                grounded: true,
-                boost: 1.0,
-                flame: false,
-                tumble: 0.0,
-                life: 0,
-                score: 0,
-                lap: 1,
-                shortcut: false,
-                pitch_rate: 0.0,
-                roll_rate: 0.0,
-                air_time: 0.0,
-                bot_edge: 0,
-                player_edge: 0,
-            })
-            .collect();
+        let cars = course.spawn.iter().copied().map(Car::at_spawn).collect();
         Self {
             broken: vec![false; course.breakables.len()],
             course,
@@ -113,22 +117,68 @@ impl Simulation {
         }
     }
 
+    pub fn set_driver(&mut self, index: usize, active: bool) {
+        if index < self.course.spawn.len() {
+            return;
+        }
+        if !active {
+            if let Some(car) = self.cars.get_mut(index) {
+                car.active = false;
+            }
+            return;
+        }
+        if self.cars.get(index).is_some_and(|car| car.active) {
+            return;
+        }
+        // Scan rows behind the starting line until a clear bay is available.
+        let spawn = (0..)
+            .flat_map(|row| [-3.5, 0.0, 3.5].map(move |x| [x, -4.0 - row as f32 * 5.0, 0.0, 0.0]))
+            .find(|[x, z, ..]| {
+                self.cars
+                    .iter()
+                    .all(|car| !car.active || length(car.x - x, car.z - z) > 3.7)
+            })
+            .expect("finite cars occupy finitely many bays");
+        let car = Car::at_spawn(spawn);
+        self.cars
+            .resize_with(self.cars.len().max(index + 1), || Car {
+                active: false,
+                ..Car::at_spawn(spawn)
+            });
+        self.cars[index] = car;
+    }
+
+    #[cfg(test)]
     pub fn step(&mut self, input: Input) {
+        self.step_players(&[input]);
+    }
+
+    pub fn step_players(&mut self, inputs: &[Input]) {
         self.tick += 1;
         for i in 0..self.cars.len() {
-            let input = if i == 0 { input } else { self.bot_input(i) };
+            if !self.cars[i].active {
+                continue;
+            }
+            let input = if i > 0 && i < self.course.spawn.len() {
+                self.bot_input(i)
+            } else {
+                inputs.get(i).copied().unwrap_or_default()
+            };
             self.drive(i, input);
             self.roadside_contacts(i);
             self.progress(i);
         }
         for a in 0..self.cars.len() {
             for b in a + 1..self.cars.len() {
-                self.car_contact(a, b);
+                if self.cars[a].active && self.cars[b].active {
+                    self.car_contact(a, b);
+                }
             }
         }
         for chunk in &mut self.chunks {
             for car in &self.cars {
-                if (car.y - chunk.y).abs() < 0.8
+                if car.active
+                    && (car.y - chunk.y).abs() < 0.8
                     && length(car.x - chunk.x, car.z - chunk.z) < CAR_RADIUS + chunk.size
                 {
                     chunk.vx += (car.vx - chunk.vx) * 0.35;

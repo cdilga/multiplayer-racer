@@ -83,9 +83,19 @@ function sculptedBody(parent: T.Group, tint: string) {
   return flare;
 }
 
+export type Tile = { car: number; x: number; y: number; w: number; h: number };
+
+function chaseCamera() {
+  return {
+    camera: new T.PerspectiveCamera(59, 1, 0.2, 1800),
+    aim: new T.Vector3(), heading: 0, kick: 0, age: 0, ready: false,
+    tags: [] as HTMLSpanElement[],
+  };
+}
+
 export class View {
   private readonly scene = new T.Scene();
-  private readonly camera = new T.PerspectiveCamera(59,1,0.2,1800);
+  private readonly cameras = new Map<number, ReturnType<typeof chaseCamera>>();
   private readonly sky: T.Mesh;
   private readonly sun = new T.DirectionalLight('#ffd39a', 3.45);
   private readonly cars: { group: T.Group; flare: T.Mesh }[] = [];
@@ -96,19 +106,12 @@ export class View {
   private readonly particleQuad = new T.PlaneGeometry();
   private readonly specks: Speck[] = [];
   private readonly dummy = new T.Object3D();
-  private readonly eye = new T.Vector3();
-  private readonly aim = new T.Vector3();
   private readonly eyeGoal = new T.Vector3();
   private readonly aimGoal = new T.Vector3();
   private lastTick = -1;
-  private lastHeading = 0;
-  private kick = 0;
-  private azimuth = 0;
-  private life = -1;
   private seed = 331;
   private readonly dustTint = new T.Color();
   private readonly chunkMaterials = cargoPaint.map(c => mat(c));
-  private readonly tags: HTMLSpanElement[] = [];
   private readonly anchor = new T.Vector3();
 
   private switching = false;
@@ -205,13 +208,12 @@ export class View {
   }
 
   resize() {
-    this.camera.aspect=innerWidth/innerHeight;
-    this.camera.updateProjectionMatrix();
     this.renderer.setSize(innerWidth,innerHeight);
   }
 
   event(e: GameEvent) {
-    if (e.kind === 'crash' && e.car === 0) this.kick = 1;
+    const rig = this.cameras.get(e.car);
+    if (e.kind === 'crash' && rig) rig.kick = 1;
     if (e.kind === 'crash' || e.kind === 'break') {
       const n = e.kind === 'break' ? 22 : 34;
       for(let i=0; i<n; i++){
@@ -223,13 +225,16 @@ export class View {
     }
   }
 
-  render(frame: Frame, dt: number) {
+  render(frame: Frame, dt: number, tiles: Tile[]) {
     const newFrame = this.lastTick !== frame.tick;
     const reset = this.lastTick > frame.tick;
     this.lastTick = frame.tick;
-    frame.cars.forEach((car,i) => this.drawCar(car,i,newFrame,frame.names[i] ?? `Car ${i+1}`,reset,dt));
+    for (const model of this.cars) if (model) model.group.visible = false;
+    frame.cars.forEach((car, i) => {
+      if (car.active) this.drawCar(car, i, newFrame, reset, dt);
+    });
     frame.broken.forEach((broken,i) => { this.cargo[i]!.visible = !broken; });
-    if (reset) {
+    if (reset || frame.chunks.length < this.debris.size) {
       for (const mesh of this.debris.values()) this.scene.remove(mesh);
       this.debris.clear();
       this.specks.length=0;
@@ -246,55 +251,75 @@ export class View {
       mesh.scale.set(chunk.size,chunk.size*0.48,chunk.size*1.15);
       mesh.rotation.set(chunk.angle*0.6,chunk.angle,chunk.angle*0.85);
     });
-    const car=frame.cars[0];
-    if (!car) return;
-    const speed=Math.hypot(car.vx,car.vz);
-    const aimYaw=car.yaw + (car.tumble > 0 ? this.kick*0.65 : 0);
-    const turn=Math.atan2(Math.sin(aimYaw-this.lastHeading),Math.cos(aimYaw-this.lastHeading));
-    this.lastHeading += turn*(1-Math.exp(-dt*6));
-    const dx=Math.sin(this.lastHeading),dz=Math.cos(this.lastHeading);
-    const pos=this.cars[0]!.group.position;
-    const range=8.5+speed*0.10+(car.tumble>0?1.6:0);
-    this.azimuth += dt*18;
-    this.eyeGoal.set(pos.x-dx*range + this.kick*Math.cos(this.azimuth)*0.24,
-      Math.max(2.0,pos.y+3.2+speed*0.037 + this.kick*Math.sin(this.azimuth)*0.2),pos.z-dz*range);
-    this.aimGoal.set(pos.x+dx*(4.2+speed*0.046),pos.y+0.8,pos.z+dz*(4.2+speed*0.046));
-    if (this.life < 0 || reset) { this.eye.copy(this.eyeGoal); this.aim.copy(this.aimGoal); }
-    this.life=car.life;
-    this.eye.lerp(this.eyeGoal,1-Math.exp(-dt*9));
-    this.aim.lerp(this.aimGoal,1-Math.exp(-dt*11));
-    this.camera.position.copy(this.eye);
-    this.camera.lookAt(this.aim);
-    this.camera.fov += (57 + speed*0.17 + (car.flame?4:0)-this.camera.fov)*(1-Math.exp(-dt*3));
-    this.camera.updateProjectionMatrix();
-    this.sky.position.copy(this.eye);
-    this.sun.target.position.set(Math.round(pos.x/0.35)*0.35,0,Math.round(pos.z/0.35)*0.35);
-    this.sun.position.copy(this.sun.target.position).addScaledVector(sunDirection,85);
-    this.kick *= Math.exp(-dt*3.8);
-    this.drawDust(dt);
-    this.drawTags();
+    this.advanceDust(dt);
+    for (const [car, rig] of this.cameras) {
+      if (tiles.some(tile => tile.car === car)) continue;
+      for (const tag of rig.tags) tag?.remove();
+      this.cameras.delete(car);
+    }
     if (this.switching) return;
+    this.renderer.setScissorTest(true);
     try {
-      this.renderer.render(this.scene,this.camera);
+      for (const tile of tiles) this.drawTile(frame, tile, reset, dt);
     } catch (error) {
       if (!('isWebGPUBackend' in this.renderer.backend)) throw error;
       void this.useWebGL();
+    } finally {
+      this.renderer.setScissorTest(false);
     }
   }
 
-  private drawCar(car: Car, i:number, newFrame:boolean, name:string, reset:boolean, dt:number) {
-    let model=this.cars[i];
+  private drawTile(frame: Frame, tile: Tile, reset: boolean, dt: number) {
+    const car = frame.cars[tile.car]!;
+    let rig = this.cameras.get(tile.car);
+    if (!rig) this.cameras.set(tile.car, rig = chaseCamera());
+    const { camera, aim } = rig;
+    const speed = Math.hypot(car.vx, car.vz);
+    const yaw = car.yaw + (car.tumble > 0 ? rig.kick * 0.65 : 0);
+    const turn = Math.atan2(Math.sin(yaw - rig.heading), Math.cos(yaw - rig.heading));
+    rig.heading = rig.ready && !reset ? rig.heading + turn * (1 - Math.exp(-dt * 6)) : yaw;
+    const dx = Math.sin(rig.heading), dz = Math.cos(rig.heading);
+    const pos = this.cars[tile.car]!.group.position;
+    const range = 8.5 + speed * 0.10 + (car.tumble > 0 ? 1.6 : 0);
+    rig.age += dt * 18;
+    this.eyeGoal.set(pos.x - dx * range + rig.kick * Math.cos(rig.age) * 0.24,
+      Math.max(2, pos.y + 3.2 + speed * 0.037 + rig.kick * Math.sin(rig.age) * 0.2), pos.z - dz * range);
+    this.aimGoal.set(pos.x + dx * (4.2 + speed * 0.046), pos.y + 0.8, pos.z + dz * (4.2 + speed * 0.046));
+    if (!rig.ready || reset) {
+      camera.position.copy(this.eyeGoal);
+      aim.copy(this.aimGoal);
+    }
+    rig.ready = true;
+    camera.position.lerp(this.eyeGoal, 1 - Math.exp(-dt * 9));
+    aim.lerp(this.aimGoal, 1 - Math.exp(-dt * 11));
+    camera.lookAt(aim);
+    camera.aspect = tile.w / tile.h;
+    camera.fov += (57 + speed * 0.17 + (car.flame ? 4 : 0) - camera.fov) * (1 - Math.exp(-dt * 3));
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    this.sky.position.copy(camera.position);
+    this.sun.target.position.set(Math.round(pos.x / 0.35) * 0.35, 0, Math.round(pos.z / 0.35) * 0.35);
+    this.sun.position.copy(this.sun.target.position).addScaledVector(sunDirection, 85);
+    rig.kick *= Math.exp(-dt * 3.8);
+    this.drawDust(camera);
+    this.drawTags(frame, tile, rig);
+    // WebGPURenderer uses top-left coordinates on both its backends.
+    this.renderer.setViewport(tile.x, tile.y, tile.w, tile.h);
+    this.renderer.setScissor(tile.x, tile.y, tile.w, tile.h);
+    this.renderer.render(this.scene, camera);
+  }
+
+  private drawCar(car: Car, i: number, newFrame: boolean, reset: boolean, dt: number) {
+    let model = this.cars[i];
     if (!model) {
       const group=new T.Group();
       const flare=sculptedBody(group,paints[i%paints.length]!);
       this.scene.add(group);
       model={group,flare};
-      this.cars.push(model);
-      this.tags[i]=document.createElement('span');
-      this.tags[i]!.className='rival';
-      document.getElementById('hud')!.append(this.tags[i]!);
+      this.cars[i] = model;
+      model.group.position.set(car.x, car.y, car.z);
     }
-    this.tags[i]!.textContent=name;
+    model.group.visible = true;
     const { group,flare }=model;
     this.anchor.set(car.x,car.y,car.z);
     if (reset || this.lastTick===0 || group.position.distanceTo(this.anchor)>10) group.position.copy(this.anchor);
@@ -308,16 +333,26 @@ export class View {
     }
   }
 
-  private drawTags() {
-    for (let i=0;i<this.cars.length;i++) {
-      const tag=this.tags[i]!;
-      const car=this.cars[i]!.group;
-      this.anchor.copy(car.position).addScaledVector(T.Object3D.DEFAULT_UP,1.84);
-      const distance=this.anchor.distanceTo(this.eye);
-      this.anchor.project(this.camera);
-      const {x,y,z}=this.anchor;
-      tag.hidden=i===0||z>=1||Math.abs(x)>0.94||Math.abs(y)>0.85||distance>49;
-      if (!tag.hidden) tag.style.transform=`translate(${(x+1)*innerWidth/2}px,${(1-y)*innerHeight/2}px) translate(-50%,-100%)`;
+  private drawTags(frame: Frame, tile: Tile, { camera, tags }: ReturnType<typeof chaseCamera>) {
+    for (let i = 0; i < Math.max(frame.cars.length, tags.length); i++) {
+      let tag = tags[i];
+      if (!frame.cars[i]?.active || i === tile.car) {
+        if (tag) tag.hidden = true;
+        continue;
+      }
+      if (!tag) {
+        tag = tags[i] = document.createElement('span');
+        tag.className = 'rival';
+        document.getElementById('hud')!.append(tag);
+      }
+      this.anchor.copy(this.cars[i]!.group.position).addScaledVector(T.Object3D.DEFAULT_UP, 1.84);
+      const distance = this.anchor.distanceTo(camera.position);
+      const { x, y, z } = this.anchor.project(camera);
+      tag.hidden = z >= 1 || Math.abs(x) > 0.84 || Math.abs(y) > 0.8 || distance > 49;
+      if (!tag.hidden) {
+        tag.textContent = frame.names[i] ?? `Car ${i + 1}`;
+        tag.style.transform = `translate(${tile.x + (x + 1) * tile.w / 2}px,${tile.y + (1 - y) * tile.h / 2}px) translate(-50%,-100%)`;
+      }
     }
   }
 
@@ -330,7 +365,7 @@ export class View {
     this.specks.push({x,y,z,vx,vy,vz,age:0,life,size,shade:new T.Color(tint)});
   }
 
-  private drawDust(dt:number) {
+  private advanceDust(dt: number) {
     let keep=0;
     for (const p of this.specks) {
       p.age+=dt;
@@ -340,6 +375,10 @@ export class View {
       this.specks[keep++]=p;
     }
     this.specks.length=keep;
+  }
+
+  private drawDust(camera: T.PerspectiveCamera) {
+    const keep = this.specks.length;
     if (keep>(this.dustMesh?.instanceMatrix.count??0)) {
       if (this.dustMesh) { this.scene.remove(this.dustMesh); this.dustMesh.dispose(); }
       this.dustMesh=new T.InstancedMesh(this.particleQuad,this.dustMaterial,Math.max(32,keep*2));
@@ -352,7 +391,7 @@ export class View {
     this.specks.forEach((p,i) => {
       const t=p.age/p.life;
       this.dummy.position.set(p.x,p.y,p.z);
-      this.dummy.quaternion.copy(this.camera.quaternion);
+      this.dummy.quaternion.copy(camera.quaternion);
       this.dummy.scale.setScalar(p.size*(0.55+t*1.8)*Math.min(1,(1-t)*5));
       this.dummy.updateMatrix();
       mesh.setMatrixAt(i,this.dummy.matrix);

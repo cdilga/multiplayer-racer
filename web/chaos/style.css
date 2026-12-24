@@ -35,3 +35,22 @@ meter::-moz-meter-bar{background:var(--orange)}
 }
 .rival{position:absolute;top:0;left:0;background:#251d18d9;border-bottom:2px solid #f6bf6e;font-size:12px;padding:2px 7px;letter-spacing:.035em;white-space:nowrap}
 .rival[hidden]{display:none}
+#join{position:absolute;top:14px;right:14px;z-index:3;color:#fff4d7;font-size:11px;text-align:right;pointer-events:auto}
+#join a{color:inherit;text-decoration:none}
+#join figure{background:#291b14e8;border:1px solid #d7a45e;margin:0;display:flex;align-items:center;gap:9px;padding:5px;text-align:left}
+#join img{width:38px;height:38px}
+#join a:focus img,#join a:hover img{width:var(--qr-size);height:var(--qr-size)}
+#join figcaption{display:grid}
+#join b{font-size:18px;letter-spacing:.12em}
+#join .qr-domain{font-weight:600}
+.solo #join{top:auto;bottom:14px}
+.solo #join img{width:var(--qr-size);height:var(--qr-size)}
+#hud:not(.solo) header{top:7px;left:14px}
+#hud:not(.solo) header strong{font-size:22px}
+#hud:not(.solo) :is(#race,#dash,#touch,#call,#keys span){display:none}
+#hud:not(.solo) #keys{left:185px;top:18px;bottom:auto;font-size:0}
+#hud:not(.solo) #keys button{font-size:12px}
+.tile-hud{position:absolute;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #211914a0;font-size:clamp(11px,1.15vw,17px);overflow:hidden}
+.tile-hud b,.tile-hud span{background:#211914d9;padding:4px 7px}
+.tile-hud b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-hud span{flex-shrink:0}

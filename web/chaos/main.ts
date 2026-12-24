@@ -1,4 +1,6 @@
-import { View } from './view';
+/// <reference types="vite/client" />
+import { View, type Tile } from './view';
+import { openParty } from './room';
 import type { Course, Frame, GameEvent, Input, Replay } from './types';
 
 const ui = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -13,6 +15,9 @@ let start = performance.now();
 let shownUntil = 0;
 let rank = 0;
 let pending = false;
+let keyboardUsed = false;
+let party: Awaited<ReturnType<typeof openParty>> | undefined;
+const panels = new Map<number, { root: HTMLElement; name: HTMLElement; stats: HTMLElement }>();
 
 const driveKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','ShiftLeft','ShiftRight','Space']);
 
@@ -24,6 +29,7 @@ function send() {
     boost: held('ShiftLeft','ShiftRight') || touch.boost,
     handbrake: held('Space'),
   };
+  keyboardUsed ||= Boolean(input.steer || input.throttle || input.boost);
   worker.postMessage({ input });
 }
 
@@ -105,6 +111,7 @@ worker.onmessage = async ({ data }: MessageEvent<{ course?: Course; frame?: Fram
   if (data.frame) {
     if (frame && data.frame.tick < frame.tick) events.length=0;
     frame=data.frame;
+    party?.update(frame);
     for (const event of frame.events) {
       events.push({ tick: frame.tick, event });
       view?.event(event);
@@ -113,6 +120,10 @@ worker.onmessage = async ({ data }: MessageEvent<{ course?: Course; frame?: Fram
   }
   if (data.course && !pending) {
     pending=true;
+    const room = ui('join');
+    void openParty(worker, room, data.course.spawn.length).then(value => { party = value; }).catch(() => {
+      room.textContent = 'Local drive · room server unavailable';
+    });
     try {
       view=await View.create(ui('game'),data.course);
       loading.hidden=true;
@@ -131,7 +142,11 @@ worker.onerror = event => {
 
 function draw(now: number) {
   if (frame && view) {
-    view.render(frame,Math.min(0.05,(now-start)/1000));
+    const tiles = layout(frame);
+    view.render(frame, Math.min(0.05, (now - start) / 1000), tiles);
+    const solo = tiles.length === 1 && tiles[0]?.car === 0;
+    ui('hud').classList.toggle('solo', solo);
+    updatePanels(frame, solo ? [] : tiles);
     const car=frame.cars[0]!;
     ui('speed').textContent=Math.round(Math.hypot(car.vx,car.vz)*3.6).toString();
     ui('lap').textContent=`LAP ${car.lap}`;
@@ -143,8 +158,52 @@ function draw(now: number) {
   requestAnimationFrame(draw);
 }
 
+function layout(state: Frame): Tile[] {
+  const cars = Object.keys(state.drivers).map(Number);
+  if (!cars.length || keyboardUsed) cars.unshift(0);
+  const columns = Math.min(cars.length, Math.ceil(Math.sqrt(cars.length * innerWidth / (innerHeight * 1.65))));
+  const rows = Math.ceil(cars.length / columns);
+  const top = cars[0] === 0 && cars.length === 1 ? 0 : 64;
+  const height = innerHeight - top;
+  return cars.map((car, i) => {
+    const row = Math.floor(i / columns);
+    const col = i % columns;
+    const across = Math.min(columns, cars.length - row * columns);
+    const x = Math.round(col * innerWidth / across);
+    const y = top + Math.round(row * height / rows);
+    return { car, x, y, w: Math.round((col + 1) * innerWidth / across) - x,
+      h: top + Math.round((row + 1) * height / rows) - y };
+  });
+}
+
+function updatePanels(state: Frame, tiles: Tile[]) {
+  for (const [car, panel] of panels) if (!tiles.some(tile => tile.car === car)) {
+    panel.root.remove();
+    panels.delete(car);
+  }
+  for (const tile of tiles) {
+    let panel = panels.get(tile.car);
+    if (!panel) {
+      const root = document.createElement('section');
+      const name = document.createElement('b');
+      const stats = document.createElement('span');
+      root.className = 'tile-hud';
+      root.append(name, stats);
+      ui('hud').append(root);
+      panels.set(tile.car, panel = { root, name, stats });
+    }
+    const car = state.cars[tile.car]!;
+    const { x, y, w, h } = tile;
+    panel.root.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+    panel.name.style.color = state.drivers[tile.car] ? `rgb(${state.drivers[tile.car]!.rgb.join(' ')})` : '';
+    panel.name.textContent = state.names[tile.car] ?? 'Keyboard';
+    panel.stats.textContent = `LAP ${car.lap} · ${car.score} PTS · ${Math.round(Math.hypot(car.vx, car.vz) * 3.6)} KM/H`;
+  }
+}
+
 Object.assign(window, { chaos: {
   state: () => frame,
+  room: () => party?.inspect(),
   events: () => events.slice(),
   exportReplay: () => new Promise<Replay>(resolve => { resolveReplay=resolve; worker.postMessage({ export: true }); }),
   playReplay: (playback: Replay) => worker.postMessage({ playback }),

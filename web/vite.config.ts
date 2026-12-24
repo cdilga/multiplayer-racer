@@ -38,7 +38,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         landing: resolve(import.meta.dirname, 'landing/index.html'),
-        host: resolve(import.meta.dirname, 'host/index.html'),
+        host: resolve(import.meta.dirname, process.env.JJ_CHAOS_PARTY === '1' ? 'chaos/index.html' : 'host/index.html'),
         controller: resolve(import.meta.dirname, 'controller/index.html'),
         credits: resolve(import.meta.dirname, 'landing/credits/index.html'),
       },
