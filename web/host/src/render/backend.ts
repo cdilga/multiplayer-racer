@@ -27,6 +27,7 @@ type ThreeRenderer = Pick<
   | 'shadowMap'
   | 'outputColorSpace'
   | 'toneMapping'
+  | 'toneMappingExposure'
   | 'domElement'
 > & { autoClear: boolean; info: { autoReset: boolean; reset(): void; render: { calls: number; drawCalls?: number; triangles: number } } };
 
@@ -79,6 +80,7 @@ export async function createBackend(kind: BackendKind, canvas: HTMLCanvasElement
     r.outputColorSpace = SRGB;
     // Khronos neutral keeps mid tones (the identity paint) true and only rolls off the highlights.
     r.toneMapping = NeutralToneMapping;
+    r.toneMappingExposure = 1.15;
     const gl = r.getContext();
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const software = /swiftshader|llvmpipe|softpipe|software/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');

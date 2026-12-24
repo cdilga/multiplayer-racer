@@ -89,7 +89,7 @@ const GRIT = /* glsl */ `
   float clump = jjNoise( vJjWorld * 0.35 );
   vec3 dry = vec3( lum ) * vec3( 1.35, 1.08, 0.62 );
   diffuseColor.rgb = mix( diffuseColor.rgb, dry, 0.35 * uGrit * smoothstep( 0.5, 0.75, wide ) );
-  diffuseColor.rgb *= 1.0 + uGrit * ( 0.3 * ( wide - 0.5 ) + 0.22 * ( clump - 0.5 ) );
+  diffuseColor.rgb *= 1.0 + uGrit * ( 0.55 * ( wide - 0.5 ) + 0.34 * ( clump - 0.5 ) );
   vec3 id = floor( vJjWorld * 5.0 ); float fleck = jjHash( id );
   float fade = 1.0 - smoothstep( 0.25, 0.6, length( fwidth( vJjWorld * 5.0 ) ) );
   diffuseColor.rgb *= 1.0 - step( 0.93, fleck ) * 0.18 * uGrit * fade;
@@ -240,12 +240,12 @@ export class InkHull {
 /** The rig: a low golden sun against a cool sky fill, so lit faces glow and shaded ones go blue. */
 export const RIG = {
   sun: { colour: '#ffd59a', intensity: 3.1 },
-  sky: '#a9c4ea',
-  ground: '#a85a34',
-  hemi: 1.35,
-  haze: '#e8a878',
-  hazeNear: 90,
-  hazeFar: 520,
+  sky: '#bcd4f5',
+  ground: '#d0906a',
+  hemi: 2.3,
+  haze: '#f2b88a',
+  hazeNear: 45,
+  hazeFar: 420,
 };
 
 const prepared = new WeakSet<Scene>();
