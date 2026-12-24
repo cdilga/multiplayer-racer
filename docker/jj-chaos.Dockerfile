@@ -22,7 +22,7 @@ COPY web ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY --from=wasm /src/web/chaos/pkg chaos/pkg
 WORKDIR /app/web/chaos
-RUN node ../node_modules/typescript/bin/tsc --noEmit --strict --skipLibCheck --target ES2024 \
+RUN node ../node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2024 \
       --module ESNext --moduleResolution bundler --lib ES2024,DOM,WebWorker main.ts sim.worker.ts \
  && node ../node_modules/vite/bin/vite.js build
 
