@@ -386,6 +386,10 @@ pub enum HostCmd {
         time_ms: u32,
         autopilot: bool,
     },
+    /// The seat's car was just hit: the phone vibrates for `ms` (unless its player turned vibration off).
+    Rumble {
+        ms: u16,
+    },
 }
 
 /// A race fact worth a callout on a seat's phone (br-654o.2.4, br-654o.2.5). The TV gets the same facts as

@@ -1,3 +1,5 @@
+import { mountAudio } from './audio';
+import { rumbles } from './audio/hits';
 import { HostHub, type HostPeer } from '../shared/transport';
 import { paperQrCard } from '../shared/ui/qr';
 import init, { controller_protocol, decode_controller, decode_controls, encode_boost_hud, encode_host } from './pkg/jj_chaos';
@@ -23,6 +25,7 @@ const colours: Seat['rgb'][] = [[67, 212, 239], [255, 166, 67], [168, 230, 106],
 
 export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: number) {
   await init();
+  mountAudio(worker);
   const connections = new Set<HostPeer>();
   const seats = new Map<string, Map<number, Seat>>();
   let nextNumber = 1;
@@ -199,6 +202,7 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
       const restarted = latest !== undefined && frame.tick < latest.tick;
       latest = frame;
       const now = performance.now();
+      const buzz = rumbles(frame);
       for (const peer of hub.peers.values()) for (const [source, seat] of seats.get(peer.endpointId) ?? []) {
         const car = frame.cars[seat.car];
         if (!car?.active) continue;
@@ -206,6 +210,8 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
           seat.life = car.life;
           state({ peer, source }, seat);
         }
+        const ms = buzz.get(seat.car);
+        if (ms) reply({ peer, source }, { Rumble: { ms } });
         const channel = peer.channels.state;
         if (source === 1 && now - sentHud >= 100 && channel.readyState === 'open') channel.send(encode_boost_hud(car.boost).slice());
       }

@@ -793,6 +793,9 @@ export function mountController(app: HTMLElement, session: Session, prefillName:
     el.dataset.item = buff.item;
     el.textContent = `${info.comic} ${(left / 1000).toFixed(1)}s`;
   };
+  session.onRumble = (ms) => {
+    if (prefsNow().value.vibration) navigator.vibrate?.(ms);
+  };
   session.onItemEvent = (e) => {
     const info = ITEM_INFO[e.item];
     if (info.buffMs && typeof e.kind === 'object' && 'Used' in e.kind && e.owner === session.you?.seat) buff = { item: e.item, until: performance.now() + info.buffMs };

@@ -445,6 +445,7 @@ fn host_samples() -> Vec<HostCmd> {
             time_ms: 148_050,
             autopilot: false,
         },
+        HostCmd::Rumble { ms: 90 },
     ]
 }
 
@@ -468,9 +469,10 @@ fn host_variant(c: &HostCmd) -> &'static str {
         HostCmd::Practice { .. } => "practice",
         HostCmd::RaceCall(_) => "race-call",
         HostCmd::Finished { .. } => "finished",
+        HostCmd::Rumble { .. } => "rumble",
     }
 }
-const HOST_VARIANTS: [&str; 18] = [
+const HOST_VARIANTS: [&str; 19] = [
     "welcome",
     "claim-rejected",
     "action-result",
@@ -489,6 +491,7 @@ const HOST_VARIANTS: [&str; 18] = [
     "practice",
     "race-call",
     "finished",
+    "rumble",
 ];
 
 /// Extra goldens for the outcome and rejection enums inside `ActionResult` and `ClaimRejected`.

@@ -189,6 +189,8 @@ export class Session {
   lastItemEvent: ItemEvent | null = null;
   /** Every reliable event is delivered to W05's presentation; lastItemEvent is only the current probe fact. */
   onItemEvent: (event: ItemEvent) => void = () => {};
+  /** The seat's car was hit (`HostCmd::Rumble`). */
+  onRumble: (ms: number) => void = () => {};
   /** br-654o.2: a race call from the host (the final lap, a place won or lost, the lead): the view toasts it and buzzes.
    *  `raceCalls` keeps the newest 50 for the probe. */
   onRaceCall: (words: RaceCallWords) => void = () => {};
@@ -603,6 +605,8 @@ export class Session {
       const f = cmd.Finished as { place: number; time_ms: number; autopilot?: boolean };
       this.finish = { place: f.place, timeMs: f.time_ms, autopilot: !!f.autopilot };
       this.onChange();
+    } else if ('Rumble' in cmd) {
+      this.onRumble((cmd.Rumble as { ms: number }).ms);
     } else if ('Takedown' in cmd) {
       this.takedownAt = performance.now();
       this.takedowns += 1;
