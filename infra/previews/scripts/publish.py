@@ -59,6 +59,7 @@ EDGE = os.environ.get("EDGE_URL", "http://192.168.11.12:30290")
 PUBLIC = "https://jammers-preview.dilger.dev"
 NETWORK = "jammers-previews"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+FAST_STEPS = ("room", "race", "drive", "hud")
 SMOKE_STEPS = {"room", "join-webrtc", "input", "resume", "drive", "hud", "round"}
 # How many recent green runs one poll looks through (newest first) for the newest one with an image. The game's CI
 # builds the image only when its inputs changed, so a green test- or docs-only commit can have none; the newest green
@@ -247,22 +248,41 @@ def others_live(reg: dict, preview_id: str) -> list[str]:
     return [f"{PUBLIC}/p/{p['id']}/" for p in reg["previews"] if p["id"] != preview_id and p.get("status") == "playable" and not p.get("retired")]
 
 
-def smoke(preview_id: str, steps: list[str], others: list[str]) -> tuple[bool, str]:
+def smoke(preview_id: str, steps: list[str], others: list[str], *, fast: bool = False) -> tuple[bool, str]:
     """Runs scripts/smoke.mjs; returns (passed, the PASS/FAIL line)."""
     if not steps:
         return False, "smoke: FAIL the bundle declares no smoke steps (assets/smoke.json)"
     senv = dict(os.environ, SMOKE_OTHERS=",".join(others))
+    if fast:
+        senv["SMOKE_MANDATORY"] = ",".join(FAST_STEPS)
     try:
         r = subprocess.run(["node", str(ROOT / "scripts" / "smoke.mjs"), f"{PUBLIC}/p/{preview_id}/", ",".join(steps)],
-                           capture_output=True, text=True, timeout=420, env=senv)
+                           capture_output=True, text=True, timeout=100 if fast else 420, env=senv)
     except subprocess.TimeoutExpired:
-        return False, "smoke: FAIL the smoke script timed out after 7 minutes"
+        return False, "smoke: FAIL the race smoke timed out"
     except OSError as e:
         return False, f"smoke: FAIL could not start node ({e.strerror})"
     tail = (r.stdout + r.stderr).strip().splitlines()[-12:]
     print("\n".join(tail))
     line = next((x for x in reversed(tail) if x.startswith("smoke:")), tail[-1] if tail else "no output")
     return r.returncode == 0 and line.startswith("smoke: PASS"), line[:400]
+
+
+def is_chaos(base: str) -> bool:
+    with urllib.request.urlopen(f"{base}version", timeout=10) as response:
+        return json.load(response).get("game") == "chaos"
+
+
+def chaos_smoke(base: str) -> tuple[bool, str]:
+    try:
+        result = subprocess.run(["node", str(ROOT / "scripts" / "chaos-smoke.mjs"), base],
+                                capture_output=True, text=True, timeout=65)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return False, f"smoke: FAIL Copper Creek: {error}"
+    output = (result.stdout + result.stderr).strip()
+    print(output)
+    line = next((line for line in reversed(output.splitlines()) if line.startswith("smoke:")), output)
+    return result.returncode == 0 and line.startswith("smoke: PASS"), line[:400]
 
 
 def changes(token: str, prev: str | None, sha: str) -> list[str]:
@@ -296,7 +316,7 @@ def preview_id_for(reg: dict, sha: str) -> str:
     return preview_id
 
 
-async def publish_one(nas: TrueNAS, reg: dict, run: dict, digest: str, secrets: dict, on_start=None) -> dict:
+async def publish_one(nas: TrueNAS, reg: dict, run: dict, digest: str, secrets: dict, on_start=None, *, fast=False) -> dict:
     sha = run["head_sha"]
     preview_id = preview_id_for(reg, sha)
     app = f"jjp-{preview_id}"
@@ -304,6 +324,8 @@ async def publish_one(nas: TrueNAS, reg: dict, run: dict, digest: str, secrets: 
     row = {"id": preview_id, "branch": BRANCH, "sha": sha, "digest": digest, "ciRun": run.get("html_url"),
            "title": short_title(run.get("display_title") or ""),
            "publishedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "status": "not playable", "reason": ""}
+    if fast and os.environ.get("JJ_PREVIEW_GAME") == "chaos":
+        row["game"] = "chaos"
     prev = reg["previews"][0]["sha"] if reg["previews"] else None
     row["changed"] = changes(secrets["SOURCE_READ_TOKEN"], prev, sha)
     if on_start:
@@ -316,9 +338,14 @@ async def publish_one(nas: TrueNAS, reg: dict, run: dict, digest: str, secrets: 
         if not wait_healthy(preview_id):
             row["reason"] = "healthz never answered through the edge"
             return row
-        steps = declared_steps(preview_id)
-        row["smoke"] = steps
-        ok, line = smoke(preview_id, steps, others_live(reg, preview_id))
+        base = f"{PUBLIC}/p/{preview_id}/"
+        if row.get("game") == "chaos" or (not fast and is_chaos(f"{EDGE}/p/{preview_id}/")):
+            row["smoke"] = ["copper-creek-drive"]
+            ok, line = chaos_smoke(base)
+        else:
+            steps = list(FAST_STEPS) if fast else declared_steps(preview_id)
+            row["smoke"] = steps
+            ok, line = smoke(preview_id, steps, [] if fast else others_live(reg, preview_id), fast=fast)
         row["smokedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         row["smokeResult"] = line
         row["status"] = "playable" if ok else "not playable"
@@ -442,8 +469,12 @@ async def resmoke(preview_id: str):
     row = next((p for p in reg["previews"] if p["id"] == preview_id), None)
     if not row or row.get("retired"):
         raise SystemExit(f"publish: no live preview {preview_id} in the register")
-    steps = declared_steps(preview_id)
-    ok, line = smoke(preview_id, steps, others_live(reg, preview_id))
+    if is_chaos(f"{EDGE}/p/{preview_id}/"):
+        steps = ["copper-creek-drive"]
+        ok, line = chaos_smoke(f"{PUBLIC}/p/{preview_id}/")
+    else:
+        steps = declared_steps(preview_id)
+        ok, line = smoke(preview_id, steps, others_live(reg, preview_id))
     row.update(smoke=steps, smokedAt=datetime.now(timezone.utc).isoformat(timespec="seconds"), smokeResult=line,
                status="playable" if ok else "not playable", reason="" if ok else line.removeprefix("smoke: "))
     set_latest(reg)
@@ -479,6 +510,7 @@ async def main():
     reg = load_register()
     refresh_ci(reg, secrets["SOURCE_READ_TOKEN"])
     published = {p["sha"] for p in reg["previews"]}
+    fast = "--fast" in sys.argv
     if arg("--from-run"):
         # Owner 2026-10-17: a preview from a CI run whose image is built even while its tests are red or still running,
         # so work reaches the couch without waiting for green. The smoke still decides "playable".
@@ -501,18 +533,27 @@ async def main():
             return
         print("publish: nothing new")
         return
+    failed = False
     async with TrueNAS(secrets["TRUENAS_APPS_WRITE_KEY"]) as nas:
         await ensure_network(nas)
         for run, digest in reversed(todo):  # oldest first, so "Latest" ends on the newest
             def start(row):
                 record.record_preview(row)
                 record.set_status(row, "pending", "smoke running")
-            row = await publish_one(nas, reg, run, digest, secrets, on_start=start)
+            row = await publish_one(nas, reg, run, digest, secrets, on_start=start, fast=fast)
+            if fast:
+                row["ci"] = "green" if row["status"] == "playable" else "red"
             reg["previews"].insert(0, row)
             set_latest(reg)
             print(f"publish: {row['id']} {row['status']} {row['reason']}")
             ok = row["status"] == "playable"
+            failed |= not ok
             record.set_status(row, "success" if ok else "failure", row.get("smokeResult") if ok else (row["reason"] or "not playable"))
+    if fast:
+        write_index(index_html(reg))
+        if failed:
+            raise SystemExit("preview: race smoke failed")
+        return
     # A fresh session: the smoke takes minutes and TrueNAS drops an idle API socket meanwhile (run 1714).
     async with TrueNAS(secrets["TRUENAS_APPS_WRITE_KEY"]) as nas:
         # Retention (P1-D06) on every publish: pins, Latest, the three newest and anything under 24 hours stay.

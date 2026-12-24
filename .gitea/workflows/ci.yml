@@ -1,264 +1,74 @@
-# CI (docs/infra/ci.md). A push runs only what its changes can affect, and every job starts at once:
-#   - Each job's first step is scripts/ci/plan.mjs: the paths changed since the last completed run of this workflow,
-#     plus whatever that run selected and didn't pass (scripts/ci/carry.mjs), pick the suites (a shared contract,
-#     the Cargo workspace, a crate others depend on, web/shared, maps, assets, the build config or this file widen it
-#     to everything that depends on it), and the job's other steps run only if it's
-#     selected. The plan is deterministic, so every job agrees; the log of each prints the one-line selection.
-#   - rust-lint (fmt, check, clippy, deny, jj validate) and rust-test (nextest at opt-level 1, the selected crates and
-#     their dependents) on the `rust` runners' persistent /cargo-cache.
-#   - build: the one web build (WASM, Vite pages, the S02 harness, jj and jj-server), keyed by its inputs and kept in
-#     Gitea's package store (scripts/ci/web-store.sh). A stored key is never rebuilt.
-#   - browser: a static matrix of 11 slots on the `browser` runners (triton-ci 4, truenas-ci 3, eris-browser 4 with its GPU). plan packs the selected targets into them, longest
-#     first: whole files, or single tests of a long file (scripts/ci/targets.mjs). A slot reads the build from its
-#     host's cache or the store, waiting for the build job only when the build is new. The SSE soak is 20 s on a
-#     push and 300 s in the full run. The slots share the run's targets as one queue (scripts/ci/run-slot.mjs): a slot
-#     takes a target only while its host has spare CPU, so a host busy with something else leaves its share to the rest.
-#   - checks always; image when its inputs changed.
-# The full matrix (every suite, the 300 s soak) runs on a dispatch with full=true: same coverage, different timing.
-# Jobs run in the jj-ci image (scripts/ci/ci-image.Dockerfile, built on each runner host by scripts/ci/ci-image.sh):
-# node, Playwright's Chromium, WebKit and their libraries, coturn, git-lfs, wasm-bindgen and nextest are baked in.
-# No actions/cache: truenas-shared's cache server times out from job containers (run 996).
 name: CI
-
 on:
-  # R139 (owner 2026-10-17): batch builds, fixed forward, no schedule or nightly. A push starts a run; a run in progress
-  # always finishes; everything that lands meanwhile folds into the one queued run (the concurrency group keeps only the
-  # newest waiting run), so 30 changes during a build get one build together, 32 if two more land. A red batch is fixed
-  # forward and passed back to its beads. scripts/ci/run.sh dispatches by hand (selective; --full for every suite).
   push:
-    branches: ["**"] # branches only: the preview record's tags (preview/, retired/, pin/) never start a run
+    branches: ["**"]
   workflow_dispatch:
-    inputs:
-      full:
-        description: "false: what changed since the last green (the usual batch); true: every suite"
-        required: false
-        default: "false"
-
-# One run per branch at a time: a running one finishes (so closes always get a verdict), and a newer push replaces any
-# run still waiting; the next run diffs from the last completed run and carries what it didn't pass, so nothing a
-# replaced run held is lost.
 concurrency:
-  group: ci-${{ gitea.ref }}
+  group: fast-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  CARGO_HOME: /cargo-cache/cargo
-  RUSTUP_HOME: /cargo-cache/rustup
-  CARGO_INCREMENTAL: "0"
-  npm_config_cache: /cargo-cache/npm
-  GITEA_TOKEN: ${{ github.token }}
-  # Full only when a dispatch asks for it; the usual dispatch is the selective batch.
-  JJ_FULL: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.full != 'false' }}
-  JJ_EVENT: ${{ github.event_name }}
-
 jobs:
-  checks:
-    runs-on: ubuntu-latest
-    container:
-      image: jj-ci:d161a07c0df4
-    timeout-minutes: 10
+  image:
+    runs-on: jammers-docker
+    timeout-minutes: 25
+    outputs:
+      game: ${{ steps.build.outputs.game }}
+    env:
+      IMAGE: 127.0.0.1:3001/cdilga/jj-server
+      REGISTRY_PUSH_TOKEN: ${{ secrets.REGISTRY_PUSH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - run: npm ci --no-audit --no-fund --prefer-offline && npm --prefix web ci --no-audit --no-fund --prefer-offline
-      # The checks lane, one script with the verifier's local runner (scripts/beads/batch-verify.sh).
-      - name: Checks (tokens, grid, cues, engine bundle, look recipes, surface strips, vehicle bake)
-        run: scripts/ci/checks.sh
+        with:
+          fetch-depth: 32
+      - name: Build, typecheck and store
+        id: build
+        run: bash scripts/ci/preview-image.sh
 
-  # Format, check, clippy, the supply-chain and Tokio bans and the committed data validating: always the whole
-  # workspace (cheap on the warm cache), whenever any Rust is selected or the last run's lint failed.
-  rust-lint:
+  tests:
     runs-on: rust
     container:
       image: jj-ci:d161a07c0df4
-    timeout-minutes: 30
+    timeout-minutes: 15
     env:
-      CARGO_TARGET_DIR: /cargo-cache/target-jammers
-    steps:
-      - uses: actions/checkout@v4
-      - name: Select (scripts/ci/plan.mjs)
-        id: plan
-        run: node scripts/ci/plan.mjs --github-output "$GITHUB_OUTPUT"
-      - name: Toolchain (rust-toolchain.toml) on the persistent cache
-        if: steps.plan.outputs.lint == 'true'
-        run: scripts/ci/toolchain.sh
-      # fmt, check (native and WASM), clippy, jj validate x3, no Tokio, cargo deny: one script with the local runner.
-      - name: Lint (scripts/ci/rust-lint.sh)
-        if: steps.plan.outputs.lint == 'true'
-        run: scripts/ci/rust-lint.sh
-
-  # The tests of the selected crates and everything that depends on them, at opt-level 1 (debug assertions and overflow
-  # checks stay on; the sim and procgen banks run ~8x faster than unoptimised), every test binary in parallel.
-  # Three nextest hash partitions on the rust runners (br-15gd): one job ran ~12000 test-seconds in 41 min (CI 5544).
-  # The last partition also runs the doc tests, the `testing` build and the WASM checks (scripts/ci/rust-test.sh).
-  rust-test:
-    runs-on: rust
-    container:
-      image: jj-ci:d161a07c0df4
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3]
-    env:
+      CARGO_HOME: /cargo-cache/cargo
+      RUSTUP_HOME: /cargo-cache/rustup
       CARGO_TARGET_DIR: /cargo-cache/target-jammers-o1
       CARGO_PROFILE_DEV_OPT_LEVEL: "1"
       CARGO_PROFILE_TEST_OPT_LEVEL: "1"
-      JJ_COTURN_REQUIRED: "1"
-      JJ_PARTITION: ${{ matrix.part }}/3
+      npm_config_cache: /cargo-cache/npm
+      GITEA_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Select (scripts/ci/plan.mjs)
-        id: plan
-        run: node scripts/ci/plan.mjs --github-output "$GITHUB_OUTPUT"
-      - name: Toolchain (rust-toolchain.toml) on the persistent cache
-        if: steps.plan.outputs.rust == 'true'
-        run: scripts/ci/toolchain.sh
-      - name: Test (the selected crates)
-        if: steps.plan.outputs.rust == 'true'
-        run: scripts/ci/rust-test.sh ${{ steps.plan.outputs.crates }}
+        with:
+          fetch-depth: 64
+      - name: Focused tests
+        run: bash scripts/ci/fast-tests.sh
 
-  build:
-    runs-on: rust
-    container:
-      image: jj-ci:d161a07c0df4
-    timeout-minutes: 30
-    env:
-      CARGO_TARGET_DIR: /cargo-cache/target-jammers-wasm
-      JJ_STORE_TOKEN: ${{ secrets.REGISTRY_PUSH_TOKEN }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Select (scripts/ci/plan.mjs)
-        id: plan
-        run: node scripts/ci/plan.mjs --github-output "$GITHUB_OUTPUT"
-      # A stored key returns at once; a miss pulls the LFS objects the pages bundle and the toolchain itself.
-      - name: Build and store (unless this key is already stored)
-        if: steps.plan.outputs.build == 'true'
-        run: scripts/ci/build-web.sh
-
-  browser:
-    runs-on: browser
+  preview:
+    if: github.ref == 'refs/heads/main'
+    needs: [image, tests]
+    runs-on: jammers-deploy
     container:
       image: jj-ci:d161a07c0df4
       options: --shm-size=2g
-    # A slot on a busy host waits here for as long as the other slots keep taking targets (run-slot.mjs ends it after
-    # 30 minutes in which no slot took one), so the limit covers a whole batch, not one slot's packed share.
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        slot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-    env:
-      JJ_STORE_TOKEN: ${{ secrets.REGISTRY_PUSH_TOKEN }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Select (scripts/ci/plan.mjs)
-        id: plan
-        run: node scripts/ci/plan.mjs --github-output "$GITHUB_OUTPUT"
-      - name: The web build (this host's cache, else the store; waits for the build job only when it's new)
-        if: steps.plan.outputs.build == 'true' && fromJSON(steps.plan.outputs.n) >= matrix.slot
-        run: scripts/ci/fetch-web.sh
-      - name: Vehicle, brand, audio and trailer LFS objects
-        if: steps.plan.outputs.build == 'true' && fromJSON(steps.plan.outputs.n) >= matrix.slot
-        run: git lfs pull --include "art/vehicles/**,art/ui/brand/**,assets/audio/**,assets/promo/**"
-      - name: Slot ${{ matrix.slot }}
-        if: steps.plan.outputs.build == 'true' && fromJSON(steps.plan.outputs.n) >= matrix.slot
+        with:
+          sparse-checkout: infra
+      - name: Smoke dependencies
+        working-directory: infra/previews
+        run: |
+          python3 -m pip install --quiet --break-system-packages websockets==15.0.1
+          npm install --no-audit --no-fund --silent
+      - name: Publish and drive a browser race
         env:
-          JJ_SOAK_S: ${{ steps.plan.outputs.soak }}
-          SLOTS: ${{ steps.plan.outputs.slots }}
-        run: node scripts/ci/run-slot.mjs ${{ matrix.slot }} "$SLOTS"
-      # br-oj4i: tests write receipts and captures to scratch unless asked (JJ_EVIDENCE_DIR, JJ_EVIDENCE, JJ_CAPTURE_DIR;
-      # web/tests/README.md); one that rewrites the committed evidence fails here, naming the files.
-      - name: Tests leave docs/evidence untouched
-        if: always() && steps.plan.outputs.build == 'true' && fromJSON(steps.plan.outputs.n) >= matrix.slot
-        run: |
-          dirty=$(git status --porcelain -- docs/evidence)
-          if [ -n "$dirty" ]; then echo "::error::a test rewrote committed evidence (write to evidencePath() unless JJ_EVIDENCE_DIR/JJ_CAPTURE_DIR is set):"; echo "$dirty"; exit 1; fi
-
-  # The jj-server image (P1-D02), built natively for linux/amd64 on the Jammers runner (the only one whose jobs get the
-  # host's Docker socket), smoked as two previews of the same digest, then pushed to the Gitea registry by commit and
-  # recorded by digest. Pushing through 127.0.0.1 keeps the registry on the host (Docker allows loopback over HTTP).
-  image:
-    runs-on: jammers-docker
-    timeout-minutes: 45
-    env:
-      REGISTRY: 127.0.0.1:3001
-      IMAGE: 127.0.0.1:3001/cdilga/jj-server
-    steps:
-      - uses: actions/checkout@v4
-      - name: Select (scripts/ci/plan.mjs)
-        id: plan
-        run: node scripts/ci/plan.mjs --github-output "$GITHUB_OUTPUT"
-      # Nothing the image is built from changed since the last green commit: give HEAD that commit's image under HEAD's
-      # tag, so every green commit has an image the publisher can deploy (a test- or docs-only push used to leave the
-      # newest green commits imageless, and previews stopped following them).
-      - name: Re-tag the last green commit's image for this commit (no image inputs changed)
-        if: steps.plan.outputs.image != 'true' && steps.plan.outputs.base != '' && github.ref == 'refs/heads/main'
-        env:
-          REGISTRY_PUSH_TOKEN: ${{ secrets.REGISTRY_PUSH_TOKEN }}
-          BASE_SHA: ${{ steps.plan.outputs.base }}
-        run: |
-          to="$IMAGE:$(git rev-parse --short=12 HEAD)"
-          echo "$REGISTRY_PUSH_TOKEN" | docker login "$REGISTRY" -u cdilga --password-stdin
-          # The base may itself be a commit that never got an image (before this step existed): walk back from it to the
-          # newest commit that has one. Nothing the image reads changed along the way, or that commit's run would have
-          # rebuilt it.
-          git fetch -q --depth=100 origin "$BASE_SHA"
-          from=""
-          for c in $(git rev-list --max-count=100 "$BASE_SHA"); do
-            t="$IMAGE:${c:0:12}"
-            if docker image inspect "$t" >/dev/null 2>&1 || docker pull -q "$t" >/dev/null 2>&1; then from=$t; break; fi
-          done
-          [ -n "$from" ] || { echo "no image for $BASE_SHA or its 100 ancestors"; exit 1; }
-          echo "re-tagging $from as $to"
-          docker tag "$from" "$to"
-          docker push -q "$to"
-          docker inspect -f '{{index .RepoDigests 0}}' "$to" | tee image-digest.txt
-          docker logout "$REGISTRY"
-      - name: Art and assets from LFS (the web bundle bakes them in)
-        if: steps.plan.outputs.image == 'true'
-        run: |
-          command -v git-lfs >/dev/null || (apt-get update -qq && apt-get install -y -qq git-lfs)
-          git lfs install --local && git lfs pull --include "art/**,assets/**"
-      - name: Build (BuildKit, cache mounts warm on the host)
-        if: steps.plan.outputs.image == 'true'
-        run: |
-          tag=$(git rev-parse --short=12 HEAD)
-          echo "TAG=$tag" >> "$GITHUB_ENV"
-          DOCKER_BUILDKIT=1 docker build -f docker/jj-server.Dockerfile --build-arg JJ_BUILD="$tag" -t "$IMAGE:$tag" .
-      - name: Non-root, no secrets in any layer
-        if: steps.plan.outputs.image == 'true'
-        run: |
-          test "$(docker inspect -f '{{.Config.User}}' "$IMAGE:$TAG")" = 10001
-          ! docker history --no-trunc --format '{{.CreatedBy}}' "$IMAGE:$TAG" | grep -Ei 'token=|secret=|password=|_KEY='
-          ! docker inspect -f '{{json .Config.Env}}' "$IMAGE:$TAG" | grep -Ei 'token|secret|password|_key'
-      # One long-lived curl container answers every probe (a `docker run` per probe cost ~8 s each on this host).
-      - name: Two previews of one image under /p/a/ and /p/b/ (version, health, no root-relative leak)
-        if: steps.plan.outputs.image == 'true'
-        run: |
-          net="jj-smoke-$TAG-$GITHUB_RUN_ID"
-          docker network create "$net"
-          trap 'docker rm -f "a-$net" "b-$net" "c-$net" >/dev/null 2>&1; docker network rm "$net" >/dev/null 2>&1' EXIT
-          docker run -d --name "a-$net" --network "$net" -e JJ_BASE_PATH=/p/a/ -e JJ_BUILD=a "$IMAGE:$TAG"
-          docker run -d --name "b-$net" --network "$net" -e JJ_BASE_PATH=/p/b/ -e JJ_BUILD=b "$IMAGE:$TAG"
-          docker run -d --name "c-$net" --network "$net" --entrypoint sleep curlimages/curl:8.16.0 600
-          curl_() { docker exec "c-$net" curl -s "$@"; }
-          for i in $(seq 60); do curl_ -f "http://a-$net:8080/p/a/healthz" >/dev/null && curl_ -f "http://b-$net:8080/p/b/healthz" >/dev/null && break; sleep 0.5; done
-          curl_ -f "http://a-$net:8080/p/a/version" | tee /dev/stderr | grep -q '"build":"a"'
-          curl_ -f "http://b-$net:8080/p/b/version" | grep -q '"build":"b"'
-          curl_ "http://a-$net:8080/p/a/healthz" | grep -q '"relayFallback":"unavailable"'
-          for p in /version /assets/ /host /p/b/version; do
-            code=$(curl_ -o /dev/null -w '%{http_code}' "http://a-$net:8080$p")
-            test "$code" = 404 || { echo "a answered $code for $p"; exit 1; }
-          done
-          js=$(curl_ -f "http://a-$net:8080/p/a/host" | grep -o '/p/a/assets/host-[^"]*' | head -1)
-          test -n "$js" && curl_ -f -o /dev/null "http://a-$net:8080$js"
-          docker exec "a-$net" /app/jj-server --healthcheck
-      - name: Push, by commit, recorded by digest
-        if: steps.plan.outputs.image == 'true' && github.ref == 'refs/heads/main'
-        env:
-          REGISTRY_PUSH_TOKEN: ${{ secrets.REGISTRY_PUSH_TOKEN }}
-        run: |
-          echo "$REGISTRY_PUSH_TOKEN" | docker login "$REGISTRY" -u cdilga --password-stdin
-          docker push "$IMAGE:$TAG"
-          docker inspect -f '{{index .RepoDigests 0}}' "$IMAGE:$TAG" | tee image-digest.txt
-          docker logout "$REGISTRY"
+          PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+          GITEA_TOKEN: ${{ github.token }}
+          TRUENAS_APPS_WRITE_KEY: ${{ secrets.TRUENAS_APPS_WRITE_KEY }}
+          SOURCE_READ_TOKEN: ${{ secrets.SOURCE_READ_TOKEN }}
+          JJ_ROOM_KEY_MASTER: ${{ secrets.JJ_ROOM_KEY_MASTER }}
+          TURN_STATIC_AUTH_SECRET: ${{ secrets.TURN_STATIC_AUTH_SECRET }}
+          JJ_BROKER_KEY: ${{ secrets.JJ_BROKER_KEY }}
+          JJ_PREVIEW_GAME: ${{ needs.image.outputs.game }}
+        run: python3 infra/previews/scripts/publish.py --fast --from-run "$GITHUB_RUN_ID"

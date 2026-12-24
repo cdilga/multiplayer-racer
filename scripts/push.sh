@@ -5,6 +5,6 @@
 # Why not a Gitea push mirror: Gitea push mirrors push with --mirror, which would prune every GitHub branch Gitea
 # doesn't carry (GitHub keeps old branches Gitea dropped).
 #
-# Usage: scripts/push.sh [<branch>]   (default: the current branch). Needs AGENT_NAME for the pre-push hook.
+# Usage: scripts/push.sh [<branch>]   (default: the current branch).
 set -euo pipefail
 exec python3 "$(git rev-parse --show-toplevel)/scripts/agents/publish.py" "$@"

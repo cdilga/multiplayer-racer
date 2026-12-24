@@ -1,19 +1,11 @@
-# The GPU journeys (docs/infra/ci.md): R06's 24-120 tiles and C06's 150 ms press-to-visible Identify bound need a real
-# GPU (a hardware fact, R93), so they run here with JJ_CHROMIUM_GPU=1 (ANGLE on Vulkan) on the `gpu` runner, eris's
-# RTX 2080 Super (a host executor). CI's browser slots still run both files on SwiftShader as before (R06 skips there),
-# so the CI lanes never wait on this workflow: eris is a desktop that is sometimes off, and a queued run here simply
-# waits for it. Its statuses are named `CI GPU / …`; scripts/ci-status.sh lists them as "(not a lane)".
+# GPU journeys on eris run independently of the fast push gate.
 name: CI GPU
 
 on:
-  push:
-    branches: ["**"] # branches only: the preview record's tags never start a run (R117)
   schedule:
     - cron: "47 15 * * *"
   workflow_dispatch:
 
-# Like CI: a running GPU run finishes (pushes come every few minutes, so cancelling would starve it) and a newer push
-# replaces one still waiting.
 concurrency:
   group: gpu-${{ gitea.ref }}
   cancel-in-progress: false
@@ -35,9 +27,7 @@ jobs:
         env:
           GITEA_TOKEN: ${{ github.token }}
         run: |
-          full=""
-          if [ "${{ github.event_name }}" != push ]; then full=--full; fi
-          node scripts/ci/plan.mjs $full --github-output "$GITHUB_OUTPUT"
+          node scripts/ci/plan.mjs --full --github-output "$GITHUB_OUTPUT"
       - name: Vehicle, brand, audio and trailer LFS objects
         if: steps.plan.outputs.gpu_any == 'true'
         run: git lfs pull --include "art/vehicles/**,art/ui/brand/**,assets/audio/**,assets/promo/**"

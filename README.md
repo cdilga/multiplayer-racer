@@ -104,7 +104,6 @@ production by hand. Gitea is the primary forge and CI; GitHub is a mirror.
 | [Playtest-1 plan](docs/plans/v0.2-playtest-1-plan.md) | What's being built now |
 | [Master plan](docs/plans/v0.2-revamp-plan-2026-09-28.md) | Full 0.2 design reference |
 | [Experience direction](docs/plans/v0.2-experience-direction.md) | Look, feel and UX brief |
-| [Bead workflow](docs/process/bead-workflow.md) | The task loop, CI and closing work |
 
 ## Licence
 

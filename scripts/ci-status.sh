@@ -7,7 +7,7 @@
 #   the commit (deploys such as `POC deploy`) are printed with "(not a lane)" and never decide the exit code.
 #   --wait polls every 20 s until no lane is pending, or until --timeout (default 3600 s).
 #
-# The last line is the run's URL (scripts/beads/close.sh cites it as the receipt).
+# The last line is the run's URL.
 # Exit: 0 every lane passed, 1 a lane failed (or errored), 2 lanes pending or none reported yet (also on timeout).
 set -euo pipefail
 
@@ -52,22 +52,6 @@ for ctx, s in sorted(latest.items()):
     if run and run not in runs: runs.append(run)
     if state in ("failure", "error"): code = 1
     elif state in ("pending", "running", "waiting", "blocked") and code != 1: code = 2
-# The lanes the run selected (P1-F02): every job prints scripts/ci/plan.mjs`s `selected: lanes …` line; read it from
-# the run`s rust-lint job (it starts first and is short). Best effort: a missing log prints nothing.
-import re, subprocess
-for run in runs[:1]:
-    m = re.search(r"/runs/(\d+)$", run)
-    if not m: continue
-    try:
-        repo = os.environ["REPO"]
-        jobs = json.loads(subprocess.run(["tea", "api", "--login", "gitea-lan", f"/repos/{repo}/actions/runs/{m.group(1)}/jobs?limit=50"], capture_output=True, text=True, timeout=30).stdout)["jobs"]
-        job = next(j for j in jobs if j["name"] == "rust-lint")
-        jid = job["id"]
-        log = subprocess.run(["tea", "api", "--login", "gitea-lan", f"/repos/{repo}/actions/jobs/{jid}/logs"], capture_output=True, text=True, timeout=60).stdout
-        sel = re.search(r"selected: lanes ([^;]*);", log)
-        if sel: print(f"lanes    {sel.group(1)}")
-    except Exception:
-        pass
 for run in runs: print(run)
 sys.exit(code)'
 }

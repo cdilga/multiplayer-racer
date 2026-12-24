@@ -14,7 +14,7 @@ secrets are this repo's Gitea Actions secrets (names in `docs/infra/turn-and-pre
 
 ## Pushing
 
-`scripts/push.sh` (or `scripts/beads/close.sh`, which calls it) pushes the branch to Gitea and then GitHub, each with its
+`scripts/push.sh` pushes the branch to Gitea and then GitHub, each with its
 LFS objects first. The shared tree's `main` tracks `gitea/main`. Remotes: `gitea` is
 `http://192.168.11.12:3001/cdilga/multiplayer-racer.git` (HTTP with the Mac keychain credential; Gitea's SSH port isn't
 open), `origin` is GitHub.

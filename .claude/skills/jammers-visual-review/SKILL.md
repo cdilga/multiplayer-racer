@@ -1,12 +1,9 @@
 ---
 name: jammers-visual-review
-description: The visual self-review loop for Joystick Jammers 0.2 - capture a page or game state at the owner's real device sizes with art/ui/lib/live-check.mjs, look at every screenshot, compare it with the named reference (art/ui/accepted/<date>/, world-look frames, biome refs), fix, repeat, and write docs/evidence/<P1-ID>/self-review.md in the committed format close.sh checks. Use before handing off or closing any bead labelled visual (UI, screens, HUD, lobby, results, controller layouts, renderer output, vehicles, tracks, captions), when a page "looks off", or when someone asks for screenshots or a self-review.
+description: Inspect Joystick Jammers at the relevant device sizes with art/ui/lib/live-check.mjs, compare with the named reference, and fix visible defects.
 ---
 
 # Jammers visual review (owner 2026-10-04: look at your own work before anyone else does)
-
-The process is `docs/process/visual-self-review.md`; this skill is the working recipe. `scripts/beads/close.sh` refuses a
-`visual` bead without a committed `self-review.md` that has the four sections and names screenshots that exist.
 
 **Distilled from** steps repeated in two closed beads: **P1-U03** (phone mocks at real phone sizes: capture, look,
 fix, self-review) and **P1-R07** (host HUD, lobby and results: the same loop on the host pages at TV, laptop and phone).

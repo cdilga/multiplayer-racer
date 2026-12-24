@@ -12,13 +12,9 @@ from mail import ROOT, call
 def launch(provider, extra, name, mode):
     prompt = (f"You are {name}, a NEW {provider} session in {ROOT}. "
               f"Your Agent Mail identity is already registered and AGENT_NAME={name}; do not adopt another identity. "
-              "Read AGENTS.md and docs/process/bead-workflow.md. Before picking a bead run "
-              "python3 scripts/ci/pickup.py --claim. If it assigns a CI repair, take it first; "
-              "otherwise use br ready / bv --robot-next. Use native Agent Mail MCP tools or "
-              "python3 scripts/agents/mail.py (the HTTP bridge), never the database-opening am CLI. "
-              "Preserve existing edits; reserve narrow paths whenever another session is active. "
-              "Build, test, commit and push your bead, then hand it off with scripts/beads/close.sh. "
-              "Do not wait on CI. Check pickup again before your next bead. "
+              "Read AGENTS.md. Use br ready and br close for tracker work. "
+              "Preserve existing edits and reserve narrow paths when another session is active. "
+              "Run focused checks and publish with scripts/push.sh. "
               "No worktrees or extra clones. "
               f"Operating mode: {mode}.")
     defaults = {"claude": [], "codex": [], "omp": ["--config", str(ROOT / "scripts/agents/omp.yml"),
@@ -39,7 +35,7 @@ def main():
         return
     os.chdir(ROOT)
     identity = call("register_agent", {"project_key": str(ROOT), "program": args.provider,
-                    "model": "session-configured", "task_description": f"{args.mode}: bead work and CI repair pickup"})
+                    "model": "session-configured", "task_description": f"{args.mode}: development"})
     name = identity["name"]
     os.environ.update(AGENT_NAME=name, BR_ACTOR=name, JJ_ROLE=args.mode)
     version = (ROOT / ".nvmrc").read_text().strip().removeprefix("v")

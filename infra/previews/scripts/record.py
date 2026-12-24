@@ -24,7 +24,7 @@ import urllib.request
 GITEA = os.environ.get("GITEA_URL", "http://192.168.11.12:3001")
 REPO = os.environ.get("JJ_RECORD_REPO", "cdilga/multiplayer-racer")
 PUBLIC = "https://jammers-preview.dilger.dev"
-FIELDS = ("id", "sha", "branch", "digest", "ciRun", "title", "publishedAt", "changed", "retired", "retiredReason")
+FIELDS = ("id", "sha", "branch", "digest", "ciRun", "title", "publishedAt", "changed", "game", "retired", "retiredReason")
 
 
 def token() -> str:

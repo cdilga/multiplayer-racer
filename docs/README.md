@@ -11,7 +11,6 @@ Joystick Jammers is being rebuilt as **0.2**. Start here:
 | [`plans/v0.2-experience-direction.md`](plans/v0.2-experience-direction.md) | Website/host/controller/game design brief ("Outback comic motorsport festival"). |
 | [`plans/ux-study-2026-09-29/`](plans/ux-study-2026-09-29/README.md) | UX concept study and flow contracts behind master plan §10.6a. |
 | [`plans/BEAD-DEFINITION-OF-DONE.md`](plans/BEAD-DEFINITION-OF-DONE.md) | How a bead is specified and closed. |
-| [`process/bead-workflow.md`](process/bead-workflow.md) | How a session takes a bead to closed (Physical Soccer's model: close on green CI, verifier on call), the solo → 2 → 4 worker modes and the hand-crank commands. |
 | [`playtests/owner-checklists.md`](playtests/owner-checklists.md) | The owner's to-do list for each gate and preview. |
 
 Plan review history (GPT Pro rounds) lives in `.apr/`.
@@ -36,8 +35,6 @@ ported as code.
 | 0.1 contracts (`docs/contracts/*`: debug lab, geometry kernel, join routes, socket protocol, telemetry) and deployment notes (`docs/deployment/*`) | 2026-10-02 | `v0.1-final` | Playtest-1 plan §5, §12; master §13, §16, §17.3 |
 | 0.1 reports (`docs/reports/*`), `docs/images/gameplay-jammers.gif` | 2026-10-02 | `v0.2-pre-cleanup` (reports), `v0.1-final` (gif) | — |
 | `docs/JOYSTICK_JAMMERS_ART_PIPELINE.md` (Blender-centred pipeline) | 2026-10-02 | `v0.2-pre-cleanup` | R81 code-built method; master §12; `lowpoly-model-from-refs` skill |
-| `docs/plans/ntm-bead-swarm-operations-2026-06-29.md`, `.ntm/prompts/*` (fresh-validator swarm) | 2026-10-02 | `v0.2-pre-cleanup` | `process/bead-workflow.md` |
-| `docs/process/code-first-batch-verify.md` (code-first/batch-verify waves) | 2026-10-03 | this branch's history | `process/bead-workflow.md` |
 | `docs/design-brief.md`, `docs/design/*` (neon → lo-fi retro direction) | 2026-09-29 | `bbadc3e` | Master §12, `v0.2-experience-direction.md` |
 | `docs/plans/feedback-design-pass.md`, `docs/plans/gaps/*` | 2026-09-29 | `bbadc3e` | Master §4–§8 |
 | `docs/plans/game-modes-and-flows.md`, `user-flows/*`, `captains-calls-*`, `architecture-findings-*`, `around-couch-*` | 2026-09-29 | `bbadc3e` | Master §3, §10, §13 |

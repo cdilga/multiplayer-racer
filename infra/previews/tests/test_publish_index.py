@@ -37,6 +37,7 @@ class FakeNas:
 def run_publish(nas, reg, smoke_result=(True, "smoke: PASS room 1234"), healthy=True, steps=("room",)):
     secrets = {"SOURCE_READ_TOKEN": "t", "JJ_ROOM_KEY_MASTER": "m", "TURN_STATIC_AUTH_SECRET": "s"}
     with mock.patch.object(publish, "wait_healthy", return_value=healthy), \
+         mock.patch.object(publish, "is_chaos", return_value=False), \
          mock.patch.object(publish, "declared_steps", return_value=list(steps)), \
          mock.patch.object(publish, "smoke", return_value=smoke_result), \
          mock.patch.object(publish, "changes", return_value=["P1-X: a thing"]):

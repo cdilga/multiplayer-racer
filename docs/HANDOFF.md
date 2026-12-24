@@ -1,3 +1,13 @@
+## R151/R152 build and validation
+
+Start Copper Creek with `scripts/dev.sh`. Vite serves web edits and reloads
+after targeted incremental WASM builds. Gitea builds the same game in its
+preview image, then drives it through the public edge. Full journeys, Rust
+scenarios, GPU and soak run separately. See `docs/infra/ci.md`.
+
+The deployment and production-promotion unit suite was checked locally.
+Use the Gitea CI run and the preview index for the live smoke result on main.
+
 # Handoff: 0.3 "Chaos" direction and first look pass (SunnyMouse, 2026-12-24)
 
 Branch `main`. Owner asked for an overhaul around fun: rulings **R143-R149**, plan `docs/plans/v0.3-chaos-plan.md`,

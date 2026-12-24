@@ -1,0 +1,130 @@
+name: Nightly validation
+on:
+  schedule:
+    - cron: "17 15 * * *"
+  workflow_dispatch:
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+env:
+  CARGO_HOME: /cargo-cache/cargo
+  RUSTUP_HOME: /cargo-cache/rustup
+  CARGO_INCREMENTAL: "0"
+  npm_config_cache: /cargo-cache/npm
+  JJ_FULL: "true"
+  JJ_EVENT: ${{ github.event_name }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    container:
+      image: jj-ci:d161a07c0df4
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci --no-audit --no-fund --prefer-offline && npm --prefix web ci --no-audit --no-fund --prefer-offline
+      - name: Checks (tokens, grid, cues, engine bundle, look recipes, surface strips, vehicle bake)
+        run: scripts/ci/checks.sh
+
+  # Format, check, clippy, the supply-chain and Tokio bans and the committed data validating: always the whole
+  # workspace (cheap on the warm cache), whenever any Rust is selected or the last run's lint failed.
+  rust-lint:
+    runs-on: rust
+    container:
+      image: jj-ci:d161a07c0df4
+    timeout-minutes: 30
+    env:
+      CARGO_TARGET_DIR: /cargo-cache/target-jammers
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select (scripts/ci/plan.mjs)
+        id: plan
+        run: node scripts/ci/plan.mjs --github-output "$GITHUB_OUTPUT"
+      - name: Toolchain (rust-toolchain.toml) on the persistent cache
+        if: steps.plan.outputs.lint == 'true'
+        run: scripts/ci/toolchain.sh
+      # fmt, check (native and WASM), clippy, jj validate x3, no Tokio, cargo deny: one script with the local runner.
+      - name: Lint (scripts/ci/rust-lint.sh)
+        if: steps.plan.outputs.lint == 'true'
+        run: scripts/ci/rust-lint.sh
+
+  # The tests of the selected crates and everything that depends on them, at opt-level 1 (debug assertions and overflow
+  # checks stay on; the sim and procgen banks run ~8x faster than unoptimised), every test binary in parallel.
+  # Three nextest hash partitions on the rust runners (br-15gd): one job ran ~12000 test-seconds in 41 min (CI 5544).
+  # The last partition also runs the doc tests, the `testing` build and the WASM checks (scripts/ci/rust-test.sh).
+  rust-test:
+    runs-on: rust
+    container:
+      image: jj-ci:d161a07c0df4
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    env:
+      CARGO_TARGET_DIR: /cargo-cache/target-jammers-o1
+      CARGO_PROFILE_DEV_OPT_LEVEL: "1"
+      CARGO_PROFILE_TEST_OPT_LEVEL: "1"
+      JJ_COTURN_REQUIRED: "1"
+      JJ_PARTITION: ${{ matrix.part }}/3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select (scripts/ci/plan.mjs)
+        id: plan
+        run: node scripts/ci/plan.mjs --github-output "$GITHUB_OUTPUT"
+      - name: Toolchain (rust-toolchain.toml) on the persistent cache
+        if: steps.plan.outputs.rust == 'true'
+        run: scripts/ci/toolchain.sh
+      - name: Test (the selected crates)
+        if: steps.plan.outputs.rust == 'true'
+        run: scripts/ci/rust-test.sh ${{ steps.plan.outputs.crates }}
+
+  build:
+    runs-on: rust
+    container:
+      image: jj-ci:d161a07c0df4
+    timeout-minutes: 30
+    env:
+      CARGO_TARGET_DIR: /cargo-cache/target-jammers-wasm
+      JJ_STORE_TOKEN: ${{ secrets.REGISTRY_PUSH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select (scripts/ci/plan.mjs)
+        id: plan
+        run: node scripts/ci/plan.mjs --github-output "$GITHUB_OUTPUT"
+      # A stored key returns at once; a miss pulls the LFS objects the pages bundle and the toolchain itself.
+      - name: Build and store (unless this key is already stored)
+        if: steps.plan.outputs.build == 'true'
+        run: scripts/ci/build-web.sh
+
+  browser:
+    runs-on: browser
+    container:
+      image: jj-ci:d161a07c0df4
+      options: --shm-size=2g
+    # A slot on a busy host waits here for as long as the other slots keep taking targets (run-slot.mjs ends it after
+    # 30 minutes in which no slot took one), so the limit covers a whole batch, not one slot's packed share.
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      JJ_STORE_TOKEN: ${{ secrets.REGISTRY_PUSH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select (scripts/ci/plan.mjs)
+        id: plan
+        run: node scripts/ci/plan.mjs --github-output "$GITHUB_OUTPUT"
+      - name: The web build (this host's cache, else the store; waits for the build job only when it's new)
+        if: steps.plan.outputs.build == 'true' && fromJSON(steps.plan.outputs.n) >= matrix.slot
+        run: scripts/ci/fetch-web.sh
+      - name: Vehicle, brand, audio and trailer LFS objects
+        if: steps.plan.outputs.build == 'true' && fromJSON(steps.plan.outputs.n) >= matrix.slot
+        run: git lfs pull --include "art/vehicles/**,art/ui/brand/**,assets/audio/**,assets/promo/**"
+      - name: Slot ${{ matrix.slot }}
+        if: steps.plan.outputs.build == 'true' && fromJSON(steps.plan.outputs.n) >= matrix.slot
+        env:
+          JJ_SOAK_S: ${{ steps.plan.outputs.soak }}
+          SLOTS: ${{ steps.plan.outputs.slots }}
+        run: node scripts/ci/run-slot.mjs ${{ matrix.slot }} "$SLOTS"

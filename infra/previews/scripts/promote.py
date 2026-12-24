@@ -152,7 +152,10 @@ def checks(base: str, build: str, timeout_s: int) -> list[str]:
     h = get_json(f"{base}/healthz") or {}
     if not h.get("ok"):
         bad.append(f"/healthz not ok: {h}")
-    for path, want in (("/", 200), ("/host", 200), ("/c", 200), ("/test/", 404), ("/test/index.js", 404)):
+    paths = [("/", 200), ("/test/", 404), ("/test/index.js", 404)]
+    if v.get("game") != "chaos":
+        paths.extend([("/host", 200), ("/c", 200)])
+    for path, want in paths:
         got = status(base + path)
         if got != want:
             bad.append(f"{path} answered {got}, want {want}")
@@ -161,6 +164,10 @@ def checks(base: str, build: str, timeout_s: int) -> list[str]:
 
 def game_smoke() -> str | None:
     """Runs the production game smoke against the public URL; returns the FAIL line, or None on a pass."""
+    if (get_json(f"{PUBLIC}/version") or {}).get("game") == "chaos":
+        from publish import chaos_smoke
+        ok, line = chaos_smoke(f"{PUBLIC}/")
+        return None if ok else line
     try:
         r = subprocess.run(["node", os.path.join(os.path.dirname(__file__), "smoke.mjs"), f"{PUBLIC}/", SMOKE_STEPS],
                            capture_output=True, text=True, timeout=420, env=dict(os.environ, SMOKE_REALM="production"))
