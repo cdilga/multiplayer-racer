@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#211e1b">
+  <title>Copper Creek · Joystick Jammers</title>
+</head>
+<body>
+  <div id="game" aria-label="Copper Creek race"></div>
+  <div id="hud">
+    <header><b>JOYSTICK JAMMERS</b><strong>Copper Creek</strong></header>
+    <div id="race"><span id="lap">LAP 1</span><b id="score">0 PTS</b></div>
+    <p id="call" role="status"></p>
+    <div id="dash">
+      <span><b id="speed">0</b><small>KM/H</small></span>
+      <label>BOOST <meter id="boost" max="1" value="1"></meter></label>
+    </div>
+    <div id="keys">WASD / Arrows · Drive <span>Shift · Boost</span><span>Space · Slide</span><button id="restart">Restart</button></div>
+    <div id="touch"><div id="steer" aria-label="Steer"></div><div id="drive" aria-label="Drive and boost"></div></div>
+    <p id="loading" role="status">Loading Copper Creek…</p>
+  </div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

@@ -974,6 +974,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
+name = "jj-chaos"
+version = "0.2.0"
+dependencies = [
+ "libm",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "jj-contracts"
 version = "0.2.0"
 dependencies = [
