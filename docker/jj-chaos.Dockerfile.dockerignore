@@ -17,8 +17,8 @@
 !web/shared/
 !web/shared/**
 !web/host/
-web/host/**
-!web/host/package.json
+!web/host/**
+web/host/src/**/pkg
 !web/controller/
 !web/controller/**
 web/controller/src/pkg
@@ -32,9 +32,13 @@ web/chaos/pkg
 !art/
 !art/ui/
 !art/ui/**
+!art/vehicles/
+!art/vehicles/*/
+!art/vehicles/*/*.asset.json
+!art/vehicles/*/*.lod?.glb
 !assets/
 !assets/promo/
 !assets/promo/**
 !assets/profiles/
-!assets/profiles/input.json
+!assets/profiles/*.json
 **/node_modules

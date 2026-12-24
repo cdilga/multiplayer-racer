@@ -13,7 +13,7 @@ fi
 dockerfile=docker/jj-chaos.Dockerfile
 inputs=("$dockerfile" "$dockerfile.dockerignore" rust-toolchain.toml Cargo.toml Cargo.lock
     crates vendor scripts/chaos-wasm.sh web/chaos web/shared web/controller web/landing web/public
-    web/{package.json,package-lock.json,vite.config.ts} web/host/package.json art/ui assets/promo assets/profiles/input.json)
+    web/{package.json,package-lock.json,vite.config.ts,host} art/ui art/vehicles assets/promo assets/profiles)
 if [[ $GITHUB_REF == refs/heads/main ]]; then
     if git rev-parse -q --verify HEAD^ >/dev/null && git diff --quiet HEAD^ HEAD -- "${inputs[@]}"; then
         parent="$IMAGE:$(git rev-parse --short=12 HEAD^)"
@@ -24,7 +24,7 @@ if [[ $GITHUB_REF == refs/heads/main ]]; then
         fi
     fi
 fi
-git lfs pull --include "art/ui/brand/**,assets/promo/**"
+git lfs pull --include "art/ui/brand/**,art/vehicles/*/*.lod?.glb,assets/promo/**"
 DOCKER_BUILDKIT=1 docker build -f "$dockerfile" -t "$IMAGE:$tag" .
 [[ $(docker inspect -f '{{.Config.User}}' "$IMAGE:$tag") == 10001 ]]
 if [[ $GITHUB_REF == refs/heads/main ]]; then

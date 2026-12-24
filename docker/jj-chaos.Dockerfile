@@ -26,13 +26,18 @@ FROM node AS web
 WORKDIR /app/web
 COPY web ./
 COPY art/ui /app/art/ui
+COPY art/vehicles /app/art/vehicles
 COPY assets/promo /app/assets/promo
+COPY assets/profiles /app/assets/profiles
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY --from=wasm /src/web/chaos/pkg chaos/pkg
 COPY --from=wasm /src/web/controller/src/pkg controller/src/pkg
 RUN node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2024 \
-      --module ESNext --moduleResolution bundler --lib ES2024,DOM,DOM.Iterable,WebWorker \
-      --resolveJsonModule --types vite/client,node chaos/main.ts chaos/sim.worker.ts controller/src/main.ts \
+      --module ESNext --moduleResolution bundler --lib ES2024,DOM,DOM.Iterable \
+      --resolveJsonModule --types vite/client,node chaos/main.ts controller/src/main.ts \
+ && node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2024 \
+      --module ESNext --moduleResolution bundler --lib ES2024,DOM,WebWorker \
+      --resolveJsonModule --types vite/client,node chaos/sim.worker.ts \
  && JJ_CHAOS_PARTY=1 JJ_COMMIT=chaos node node_modules/vite/bin/vite.js build \
  && printf '{"game":"chaos"}\n' > dist/assets/chaos-build.json
 
