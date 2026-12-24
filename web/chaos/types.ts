@@ -12,7 +12,7 @@ export type Course = {
 
 export type Input = { steer: number; throttle: number; boost: boolean; handbrake: boolean };
 export const neutral: Input = { steer: 0, throttle: 0, boost: false, handbrake: false };
-export type Driver = { name: string; rgb: [number, number, number] };
+export type Driver = { name: string; vehicle?: string; rgb: [number, number, number] };
 export type DriverChange = { car: number } & (Driver | { name: null });
 export type Car = {
   active: boolean;

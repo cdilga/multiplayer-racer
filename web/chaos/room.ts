@@ -1,6 +1,7 @@
 import { HostHub, type HostPeer } from '../shared/transport';
 import { paperQrCard } from '../shared/ui/qr';
 import init, { controller_protocol, decode_controller, decode_controls, encode_boost_hud, encode_host } from './pkg/jj_chaos';
+import { hasVehicle, rosterVehicle } from './vehicles';
 import { neutral, type Frame, type Input } from './types';
 
 type Source = { peer: HostPeer; source: number };
@@ -8,6 +9,7 @@ type Seat = {
   car: number;
   number: number;
   name: string;
+  vehicle: string;
   rgb: [number, number, number];
   input: Input;
   seq?: number;
@@ -36,7 +38,7 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
   }
 
   function updateIdentity(seat: Seat) {
-    worker.postMessage({ driver: { car: seat.car, name: seat.name, rgb: seat.rgb } });
+    worker.postMessage({ driver: { car: seat.car, name: seat.name, rgb: seat.rgb, vehicle: seat.vehicle } });
   }
 
   function state(source: Source, seat?: Seat) {
@@ -86,7 +88,7 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
         let car = firstPhone;
         while (used.has(car)) car++;
         const number = nextNumber++;
-        seat = { car, number, name, rgb: colours[(number - 1) % colours.length]!, input: neutral,
+        seat = { car, number, name, vehicle: rosterVehicle(car), rgb: colours[(number - 1) % colours.length]!, input: neutral,
           received: -Infinity, boostUntil: 0, life: 0 };
         seats.get(peer.endpointId)!.set(source.source, seat);
         updateIdentity(seat);
@@ -98,6 +100,9 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
     } else if (seat && 'SetName' in cmd) {
       const name = validName(cmd.SetName.name);
       if (name) { seat.name = name; updateIdentity(seat); state(source, seat); }
+    } else if (seat && 'Pick' in cmd && !cmd.Pick.open && hasVehicle(cmd.Pick.vehicle)) {
+      seat.vehicle = cmd.Pick.vehicle;
+      updateIdentity(seat);
     } else if ('Practice' in cmd) {
       reply(source, { Practice: { on: false } });
     } else if (seat && 'Menu' in cmd && cmd.Menu.open) {

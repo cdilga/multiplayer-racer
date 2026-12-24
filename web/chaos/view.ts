@@ -1,15 +1,12 @@
 import * as T from 'three/webgpu';
 import { color, exp, float, mix, mx_noise_float, positionLocal, smoothstep, uv, vec2, vec3 } from 'three/tsl';
 import { buildCourse, cargoPaint } from './course';
+import { Roster, rosterIds, rosterVehicle, type VehiclePose } from './vehicles';
 import type { Car, Course, Frame, GameEvent } from './types';
 
 const sunDirection = new T.Vector3(-0.60, 0.20, 0.77).normalize();
 const paints = ['#d73621', '#45a398', '#e8a738', '#627dd0'];
 const cube = new T.BoxGeometry(1, 1, 1);
-const tyre = new T.CylinderGeometry(0.38, 0.38, 0.30, 14);
-const rim = new T.CylinderGeometry(0.23, 0.23, 0.315, 10);
-tyre.rotateZ(Math.PI / 2);
-rim.rotateZ(Math.PI / 2);
 const mat = (color: string, roughness = 0.8) => new T.MeshStandardNodeMaterial({ color, roughness });
 
 type Speck = {
@@ -17,64 +14,7 @@ type Speck = {
   age: number; life: number; size: number; shade: T.Color;
 };
 
-function sculptedBody(parent: T.Group, tint: string) {
-  const material = mat(tint, 0.32);
-  const glass = mat('#303d3b', 0.22);
-  const rubber = mat('#232124');
-  const alloy = mat('#a29f93', 0.42);
-  const trim = mat('#252526');
-  const stripe = mat('#fff0bd');
-  const lantern = new T.MeshBasicNodeMaterial({ color: '#fff2be' });
-  const tail = new T.MeshBasicNodeMaterial({ color: '#ef4120' });
-  const piece = (x:number,y:number,z:number,w:number,h:number,d:number,m:T.Material,g:T.BufferGeometry=cube) => {
-    const mesh = new T.Mesh(g,m);
-    mesh.position.set(x,y,z);
-    mesh.scale.set(w,h,d);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
-  };
-  // Cross-sections give the body a low wedge nose, squared shoulders and a tapered cabin.
-  const shell = (sections: [number, number, number, number][], m: T.Material) => {
-    const vertices: number[] = [], indices: number[] = [];
-    for (const [z, w, low, high] of sections) {
-      vertices.push(-w,low,z, w,low,z, w*0.88,high,z, -w*0.88,high,z);
-    }
-    for (let row=0; row<sections.length-1; row++) {
-      for (let k=0;k<4;k++) {
-        const a=row*4+k, b=row*4+(k+1)%4;
-        indices.push(a,b,a+4,b,b+4,a+4);
-      }
-    }
-    const end=vertices.length/3-4;
-    indices.push(0,3,2,0,2,1,end,end+1,end+2,end,end+2,end+3);
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    m.side=T.DoubleSide;
-    piece(0,0,0,1,1,1,m,geo.toNonIndexed());
-  };
-  shell([[-2, 0.89,-0.30,0.30],[-1.56,1.01,-0.36,0.43],[0.98,1.02,-0.36,0.43],[1.85,0.92,-0.28,0.22],[2.06,0.78,-0.26,0.04]],material);
-  shell([[-1.43,0.83,0.38,0.44],[-0.89,0.78,0.42,0.99],[0.39,0.76,0.42,0.99],[1.03,0.83,0.38,0.43]],glass);
-  piece(0,1.00,-0.25,1.37,0.075,1.35,material);
-  piece(0.33,1.046,-0.25,0.22,0.022,1.34,stripe);
-  piece(-0.33,1.046,-0.25,0.22,0.022,1.34,stripe);
-  piece(0,-0.12,2.015,1.62,0.14,0.13,trim);
-  piece(0,-0.15,-2.018,1.7,0.20,0.13,trim);
-  piece(0,0.52,-1.72,1.83,0.10,0.33,trim);
-  piece(0,0.1,-2.011,0.43,0.15,0.025,stripe);
-  for (const side of [-1,1]) {
-    piece(side*0.60,0.055,1.99,0.46,0.21,0.1,lantern);
-    piece(side*0.69,0.18,-2.016,0.46,0.21,0.085,tail);
-    piece(side*0.90,0.62,0.49,0.2,0.14,0.26,material);
-    piece(side*0.99,-0.34,0,0.10,0.11,2.7,trim);
-    for (const z of [-1.2,1.22]) {
-      piece(side*0.91,-0.37,z,1,1,1,rubber,tyre);
-      piece(side*0.98,-0.37,z,1,1,1,alloy,rim);
-    }
-  }
+function boostFlare(parent: T.Group) {
   const flare=new T.Mesh(new T.ConeGeometry(0.25,1.8,9),new T.MeshBasicNodeMaterial({color:'#ffa948'}));
   flare.position.set(0,-.19,-2.73);
   flare.rotation.x=-Math.PI/2;
@@ -97,6 +37,7 @@ export class View {
   private readonly scene = new T.Scene();
   private readonly cameras = new Map<number, ReturnType<typeof chaseCamera>>();
   private readonly sky: T.Mesh;
+  private readonly roster = new Roster(this.scene);
   private readonly sun = new T.DirectionalLight('#ffd39a', 3.45);
   private readonly cars: { group: T.Group; flare: T.Mesh }[] = [];
   private readonly cargo: T.Mesh[];
@@ -131,8 +72,10 @@ export class View {
 
   static async create(root: HTMLElement, course: Course) {
     const renderer = await View.renderer(new URLSearchParams(location.search).has('webgl'));
+    const view = new View(renderer, course);
+    await Promise.all(rosterIds.map(id => view.roster.load(id)));
     root.append(renderer.domElement);
-    return new View(renderer, course);
+    return view;
   }
 
   private constructor(private renderer: T.WebGPURenderer, course: Course) {
@@ -230,9 +173,17 @@ export class View {
     const reset = this.lastTick > frame.tick;
     this.lastTick = frame.tick;
     for (const model of this.cars) if (model) model.group.visible = false;
+    const poses: VehiclePose[] = [];
     frame.cars.forEach((car, i) => {
-      if (car.active) this.drawCar(car, i, newFrame, reset, dt);
+      if (!car.active) return;
+      this.drawCar(car, i, newFrame, reset, dt);
+      const model = this.cars[i]!.group;
+      model.updateMatrix();
+      const driver = frame.drivers[i];
+      poses.push({ id: driver?.vehicle ?? rosterVehicle(i), matrix: model.matrix,
+        paint: driver?.rgb ?? paints[i % paints.length]! });
     });
+    this.roster.update(poses);
     frame.broken.forEach((broken,i) => { this.cargo[i]!.visible = !broken; });
     if (reset || frame.chunks.length < this.debris.size) {
       for (const mesh of this.debris.values()) this.scene.remove(mesh);
@@ -313,7 +264,7 @@ export class View {
     let model = this.cars[i];
     if (!model) {
       const group=new T.Group();
-      const flare=sculptedBody(group,paints[i%paints.length]!);
+      const flare=boostFlare(group);
       this.scene.add(group);
       model={group,flare};
       this.cars[i] = model;
