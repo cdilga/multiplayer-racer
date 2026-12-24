@@ -11,7 +11,7 @@ ENV CARGO_TARGET_DIR=/src/target
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY crates crates
 COPY vendor vendor
-COPY assets/profiles/input.json assets/profiles/
+COPY assets/profiles assets/profiles
 COPY scripts/chaos-wasm.sh scripts/
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/src/target,sharing=locked \
