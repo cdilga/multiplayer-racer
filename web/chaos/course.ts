@@ -111,7 +111,7 @@ export function buildCourse(scene: T.Scene, course: Course) {
   }
   blocks(scene, buildings);
   blocks(scene, roofs, roof);
-  marker(scene, '↗ SHORTCUT', 8.0, 52, 4.8);
+  marker(scene, '↖ SHORTCUT', 8.0, 52, 4.8);
   marker(scene, 'JUMP AHEAD', -8.7, 14, 4.3);
 
   const cargo = course.breakables.map(([bx, bz, size, kind]) => {

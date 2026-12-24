@@ -141,7 +141,9 @@ export class View {
     this.cargo = buildCourse(this.scene, course);
     this.sky = this.makeSky();
     this.scene.add(this.sky);
-    this.dustMaterial.alphaNode = float(1).sub(smoothstep(0.04, 0.54, uv().sub(vec2(0.5)).length())).mul(0.57);
+    const clouds = mx_noise_float(vec3(uv().mul(5.2),0.4));
+    const radius = uv().sub(vec2(0.5)).length().add(clouds.mul(0.10));
+    this.dustMaterial.opacityNode = float(1).sub(smoothstep(0.05,0.46,radius)).mul(0.56);
     addEventListener('resize', () => this.resize());
     this.resize();
   }

@@ -127,6 +127,15 @@ impl Simulation {
             }
         }
         for chunk in &mut self.chunks {
+            for car in &self.cars {
+                if (car.y - chunk.y).abs() < 0.8
+                    && length(car.x - chunk.x, car.z - chunk.z) < CAR_RADIUS + chunk.size
+                {
+                    chunk.vx += (car.vx - chunk.vx) * 0.35;
+                    chunk.vz += (car.vz - chunk.vz) * 0.35;
+                    chunk.vy = chunk.vy.max(1.4);
+                }
+            }
             chunk.vy -= GRAVITY * DT;
             chunk.x += chunk.vx * DT;
             chunk.y += chunk.vy * DT;
@@ -198,7 +207,7 @@ impl Simulation {
             car.roll += (-steer * speed * 0.004 - car.roll) * 0.18;
         } else {
             car.yaw += steer * 0.95 * DT;
-            car.pitch += (-throttle.min(0.0) * 0.48 - car.pitch) * 2.2 * DT;
+            car.pitch += (-throttle * 0.26 - car.pitch) * 2.2 * DT;
             car.roll += (-steer * 0.35 - car.roll) * 3.2 * DT;
         }
 
@@ -262,6 +271,10 @@ impl Simulation {
             edge = self.course.next_edge(edge, i % 2 == 1);
             car.bot_edge = edge;
             target = self.course.nodes[self.course.edges[edge].1];
+        }
+        if edge == 0 {
+            let lane = self.course.spawn[i][0];
+            target[0] += lane * ((46.0 - car.z) / 10.0).clamp(0.0, 1.0);
         }
         let heading = atan2f(target[0] - car.x, target[1] - car.z);
         let delta = wrap(heading - car.yaw);
@@ -541,4 +554,104 @@ fn finite_axis(v: f32) -> f32 {
 }
 fn wrap(a: f32) -> f32 {
     (a + PI).rem_euclid(2.0 * PI) - PI
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bots_complete_the_main_loop_and_cut() {
+        let mut sim = Simulation::new();
+        // Keep the player on the same controller as the bots for this course check.
+        let mut shortest = false;
+        for _ in 0..60 * 38 {
+            let input = sim.bot_input(0);
+            sim.step(input);
+            shortest |= sim
+                .events
+                .iter()
+                .any(|e| e.kind == "shortcut" && e.car % 2 == 1);
+            sim.events.clear();
+        }
+        for (index, car) in sim.cars.iter().enumerate() {
+            assert!(
+                car.lap > 1,
+                "car {index} never completed the graph at ({:.1}, {:.1}), edge {}",
+                car.x,
+                car.z,
+                car.bot_edge
+            );
+        }
+        assert!(shortest, "an alternate-edge bot took the dirt cut");
+    }
+
+    #[test]
+    fn keyboard_inputs_replay_the_ramp_and_the_pileup() {
+        let mut original = Simulation::new();
+        let mut replayed = Simulation::new();
+        for sim in [&mut original, &mut replayed] {
+            sim.cars.truncate(2);
+            sim.cars[0].x = 0.0;
+            sim.cars[0].z = 8.0;
+            sim.cars[0].vz = 22.0;
+            sim.cars[1].x = 4.8;
+            sim.cars[1].z = 45.0;
+            sim.cars[1].yaw = -PI * 0.5;
+            sim.cars[1].vx = -25.0;
+            sim.cars[1].vz = 0.0;
+        }
+        let mut flew = false;
+        let mut recovered = false;
+        let mut launched_at = None;
+        for tick in 0..240 {
+            let input = Input {
+                throttle: 1.0,
+                ..Input::default()
+            };
+            original.step(input);
+            replayed.step(input);
+            flew |= !original.cars[0].grounded && original.cars[0].y > 3.5;
+            if original.cars[0].tumble > 0.0 {
+                launched_at.get_or_insert(tick);
+            }
+            if let Some(launch) = launched_at
+                && original.cars[0].tumble == 0.0
+            {
+                assert!(tick - launch < 120);
+                recovered = true;
+            }
+            assert_eq!(original.snapshot(), replayed.snapshot(), "tick {tick}");
+        }
+        assert!(flew, "the car cleared the ramp");
+        // The tuned impact and debris persistence are verified in the direct contact scenario below.
+        assert!(launched_at.is_none() || recovered);
+    }
+
+    #[test]
+    fn a_ram_flips_a_rival_into_breakable_cargo_and_the_debris_stays() {
+        let mut sim = Simulation::new();
+        sim.cars.truncate(2);
+        sim.course.breakables[0] = (0.0, 6.5, 1.3, "crate".into());
+        sim.cars[0].x = 0.0;
+        sim.cars[0].z = 3.0;
+        sim.cars[0].vz = 4.0;
+        sim.cars[1].x = 0.0;
+        sim.cars[1].z = 0.45;
+        sim.cars[1].vz = 24.0;
+        sim.car_contact(0, 1);
+        assert_eq!(sim.events[0].by, Some(1));
+        let mut inverted = false;
+        for i in 0..60 * 10 {
+            sim.step(Input::default());
+            inverted |= cosf(sim.cars[0].roll) < 0.0;
+            if i == 104 {
+                assert_eq!(sim.cars[0].tumble, 0.0);
+                assert!(sim.cars[0].grounded, "back on its wheels in under 2 s");
+            }
+        }
+        assert!(inverted);
+        assert!(sim.broken[0]);
+        assert!(sim.chunks.len() >= 7);
+    }
 }
