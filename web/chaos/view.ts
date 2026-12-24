@@ -111,8 +111,10 @@ export class View {
   private readonly tags: HTMLSpanElement[] = [];
   private readonly anchor = new T.Vector3();
 
-  static async create(root: HTMLElement, course: Course) {
-    const renderer = new T.WebGPURenderer({ antialias: true, alpha: false, forceWebGL: new URLSearchParams(location.search).has('webgl') });
+  private switching = false;
+
+  private static async renderer(forceWebGL: boolean) {
+    const renderer = new T.WebGPURenderer({ antialias: true, alpha: false, forceWebGL });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
     renderer.setSize(innerWidth, innerHeight);
     renderer.outputColorSpace = T.SRGBColorSpace;
@@ -120,12 +122,22 @@ export class View {
     renderer.toneMappingExposure = 1.12;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
-    root.append(renderer.domElement);
     await renderer.init();
+    return renderer;
+  }
+
+  static async create(root: HTMLElement, course: Course) {
+    const renderer = await View.renderer(new URLSearchParams(location.search).has('webgl'));
+    root.append(renderer.domElement);
     return new View(renderer, course);
   }
 
-  constructor(private readonly renderer: T.WebGPURenderer, course: Course) {
+  private constructor(private renderer: T.WebGPURenderer, course: Course) {
+    const reportLoss = renderer.onDeviceLost.bind(renderer);
+    renderer.onDeviceLost = info => {
+      if (info.api === 'WebGPU') void this.useWebGL();
+      else reportLoss(info);
+    };
     this.scene.fog = new T.FogExp2('#d7a583', 0.0041);
     this.scene.add(new T.HemisphereLight('#d3dcef', '#91694c', 1.85));
     this.sun.castShadow = true;
@@ -146,6 +158,26 @@ export class View {
     this.dustMaterial.opacityNode = float(1).sub(smoothstep(0.05,0.46,radius)).mul(0.56);
     addEventListener('resize', () => this.resize());
     this.resize();
+  }
+
+  private async useWebGL() {
+    if (this.switching) return;
+    this.switching = true;
+    const old = this.renderer;
+    try {
+      const replacement = await View.renderer(true);
+      old.domElement.replaceWith(replacement.domElement);
+      this.renderer = replacement;
+      this.resize();
+    } catch (error) {
+      const status = document.getElementById('loading')!;
+      status.textContent = 'The graphics device stopped.';
+      status.hidden = false;
+      console.error(error);
+    } finally {
+      void old.dispose().catch(console.warn);
+      this.switching = false;
+    }
   }
 
   private makeSky() {
@@ -241,7 +273,13 @@ export class View {
     this.kick *= Math.exp(-dt*3.8);
     this.drawDust(dt);
     this.drawTags();
-    this.renderer.render(this.scene,this.camera);
+    if (this.switching) return;
+    try {
+      this.renderer.render(this.scene,this.camera);
+    } catch (error) {
+      if (!('isWebGPUBackend' in this.renderer.backend)) throw error;
+      void this.useWebGL();
+    }
   }
 
   private drawCar(car: Car, i:number, newFrame:boolean, name:string, reset:boolean, dt:number) {
