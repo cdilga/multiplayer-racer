@@ -1,6 +1,5 @@
 import { View } from './view';
 import type { Course, Frame, GameEvent, Input, Replay } from './types';
-import './style.css';
 
 const ui = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const loading = ui('loading');
@@ -28,12 +27,12 @@ function send() {
   worker.postMessage({ input });
 }
 
-addEventListener('keydown', e => {
+window.addEventListener('keydown', e => {
   if (!driveKeys.has(e.code)) return;
   e.preventDefault();
   if (!keys.has(e.code)) { keys.add(e.code); send(); }
 });
-addEventListener('keyup', e => { if (keys.delete(e.code)) send(); });
+window.addEventListener('keyup', e => { if (keys.delete(e.code)) send(); });
 addEventListener('blur', () => { keys.clear(); touch.steer=touch.throttle=0; touch.boost=false; send(); });
 ui<HTMLButtonElement>('restart').addEventListener('click', reset);
 
