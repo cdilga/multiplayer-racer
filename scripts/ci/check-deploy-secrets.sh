@@ -14,11 +14,15 @@ for f in .gitea/workflows/*.yml .gitea/workflows/*.yaml; do
     continue
   fi
   if [[ $name == ci.yml ]]; then
-    preview=$(awk '/^  preview:/{job=1;next} /^  [[:alnum:]_-]+:/{job=0} job' "$f")
-    grep -qx '    runs-on: jammers-deploy' <<<"$preview"
-    grep -Fxq "    if: github.ref == 'refs/heads/main'" <<<"$preview"
-    used=$(awk '/^  [[:alnum:]_-]+:/{skip=($0=="  preview:")} !skip' "$f" |
-      grep -o 'secrets\.[A-Za-z0-9_]*' | sed 's/secrets\.//' | sort -u || true)
+    runners=$(awk '/^    runs-on:/{print $2}' "$f")
+    [[ $runners == jammers-deploy ]] || { echo "check-deploy-secrets: $f must use jammers-deploy"; exit 1; }
+    awk '
+      /^      - name:/ { main=0 }
+      /^        if: github.ref == / && /refs\/heads\/main/ { main=1 }
+      /secrets\./ && !/secrets\.REGISTRY_PUSH_TOKEN/ && !main { bad=1 }
+      END { exit bad }
+    ' "$f"
+    continue
   fi
   for s in $used; do
     [[ " $ALLOWED " == *" $s "* ]] || { echo "check-deploy-secrets: $f references secrets.$s (deploy secrets belong to deploy-*.yml only)"; rc=1; }

@@ -5,70 +5,40 @@ on:
   workflow_dispatch:
 concurrency:
   group: fast-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  image:
-    runs-on: jammers-docker
-    timeout-minutes: 25
-    outputs:
-      game: ${{ steps.build.outputs.game }}
-    env:
-      IMAGE: 127.0.0.1:3001/cdilga/jj-server
-      REGISTRY_PUSH_TOKEN: ${{ secrets.REGISTRY_PUSH_TOKEN }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 32
-      - name: Build, typecheck and store
-        id: build
-        run: bash scripts/ci/preview-image.sh
-
-  tests:
-    runs-on: rust
-    container:
-      image: jj-ci:d161a07c0df4
-    timeout-minutes: 15
-    env:
-      CARGO_HOME: /cargo-cache/cargo
-      RUSTUP_HOME: /cargo-cache/rustup
-      CARGO_TARGET_DIR: /cargo-cache/target-jammers-o1
-      CARGO_PROFILE_DEV_OPT_LEVEL: "1"
-      CARGO_PROFILE_TEST_OPT_LEVEL: "1"
-      npm_config_cache: /cargo-cache/npm
-      GITEA_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 64
-      - name: Focused tests
-        run: bash scripts/ci/fast-tests.sh
-
   preview:
-    if: github.ref == 'refs/heads/main'
-    needs: [image, tests]
     runs-on: jammers-deploy
     container:
       image: jj-ci:d161a07c0df4
       options: --shm-size=2g
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: infra
+          fetch-depth: 2
+      - name: Focused tooling tests
+        run: bash scripts/ci/fast-tests.sh
+      - name: Build, typecheck and test Chaos
+        env:
+          IMAGE: 127.0.0.1:3001/cdilga/jj-server
+          REGISTRY_PUSH_TOKEN: ${{ secrets.REGISTRY_PUSH_TOKEN }}
+        run: bash scripts/ci/preview-image.sh
       - name: Smoke dependencies
+        if: github.ref == 'refs/heads/main'
         working-directory: infra/previews
         run: |
           python3 -m pip install --quiet --break-system-packages websockets==15.0.1
           npm install --no-audit --no-fund --silent
       - name: Publish and drive a browser race
+        if: github.ref == 'refs/heads/main'
         env:
-          PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
           GITEA_TOKEN: ${{ github.token }}
           TRUENAS_APPS_WRITE_KEY: ${{ secrets.TRUENAS_APPS_WRITE_KEY }}
           SOURCE_READ_TOKEN: ${{ secrets.SOURCE_READ_TOKEN }}
           JJ_ROOM_KEY_MASTER: ${{ secrets.JJ_ROOM_KEY_MASTER }}
           TURN_STATIC_AUTH_SECRET: ${{ secrets.TURN_STATIC_AUTH_SECRET }}
           JJ_BROKER_KEY: ${{ secrets.JJ_BROKER_KEY }}
-          JJ_PREVIEW_GAME: ${{ needs.image.outputs.game }}
+          JJ_PREVIEW_GAME: chaos
         run: python3 infra/previews/scripts/publish.py --fast --from-run "$GITHUB_RUN_ID"

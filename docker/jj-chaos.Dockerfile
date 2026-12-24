@@ -1,14 +1,11 @@
 # syntax=docker/dockerfile:1.7
 ARG NODE_VERSION=26.10.0
 ARG RUST_VERSION=1.99.0
+FROM jj-ci:d161a07c0df4 AS tools
 FROM node:${NODE_VERSION}-trixie-slim AS node
 FROM rust:${RUST_VERSION}-slim-trixie AS wasm
-ARG WASM_BINDGEN=0.2.129
-RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates \
- && rm -rf /var/lib/apt/lists/* \
- && curl -sSfL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WASM_BINDGEN}/wasm-bindgen-${WASM_BINDGEN}-x86_64-unknown-linux-musl.tar.gz" \
-    | tar xz -C /tmp \
- && cp "/tmp/wasm-bindgen-${WASM_BINDGEN}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/
+COPY --from=tools /usr/local/bin/wasm-bindgen /usr/local/bin/
+RUN rustup target add wasm32-unknown-unknown
 WORKDIR /src
 ENV CARGO_TARGET_DIR=/src/target
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
@@ -21,13 +18,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
 
 FROM node AS web
 WORKDIR /app/web
-COPY web/package.json web/package-lock.json ./
-COPY web/shared/package.json shared/
-COPY web/host/package.json host/
-COPY web/controller/package.json controller/
-COPY web/landing/package.json landing/
+COPY web ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
-COPY web/chaos chaos
 COPY --from=wasm /src/web/chaos/pkg chaos/pkg
 WORKDIR /app/web/chaos
 RUN node ../node_modules/typescript/bin/tsc --noEmit --strict --skipLibCheck --target ES2024 \
