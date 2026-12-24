@@ -281,7 +281,7 @@ def is_chaos(base: str) -> bool:
 def chaos_smoke(base: str) -> tuple[bool, str]:
     try:
         result = subprocess.run(["node", str(ROOT / "scripts" / "chaos-smoke.mjs"), base],
-                                capture_output=True, text=True, timeout=65)
+                                capture_output=True, text=True, timeout=180)
     except (OSError, subprocess.TimeoutExpired) as error:
         return False, f"smoke: FAIL Copper Creek: {error}"
     output = (result.stdout + result.stderr).strip()

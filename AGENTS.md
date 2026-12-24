@@ -12,14 +12,15 @@ when another agent is active. Keep build output on the runner and read only the 
 
 ## ⚠️ Owner direction: read first, overrides everything below
 
-Joystick Jammers is being rebuilt as **0.2**, developed on `main` (the `v0.2-revamp` branch until 2026-10-21). Precedence:
-**owner ruling → master plan → Playtest-1 plan → beads → code.** A bead, old test or older doc can't
+Joystick Jammers is developed on `main`. 0.3 "Chaos" is being built (R151/R152). Precedence:
+**owner ruling → 0.3 plan → Playtest-1 and master plans → beads → code.** A bead, old test or older doc can't
 override a ruling; flag the conflict instead of changing the ruling.
 
 | Doc | Role |
 |---|---|
-| `docs/policies/owner-direction-2026-09-29.md` | **Normative rules** (R1–R94, short form). |
-| `docs/plans/v0.2-playtest-1-plan.md` | **What we're building now** and the bead source: Playtest 1 (the Minimum build). |
+| `docs/policies/owner-direction-2026-09-29.md` | **Normative rules** (short form; the newest ruling wins). |
+| `docs/plans/v0.3-chaos-plan.md` | **What we're building now** (R143–R152). |
+| `docs/plans/v0.2-playtest-1-plan.md` | Design reference where the 0.3 plan and rulings don't differ. |
 | `docs/plans/v0.2-revamp-plan-2026-09-28.md` | Master plan and design reference up to Full 0.2. |
 | `docs/plans/v0.2-experience-direction.md` | Website/host/controller/game design brief. |
 
@@ -45,39 +46,30 @@ Most important rules:
 - **TURN** (R88): self-hosted coturn at `turn.dilger.dev` first, Cloudflare TURN as fallback; only TURN
   has a WAN hole, everything else rides Cloudflare tunnels (`docs/infra/turn-and-previews.md`).
 
-## Where we are now (2026-10-03)
+## Where we are now (2026-12-24)
 
-- **Phase:** building **Playtest 1**: the new stack (Rust server, WebRTC/TURN controllers, Rust/WASM
-  sim in a host worker) plus one car (the Cruz Missile) racing generated four-biome tracks. Scope,
-  architecture, protocols and the task graph are in `docs/plans/v0.2-playtest-1-plan.md`. A design
-  POC (§3a, owner-gated) settles the UI look, grid layouts and phone controller first; the UI tasks
-  wait for its verdict, everything else runs in parallel.
-- **Code:** the 0.2 Rust workspace and `web/` packages are on `main`. The 0.1 game was **removed** (R87); production has run 0.2 since 2026-10-19 and
-  `main` carries 0.2 since 2026-10-21. Read old code with `git show v0.1-final:<path>`, as evidence only. Never restore it.
-- **Infra:** `https://jammers-preview.dilger.dev/` is live (placeholder index until P1-D03/D05);
-  coturn runs on TrueNAS. Audio is generated on **eris** (GPU box: `ssh eris`, workspace
+- **Phase:** 0.3 "Chaos". A new game core (`crates/jj-chaos`, `web/chaos`) replaces the old one with no
+  compatibility layer (R152), proven by running it. Old build, render, procgen and physics method rules
+  no longer bind; R4, the caps ban, persistent debris, two-stick controls and code-built vehicles do.
+- **Previews:** a push to `main` builds, publishes and smoke-drives a preview, listed on
+  `https://jammers-preview.dilger.dev/`. See [CI and previews](docs/infra/ci.md). Production is promoted
+  by hand with `scripts/promote.sh`; agents don't promote unasked.
+- **Infra:** coturn runs on TrueNAS. Audio is generated on **eris** (`ssh eris`, workspace
   `~/Work/dev/jammers-audio`), never in this repo (R89).
-- **Tracker:** the 95 Playtest-1 beads are cut from the plan's §15 using its §15.0 template; each
-  carries `external_ref = P1-XXX`, and `docs/plans/v0.2-playtest-1-bead-map.md` maps every plan
-  requirement to its beads. The pre-0.2 beads were removed from the tracker on 2026-10-03 (read them
-  with `git show 0a165ef:.beads/issues.jsonl`; never resume them). The owner playtests the lot (P1-Q02 checklist) and failures come back as bug beads.
-- **Machines (R93):** the working tree, `br` and Agent Mail live on the Mac. Compute goes wherever
-  there's spare CPU: RCH workers (devbox, a VM on triton, and eris when it's on), the Mac, and the shared Gitea
-  runners on TrueNAS. Only hardware facts pin work to a machine (plan §15.2). Gitea (`tea`, login
-  `gitea-lan`) is primary; GitHub is a passive mirror.
-- **Canonical vehicle evidence:** `spikes/art-pipeline/J-cruze-lowpoly/` (see `spikes/README.md` for
-  which spikes are canonical and which are reference only).
+- **Machines:** the working tree, `br` and Agent Mail live on the Mac; heavy builds run on CI or eris.
+  Gitea (`tea`, login `gitea-lan`) is primary; GitHub is a passive mirror.
+- **Canonical vehicle evidence:** `spikes/art-pipeline/J-cruze-lowpoly/` (see `spikes/README.md`).
 
 ### Repository map
 
 | Path | What |
 |---|---|
 | `docs/` | Policy, plans, process (`docs/README.md` is the index) |
-| `crates/`, `web/`, `tools/` | 0.2 code (created by P1-F01 onwards) |
+| `crates/`, `web/`, `tools/` | Game code; `crates/jj-chaos` and `web/chaos` are the 0.3 core |
 | `art/` | References, style, vehicle sources, contracts; `art/audio/v0.1-music/` is the vibe reference for regenerated music (R13) |
 | `spikes/` | Evidence from art/model spikes; nothing imports from here at runtime |
-| `.beads/`, `scripts/beads/` | Tracker, its policy and canary, and the local lane runner |
-| `.claude/skills/`, `.claude/agents/`, `.claude/hooks/` | Project skills, agents, the worker guard hook |
+| `.beads/` | Tracker |
+| `.claude/skills/`, `.claude/agents/`, `.claude/hooks/` | Project skills, agents, hooks |
 | `package.json` (root) | Tooling only: the spikes and skills import three/Playwright from root `node_modules` |
 
 ## Architecture (roles): read before reasoning about rendering/perf
@@ -133,9 +125,8 @@ Most important rules:
 
 ## Engineering principles
 
-- **Physics:** use Rapier's vehicle controller and APIs as documented for the pinned version. Never
-  multiply/divide values by large factors "to make it work"; find the root cause (wrong API, units,
-  order of operations, missing setup). Sustained forces integrate with `dt` once; impulses apply once.
+- **Physics:** find the root cause (units, order of operations, missing setup) instead of scaling by
+  large factors. Sustained forces integrate with `dt` once; impulses apply once.
 - **Dependencies:** everything bundled and self-hosted. No CDN imports, import maps to CDNs, remote
   fonts, or test-time CDN interception (R70).
 - **Logging:** default to none. Never log per frame or per tick; use overlays, receipts, captures or
