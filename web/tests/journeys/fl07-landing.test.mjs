@@ -1,7 +1,6 @@
 // P1-FL07 / br-bbki.7 (R129): the same canyon leap flown three ways in the real worker and renderer, as the committed
 // fixtures (scenarios/lab/air-pitch-*.json) fly it natively: a brake tap noses it down and lands clean, a throttle tap
-// raises the nose and lands hard, the throttle floored in the air (or pinned from the start) over-rotates it (br-bbki.24:
-// air pitch follows the wheels). The sim's judgement reaches the TV as a callout over the car ("CLEAN LANDING! BOOST",
+// raises the nose and lands hard, and holding throttle steadily through takeoff lands upright (R146). The sim's judgement reaches the TV as a callout over the car ("CLEAN LANDING! BOOST",
 // "HARD LANDING!", "STACKED IT!"); a neutral, OK landing says nothing. With JJ_CAPTURE_DIR set it captures each landing
 // from the chase camera and a side angle for the visual self-review.
 import assert from 'node:assert/strict';
@@ -22,7 +21,7 @@ const RUNS = [
   { run: 'air-pitch-down', tiers: ['Clean'], callout: 'Clean' },
   { run: 'air-pitch-up', tiers: ['Bad'], callout: 'Bad' },
   { run: 'air-pitch-crash', tiers: ['Bad', 'Crash'], callout: ['Bad', 'Crash'] },
-  { run: 'air-pitch-pinned', tiers: ['Bad', 'Crash'], callout: ['Bad', 'Crash'] },
+  { run: 'air-pitch-pinned', tiers: ['Ok'], callout: null },
 ];
 let server;
 
@@ -35,7 +34,7 @@ after(async () => {
 });
 
 for (const [name, engine] of [['chromium', chromium], ['webkit', webkit]]) {
-  test(`${name}: brake noses down and lands clean, throttle noses up and lands hard, a pinned throttle over-rotates, and the TV calls each one out`, { timeout: 900_000 }, async () => {
+  test(`${name}: brake noses down and lands clean, throttle noses up and lands hard, a held throttle lands upright, and the TV calls each one out`, { timeout: 900_000 }, async () => {
     const browser = await engine.launch(name === 'chromium' ? { args: chromiumArgs } : {});
     const errors = [];
     try {

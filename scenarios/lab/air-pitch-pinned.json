@@ -1,6 +1,6 @@
 {
   "scenario": "air-pitch-pinned",
-  "what": "br-bbki.24 (owner playtest 2026-10-17: 'it was easiest to just keep the throttle pinned') on the Feel Lab's canyon leap: a Cruz Missile takes the kicker flat out at 22 m/s and never lifts: the throttle stays pinned through the lip and the whole flight. It is no longer latched at takeoff, so it keeps raising the nose and over-rotates: it lands worse than the neutral run (air-pitch-neutral, OK) and the feathered one (air-pitch-down, clean).",
+  "what": "The Cruz takes the canyon shortcut at 22 m/s with throttle held through the entire jump and drives on upright.",
   "map": "maps/lab/canyon-leap.json",
   "seed": 1,
   "ticks": 420,
@@ -30,14 +30,32 @@
     {
       "car": 0,
       "metric": "landingTier",
-      "min": 2,
-      "max": 3
+      "min": 0,
+      "max": 1
     },
     {
       "car": 0,
       "metric": "wrecks",
       "min": 0,
       "max": 0
+    },
+    {
+      "car": 0,
+      "metric": "upY",
+      "min": 0.9,
+      "max": 1.01
+    },
+    {
+      "car": 0,
+      "metric": "forwardSpeed",
+      "min": 14,
+      "max": 50
+    },
+    {
+      "car": 0,
+      "metric": "airtimeS",
+      "min": 0.8,
+      "max": 2
     }
   ]
 }

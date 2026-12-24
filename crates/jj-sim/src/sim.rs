@@ -2644,8 +2644,7 @@ impl Sim {
                 let flying = airborne && car.air.flying(&self.air_profile, TICK_HZ);
                 car.air.feed(crate::air::sticks(input), airborne);
                 if flying {
-                    // A car on the autopilot flies neutral: the jump's lip decides its landing (R14). Its throttle is
-                    // pinned for the road, and in the air a pinned throttle raises the nose (br-bbki.24).
+                    // Autopilot flies neutral, letting the jump geometry set its landing attitude.
                     let air_sticks = if car.autopilot.is_some() {
                         (0.0, 0.0)
                     } else if self.assist_profile.landing_help(car.assist.level) {

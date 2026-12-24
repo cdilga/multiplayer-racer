@@ -52,8 +52,7 @@ pub struct AirProfile {
     /// through a bend is a habit, not an air input). The throttle isn't latched (br-bbki.24).
     pub latch_held_input: bool,
     pub latch_release_stick: f32,
-    /// A throttle held through the lip starts raising the nose this long into a flight (br-bbki.24): a crest hop at full
-    /// throttle never tips a car (or flips a bike) backwards, and a pinned throttle still over-rotates a real jump.
+    /// Optional delay before a held pitch input becomes active. Zero keeps the latch until the stick moves.
     pub throttle_latch_s: f32,
     /// Shorter flights (a bump, a kerb) aren't landings.
     pub min_air_s: f32,
@@ -157,7 +156,6 @@ impl AirProfile {
             ("controlAfterS", self.control_after_s),
             ("knockDvMps", self.knock_dv_mps),
             ("latchReleaseStick", self.latch_release_stick),
-            ("throttleLatchS", self.throttle_latch_s),
             ("minAirS", self.min_air_s),
             ("bands.allWheelsS", self.bands.all_wheels_s),
             ("clean.seconds", self.clean.seconds),
@@ -171,6 +169,9 @@ impl AirProfile {
             if !(v.is_finite() && v > 0.0) {
                 return Err(format!("air profile {name} must be positive"));
             }
+        }
+        if !(self.throttle_latch_s.is_finite() && self.throttle_latch_s >= 0.0) {
+            return Err("air profile throttleLatchS must not be negative".into());
         }
         if !(self.roll_level_per_s.is_finite() && self.roll_level_per_s >= 0.0) {
             return Err("air profile rollLevelPerS must not be negative".into());
@@ -375,11 +376,9 @@ impl AirState {
         let (ly, lx) = self.latched.unwrap_or((0.0, 0.0));
         self.armed.0 |= (y - ly).abs() > p.latch_release_stick;
         self.armed.1 |= (x - lx).abs() > p.latch_release_stick;
-        // A throttle held through the lip keeps spinning the wheels: once the car is properly airborne
-        // (`throttleLatchS`) it raises the nose, so a pinned throttle over-rotates a long jump (br-bbki.24: it used to
-        // read neutral all flight, the easy answer). A held steer stays latched.
-        let pitch_live =
-            self.armed.0 || self.flight_ticks() >= AirProfile::ticks(p.throttle_latch_s, hz);
+        let pitch_live = self.armed.0
+            || (p.throttle_latch_s > 0.0
+                && self.flight_ticks() >= AirProfile::ticks(p.throttle_latch_s, hz));
         (
             if pitch_live { y } else { 0.0 },
             if self.armed.1 { x } else { 0.0 },
@@ -813,7 +812,7 @@ mod tests {
     }
 
     #[test]
-    fn a_held_throttle_raises_the_nose_once_properly_airborne_and_a_held_steer_stays_latched() {
+    fn held_controls_stay_latched_until_the_sticks_move() {
         let p = AirProfile::standard();
         let mut s = AirState::default();
         // Full throttle and a little steer held through the lip.
@@ -824,17 +823,18 @@ mod tests {
             (0.0, 0.0),
             "a crest hop at full throttle tips nothing"
         );
-        // Properly airborne: the pinned throttle raises the nose; the held steer still isn't an air input.
-        for _ in 0..AirProfile::ticks(p.throttle_latch_s, HZ) {
+        // Even one second into a jump, both held inputs still read neutral.
+        for _ in 0..HZ {
             s.tick(&p, HZ, touch(0, 0.0));
         }
         assert_eq!(
             s.air_sticks(&p, HZ, (1.0, 0.2)),
-            (1.0, 0.0),
-            "a pinned throttle over-rotates a long jump"
+            (0.0, 0.0),
+            "holding throttle through a long jump preserves the takeoff attitude"
         );
         // Steering hard the other way arms the yaw.
-        assert_eq!(s.air_sticks(&p, HZ, (1.0, -1.0)), (1.0, -1.0));
+        assert_eq!(s.air_sticks(&p, HZ, (1.0, -1.0)), (0.0, -1.0));
+        assert_eq!(s.air_sticks(&p, HZ, (-1.0, -1.0)), (-1.0, -1.0));
         // Down again: the latch resets for the next jump; a fresh brake from neutral pitches at once.
         s.feed((0.0, 0.0), false);
         s.feed((0.0, 0.0), true);

@@ -1,6 +1,6 @@
 {
   "scenario": "air-some-pinned",
-  "what": "br-bbki.7.1 (R125): air-pitch-pinned's flight with Some on. Some has no landing help (only Lots does), so the pinned throttle over-rotates the car into a bad landing as it does with Off.",
+  "what": "The Cruz takes the canyon shortcut at 22 m/s with throttle held through the entire jump and drives on upright.",
   "map": "maps/lab/canyon-leap.json",
   "seed": 1,
   "ticks": 420,
@@ -30,14 +30,32 @@
     {
       "car": 0,
       "metric": "landingTier",
-      "min": 2,
-      "max": 3
+      "min": 0,
+      "max": 1
     },
     {
       "car": 0,
       "metric": "wrecks",
       "min": 0,
       "max": 0
+    },
+    {
+      "car": 0,
+      "metric": "upY",
+      "min": 0.9,
+      "max": 1.01
+    },
+    {
+      "car": 0,
+      "metric": "forwardSpeed",
+      "min": 14,
+      "max": 50
+    },
+    {
+      "car": 0,
+      "metric": "airtimeS",
+      "min": 0.8,
+      "max": 2
     }
   ],
   "assist": [
