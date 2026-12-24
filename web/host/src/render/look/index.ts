@@ -242,7 +242,7 @@ export const RIG = {
   sun: { colour: '#ffd59a', intensity: 3.1 },
   sky: '#bcd4f5',
   ground: '#d0906a',
-  hemi: 2.3,
+  hemi: 1.95,
   haze: '#f2b88a',
   hazeNear: 45,
   hazeFar: 420,

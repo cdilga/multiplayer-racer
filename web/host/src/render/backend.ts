@@ -3,7 +3,7 @@
 //   webgl2  WebGPURenderer forced onto its WebGL2 backend (the forced fallback path);
 //   webgl   the classic WebGLRenderer.
 // `?renderer=` picks one; otherwise DEFAULT_BACKEND, the measured decision in docs/evidence/P1-R01/bench.md.
-import { SRGBColorSpace as SRGB, Vector4, NeutralToneMapping, WebGLRenderer, type Camera, type Scene } from 'three';
+import { SRGBColorSpace as SRGB, Vector4, WebGLRenderer, type Camera, type Scene } from 'three';
 import { look, prepareScene, frameHaze } from './look';
 
 export type BackendKind = 'webgpu' | 'webgl2' | 'webgl';
@@ -26,8 +26,6 @@ type ThreeRenderer = Pick<
   | 'dispose'
   | 'shadowMap'
   | 'outputColorSpace'
-  | 'toneMapping'
-  | 'toneMappingExposure'
   | 'domElement'
 > & { autoClear: boolean; info: { autoReset: boolean; reset(): void; render: { calls: number; drawCalls?: number; triangles: number } } };
 
@@ -78,9 +76,6 @@ export async function createBackend(kind: BackendKind, canvas: HTMLCanvasElement
   if (kind === 'webgl') {
     const r = new WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     r.outputColorSpace = SRGB;
-    // Khronos neutral keeps mid tones (the identity paint) true and only rolls off the highlights.
-    r.toneMapping = NeutralToneMapping;
-    r.toneMappingExposure = 1.15;
     const gl = r.getContext();
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const software = /swiftshader|llvmpipe|softpipe|software/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');
