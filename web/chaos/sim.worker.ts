@@ -16,12 +16,12 @@ let published = 0;
 postMessage({ course: JSON.parse(Chaos.course()), frame: JSON.parse(sim.snapshot()) });
 
 onmessage = ({ data }) => {
-  if (data.input) {
+  if (data.input && !playback) {
     const control: Input = data.input;
     if (input.steer !== control.steer || input.throttle !== control.throttle ||
       input.boost !== control.boost || input.handbrake !== control.handbrake) {
       input = control;
-      if (!playback) journal.push({ tick, input });
+      journal.push({ tick, input });
     }
     started ||= Boolean(control.throttle || control.steer || control.boost);
   }
