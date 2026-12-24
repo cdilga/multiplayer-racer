@@ -261,6 +261,7 @@ impl Simulation {
             car.vy = 0.0;
             car.grounded = true;
             car.life += 1;
+            car.air_time = 0.0;
             car.vx = sinf(car.yaw) * 6.0;
             car.vz = cosf(car.yaw) * 6.0;
             car.score += 100;
