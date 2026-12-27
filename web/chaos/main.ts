@@ -6,6 +6,7 @@ import type { Course, Frame, GameEvent, Input, Replay } from './types';
 const ui = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const loading = ui('loading');
 const call = ui('call');
+const fullscreen = ui<HTMLButtonElement>('fullscreen');
 const worker = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' });
 const keys = new Set<string>();
 const touch = { steer: 0, throttle: 0, boost: false };
@@ -36,6 +37,7 @@ function send() {
 }
 
 window.addEventListener('keydown', e => {
+  if (e.target === fullscreen && e.code === 'Space') return;
   if (e.code === 'KeyC' && !e.repeat && frame && roster.length) {
     const next = roster[(roster.indexOf(frame.cars[0]!.vehicle) + 1) % roster.length]!;
     worker.postMessage({ vehicle: next });
@@ -49,6 +51,22 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { if (keys.delete(e.code)) send(); });
 addEventListener('blur', () => { keys.clear(); touch.steer=touch.throttle=0; touch.boost=false; send(); });
 ui<HTMLButtonElement>('restart').addEventListener('click', reset);
+
+if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+  fullscreen.hidden = false;
+  const syncFullscreen = () => {
+    fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  };
+  document.addEventListener('fullscreenchange', syncFullscreen);
+  fullscreen.addEventListener('click', async (event) => {
+    if (event.detail > 0) fullscreen.blur();
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } catch { /* The browser can refuse fullscreen. */ }
+  });
+  syncFullscreen();
+}
 
 function stick(id: 'steer' | 'drive') {
   const pad = ui(id);

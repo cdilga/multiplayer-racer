@@ -22,6 +22,8 @@ meter::-webkit-meter-optimum-value{background:var(--orange)}
 meter::-moz-meter-bar{background:var(--orange)}
 #keys{bottom:10px;left:clamp(14px,4vw,52px);font-size:12px;display:flex;gap:10px;align-items:center;color:#fff2d6}
 #keys button{pointer-events:auto;color:inherit;background:#291b14;margin:0;border:1px solid #d7a45e;padding:4px 8px;font:inherit;cursor:pointer}
+#fullscreen{opacity:.82;white-space:nowrap}
+#fullscreen:hover,#fullscreen:focus-visible{opacity:1}
 #loading{left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;color:#ffca71}
 #touch{display:none}
 @media(pointer:coarse){
