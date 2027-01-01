@@ -28,6 +28,11 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
   mountAudio(worker);
   const connections = new Set<HostPeer>();
   const seats = new Map<string, Map<number, Seat>>();
+  const left = new Set<HostPeer>();
+  const joining = document.createElement('p');
+  joining.className = 'joining';
+  joining.setAttribute('role', 'status');
+  joining.hidden = true;
   let nextNumber = 1;
   let latest: Frame | undefined;
   let sentHud = -Infinity;
@@ -60,6 +65,17 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
     state(source, seat);
   }
 
+  const pickingName = () => [...hub.peers.values()].filter(peer => connections.has(peer) && !left.has(peer)
+    && peer.pc.connectionState === 'connected' && !seats.get(peer.endpointId)?.size).length;
+
+  function showJoining() {
+    const count = pickingName();
+    const text = count ? `${count} connecting` : '';
+    if (joining.textContent === text) return;
+    joining.textContent = text;
+    joining.hidden = !count;
+  }
+
   function neutralise(seat: Seat) {
     seat.input = neutral;
     seat.received = -Infinity;
@@ -78,6 +94,7 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
     if (typeof cmd === 'string') {
       if (seat && (cmd === 'Leave' || cmd === 'SitOut')) {
         seats.get(peer.endpointId)!.delete(source.source);
+        if (cmd === 'Leave') left.add(peer);
         worker.postMessage({ driver: { car: seat.car, name: null } });
         if (cmd === 'SitOut') reply(source, 'Removed');
       }
@@ -131,7 +148,7 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
       link.target = '_blank';
       link.rel = 'noopener';
       link.append(paperQrCard({ url: joinUrl, code, domain: new URL(joinUrl).host, size: 144 }));
-      panel.replaceChildren(link);
+      panel.replaceChildren(link, joining);
     },
     onPeerState: (peer, connection) => {
       if (connection !== 'failed' && connection !== 'closed' && connection !== 'disconnected') return;
@@ -187,6 +204,7 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
   await hub.open();
   const timer = setInterval(() => {
     const now = performance.now();
+    showJoining();
     for (const owned of seats.values()) for (const seat of owned.values()) {
       if (seat.boostUntil && now >= seat.boostUntil) { seat.boostUntil = 0; input(seat, now); }
       if (now - seat.received > 250 && seat.received !== -Infinity) neutralise(seat);
@@ -195,7 +213,7 @@ export async function openParty(worker: Worker, panel: HTMLElement, firstPhone: 
   addEventListener('pagehide', () => { clearInterval(timer); hub.endOnUnload(); }, { once: true });
 
   return {
-    inspect: () => ({ code: hub.code, url: hub.joinUrl, seats: [...seats.values()].flatMap(owned =>
+    inspect: () => ({ code: hub.code, url: hub.joinUrl, connecting: pickingName(), seats: [...seats.values()].flatMap(owned =>
       [...owned.values()].map(({ car, name, seq, input }) => ({ car, name, seq, input }))) }),
     update(frame: Frame) {
       if (frame.playback) return;
